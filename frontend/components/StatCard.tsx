@@ -1,0 +1,58 @@
+"use client";
+
+// Shared metric card for dashboards: a label, a big number and an icon. The
+// label and value are a <dt>/<dd> pair, so screen readers read them together
+// ("Total students, 12"). Pass `value={undefined}` while the number loads; the
+// card keeps its size and shows a skeleton. Lay several out in a grid, e.g.
+// `grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-(--space-4)`,
+// which drops to one column on phones.
+
+import type { LucideIcon } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+
+import { cn } from "@/lib/utils";
+
+export interface StatCardProps {
+  /** Translated label, e.g. "Total students". */
+  label: string;
+  /** The number, formatted for the UI language; `undefined` while loading. */
+  value: number | undefined;
+  icon: LucideIcon;
+  className?: string;
+}
+
+export function StatCard({ label, value, icon: Icon, className }: StatCardProps) {
+  const t = useTranslations("common");
+  const format = useFormatter();
+  const loading = value === undefined;
+
+  return (
+    <div
+      aria-busy={loading || undefined}
+      className={cn(
+        "flex items-start justify-between gap-(--space-4) rounded-(--card-radius) border bg-card p-(--card-padding)",
+        className,
+      )}
+    >
+      <dl className="flex min-w-0 flex-col gap-(--space-2)">
+        <dt className="text-muted-foreground wrap-break-word">{label}</dt>
+        <dd className="text-(length:--font-size-page) leading-tight font-semibold text-foreground tabular-nums">
+          {loading ? (
+            <>
+              <span
+                aria-hidden
+                className="block h-[1.25em] w-16 animate-pulse rounded-(--button-radius) bg-(--neutral-bg) motion-reduce:animate-none"
+              />
+              <span className="sr-only">{t("loading")}</span>
+            </>
+          ) : (
+            format.number(value)
+          )}
+        </dd>
+      </dl>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-(--brand-accent) text-(--brand-primary)">
+        <Icon aria-hidden className="size-5" />
+      </span>
+    </div>
+  );
+}

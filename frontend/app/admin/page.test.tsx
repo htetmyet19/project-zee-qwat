@@ -1,0 +1,117 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NextIntlClientProvider } from "next-intl";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import en from "@/messages/en.json";
+import type { DashboardSummary, Me } from "@/types/api";
+
+import AdminDashboardPage from "./page";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const me: Me = {
+  id: 1,
+  email: "admin@demo.test",
+  full_name: "Daw Admin",
+  role: "school_admin",
+  preferred_language: "en",
+  school: { id: 1, name: "Demo School" },
+};
+
+const summary: DashboardSummary = { students: 12, teachers: 4, staff: 2 };
+
+/** `/api/auth/me/` answers `me`; the summary answers `status` with `body`. */
+function mockApi(status: number, body: unknown) {
+  const fetchMock = vi.fn(async (path: string) =>
+    path === "/api/auth/me/"
+      ? new Response(JSON.stringify(me), { status: 200 })
+      : new Response(JSON.stringify(body), { status }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+let host: HTMLDivElement;
+let root: ReturnType<typeof createRoot>;
+
+beforeEach(() => {
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+async function renderPage({ settle = true } = {}) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Yangon">
+          <AdminDashboardPage />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+  });
+  if (!settle) return;
+  for (let i = 0; i < 5; i++) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+}
+
+function cards() {
+  return Array.from(host.querySelectorAll("dt"), (dt) => [dt.textContent, dt.nextElementSibling!.textContent]);
+}
+
+describe("Admin dashboard", () => {
+  it("shows the school's student, teacher and staff counts above the welcome", async () => {
+    const fetchMock = mockApi(200, summary);
+    await renderPage();
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/admin/dashboard/summary/", expect.anything());
+    expect(cards()).toEqual([
+      ["Total students", "12"],
+      ["Total teachers", "4"],
+      ["Total staff", "2"],
+    ]);
+    expect(host.querySelector("h1")!.textContent).toBe("Welcome, Daw Admin");
+    expect(host.textContent).toContain("Demo School");
+    const firstCard = host.querySelector("dl")!;
+    expect(firstCard.compareDocumentPosition(host.querySelector("h1")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows loading cards until the counts arrive", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+    await renderPage({ settle: false });
+
+    expect(cards()).toEqual([
+      ["Total students", "Loading…"],
+      ["Total teachers", "Loading…"],
+      ["Total staff", "Loading…"],
+    ]);
+  });
+
+  it("shows a no-access state instead of the counts for a 403", async () => {
+    mockApi(403, { detail: "You do not have permission to perform this action." });
+    await renderPage();
+
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("You don't have access to the school summary");
+    expect(host.querySelector("dt")).toBeNull();
+    expect(host.querySelector("h1")!.textContent).toBe("Welcome, Daw Admin");
+  });
+
+  it("offers a retry when the counts can't be loaded", async () => {
+    mockApi(500, "Server Error");
+    await renderPage();
+
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("We couldn't load the school summary");
+    expect(host.textContent).toContain("Try again");
+  });
+});

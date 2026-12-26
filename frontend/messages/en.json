@@ -27,6 +27,26 @@
       "generic": "We couldn't sign you in. Please try again."
     }
   },
+  "activate": {
+    "title": "Set up your account",
+    "subtitle": "Choose a password to finish setting up your ZeeQwat account.",
+    "password": "New password",
+    "passwordHint": "At least 8 characters.",
+    "confirm": "Confirm password",
+    "submit": "Set password",
+    "submitting": "Setting password…",
+    "signIn": "Go to sign in",
+    "errors": {
+      "passwordTooShort": "Use at least 8 characters.",
+      "passwordMismatch": "The passwords don't match.",
+      "generic": "We couldn't set up your account. Please try again."
+    },
+    "done": {
+      "title": "Your account is ready",
+      "description": "You can now sign in with your email and new password."
+    },
+    "invalid": "This link is invalid or has expired. Ask your school admin for a new one."
+  },
   "logout": {
     "action": "Log out",
     "inProgress": "Logging out…",
@@ -117,7 +137,20 @@
   "admin": {
     "portalName": "Admin",
     "dashboard": {
-      "welcome": "Welcome, {name}"
+      "welcome": "Welcome, {name}",
+      "stats": {
+        "students": "Total students",
+        "teachers": "Total teachers",
+        "staff": "Total staff"
+      },
+      "forbidden": {
+        "title": "You don't have access to the school summary",
+        "description": "Only school admins can see these figures. Ask your school admin if you need access."
+      },
+      "loadError": {
+        "title": "We couldn't load the school summary",
+        "description": "Check your connection and try again."
+      }
     },
     "users": {
       "title": "Users",
@@ -251,6 +284,50 @@
           "empty": "No sign-ins yet",
           "loadError": "We couldn't load the login history"
         }
+      }
+    },
+    "auditLog": {
+      "title": "Audit log",
+      "subtitle": "Changes to your school's user accounts, newest first.",
+      "back": "Back to users",
+      "filters": {
+        "action": "Action",
+        "allActions": "All actions",
+        "clear": "Clear filter"
+      },
+      "table": {
+        "caption": "Audit log",
+        "time": "Time",
+        "actor": "Done by",
+        "action": "Action",
+        "target": "User",
+        "changes": "Changes"
+      },
+      "userTarget": "User #{id}",
+      "empty": {
+        "title": "No activity yet",
+        "filtered": "Nothing recorded for this action. Try another one."
+      },
+      "forbidden": {
+        "title": "You don't have access to the audit log",
+        "description": "Only school admins can see the audit log. Ask your school admin if you need access."
+      },
+      "loadError": {
+        "title": "We couldn't load the audit log",
+        "description": "Check your connection and try again."
+      }
+    }
+  },
+  "audit": {
+    "actions": {
+      "user": {
+        "created": "User created",
+        "updated": "Details updated",
+        "role_changed": "Role changed",
+        "activated": "Account activated",
+        "deactivated": "Account deactivated",
+        "password_reset": "Password reset",
+        "account_set_up": "Account set up"
       }
     }
   }

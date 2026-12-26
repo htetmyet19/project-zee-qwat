@@ -1,11 +1,14 @@
-// School admin user management: /api/admin/users/ (backend SchoolUserViewSet).
+// School admin user management: /api/admin/users/ (backend SchoolUserViewSet),
+// plus the audit log and dashboard counts built on the same user changes.
 
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch, ensureCsrf, getCookie } from "@/lib/api";
 import type {
   ActivatedSchoolUser,
+  AuditLog,
   CreatedSchoolUser,
+  DashboardSummary,
   LoginEvent,
   Paginated,
   PasswordReset,
@@ -153,5 +156,49 @@ export function useLoginHistory(id: number, page: number) {
     queryKey: [...userKey(id), "login-history", page],
     queryFn: () => apiFetch<Paginated<LoginEvent>>(`/api/admin/users/${id}/login-history/${qs}`),
     placeholderData: keepPreviousData,
+  });
+}
+
+export interface AuditLogsParams {
+  /** One of `AUDIT_ACTIONS` (lib/audit-format.ts); the API answers 400 for anything else. */
+  action?: string;
+  /** Only entries about this user (target id). */
+  user?: number;
+  page?: number;
+}
+
+/** `?action=..&user=..` with empty values and page 1 left out. */
+export function auditLogsQueryString({ action, user, page }: AuditLogsParams): string {
+  const query = new URLSearchParams();
+  if (action) query.set("action", action);
+  if (user) query.set("user", String(user));
+  if (page && page > 1) query.set("page", String(page));
+  const text = query.toString();
+  return text ? `?${text}` : "";
+}
+
+/**
+ * One page of the school's audit log, newest first. Lives under
+ * ADMIN_USERS_KEY, so it refetches after any user change. Errors with
+ * `ApiError` 403 for a signed-in user who isn't a school admin.
+ */
+export function useAuditLogs(params: AuditLogsParams) {
+  const qs = auditLogsQueryString(params);
+  return useQuery({
+    queryKey: [...ADMIN_USERS_KEY, "audit-logs", qs],
+    queryFn: () => apiFetch<Paginated<AuditLog>>(`/api/admin/audit-logs/${qs}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Active students, teachers and staff in the admin's school. Lives under
+ * ADMIN_USERS_KEY, so creating or deactivating a user refreshes it. Errors
+ * with `ApiError` 403 for a signed-in user who isn't a school admin.
+ */
+export function useDashboardSummary() {
+  return useQuery({
+    queryKey: [...ADMIN_USERS_KEY, "dashboard-summary"],
+    queryFn: () => apiFetch<DashboardSummary>("/api/admin/dashboard/summary/"),
   });
 }

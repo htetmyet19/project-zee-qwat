@@ -6,7 +6,7 @@
 
 import { ScrollText, ShieldAlert, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useEffect, useState } from "react";
 
@@ -18,6 +18,7 @@ import { SearchBar } from "@/components/SearchBar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { readPage, useUrlFilters } from "@/hooks/use-url-filters";
 import { ApiError } from "@/lib/api";
 import { SCHOOL_ROLES } from "@/lib/roles";
 import { ADMIN_USERS_PAGE_SIZE, useSchoolUsers } from "@/services/admin-users";
@@ -33,12 +34,11 @@ type Filters = { search: string; role: string; status: string; page: number };
 function readFilters(params: URLSearchParams): Filters {
   const role = params.get("role") ?? "";
   const status = params.get("status") ?? "";
-  const page = Number.parseInt(params.get("page") ?? "1", 10);
   return {
     search: params.get("search") ?? "",
     role: (SCHOOL_ROLES as readonly string[]).includes(role) ? role : "",
     status: (USER_STATUSES as readonly string[]).includes(status) ? status : "",
-    page: Number.isFinite(page) && page > 1 ? page : 1,
+    page: readPage(params),
   };
 }
 
@@ -56,9 +56,7 @@ function UsersPageContent() {
   const tCommon = useTranslations("common");
   const tRoles = useTranslations("roles");
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const filters = readFilters(new URLSearchParams(searchParams.toString()));
+  const { filters, setFilters } = useUrlFilters(readFilters);
   const { search, role, status, page } = filters;
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -72,22 +70,6 @@ function UsersPageContent() {
   const users = useSchoolUsers({ search, role, status, page });
   const filtered = Boolean(search || role || status);
 
-  // Changing a filter goes back to page 1. replaceState updates useSearchParams
-  // without a server round trip or a new history entry per keystroke. It
-  // starts from window.location, which replaceState updates at once, so two
-  // quick changes (a debounced search, then a role) don't overwrite each other.
-  function setFilters(changes: Partial<Filters>) {
-    const next = { ...readFilters(new URLSearchParams(window.location.search)), ...changes };
-    if (!("page" in changes)) next.page = 1;
-    const query = new URLSearchParams();
-    if (next.search.trim()) query.set("search", next.search.trim());
-    if (next.role) query.set("role", next.role);
-    if (next.status) query.set("status", next.status);
-    if (next.page > 1) query.set("page", String(next.page));
-    const qs = query.toString();
-    window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
-  }
-
   function clearFilters() {
     setSearchBox((box) => ({ key: box.key + 1, initial: "" }));
     setFilters({ search: "", role: "", status: "" });
@@ -98,12 +80,9 @@ function UsersPageContent() {
   const outOfRange = users.error instanceof ApiError && users.error.status === 404 && page > 1;
   useEffect(() => {
     if (outOfRange) {
-      const query = new URLSearchParams(window.location.search);
-      query.delete("page");
-      const qs = query.toString();
-      window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
+      setFilters({ page: 1 });
     }
-  }, [outOfRange, pathname]);
+  }, [outOfRange, setFilters]);
 
   const errorStatus = users.error instanceof ApiError ? users.error.status : null;
 

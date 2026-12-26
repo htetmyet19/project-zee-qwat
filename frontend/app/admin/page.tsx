@@ -1,21 +1,70 @@
 "use client";
 
+// Admin dashboard: the school's active student, teacher and staff counts,
+// then the welcome.
+
+import { BriefcaseBusiness, ChartColumn, GraduationCap, Presentation, ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { EmptyState } from "@/components/EmptyState";
+import { StatCard } from "@/components/StatCard";
+import { Button } from "@/components/ui/button";
+import { ApiError } from "@/lib/api";
+import { useDashboardSummary } from "@/services/admin-users";
 import { useMe } from "@/services/auth";
 
-// Stat cards are added in Task 16.
 export default function AdminDashboardPage() {
   const t = useTranslations("admin.dashboard");
+  const tCommon = useTranslations("common");
   const { data: me } = useMe();
+  const summary = useDashboardSummary();
+  const errorStatus = summary.error instanceof ApiError ? summary.error.status : null;
+
+  let stats;
+  if (errorStatus === 403) {
+    stats = (
+      <section className="rounded-(--card-radius) border bg-card">
+        <EmptyState icon={ShieldAlert} title={t("forbidden.title")} description={t("forbidden.description")} role="alert" />
+      </section>
+    );
+  } else if (summary.isError && errorStatus !== 401) {
+    // (Signed out: app/providers.tsx is already redirecting to /login.)
+    stats = (
+      <section className="rounded-(--card-radius) border bg-card">
+        <EmptyState
+          icon={ChartColumn}
+          title={t("loadError.title")}
+          description={t("loadError.description")}
+          role="alert"
+          action={
+            <Button variant="outline" onClick={() => summary.refetch()} className="px-(--space-4)">
+              {tCommon("retry")}
+            </Button>
+          }
+        />
+      </section>
+    );
+  } else {
+    // auto-fit: three across on a wide screen, one column on a phone.
+    stats = (
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-(--space-4)">
+        <StatCard label={t("stats.students")} value={summary.data?.students} icon={GraduationCap} />
+        <StatCard label={t("stats.teachers")} value={summary.data?.teachers} icon={Presentation} />
+        <StatCard label={t("stats.staff")} value={summary.data?.staff} icon={BriefcaseBusiness} />
+      </div>
+    );
+  }
 
   return (
-    <div>
-      {/* Reserve both lines while /api/auth/me/ loads so the page doesn't jump. */}
-      <h1 className="min-h-[1.5em] text-(length:--font-size-page) font-semibold">
-        {me ? t("welcome", { name: me.full_name }) : null}
-      </h1>
-      <p className="mt-(--space-1) min-h-[1.5em] text-muted-foreground">{me?.school?.name}</p>
+    <div className="flex flex-col gap-(--space-6)">
+      {stats}
+      <div>
+        {/* Reserve both lines while /api/auth/me/ loads so the page doesn't jump. */}
+        <h1 className="min-h-[1.5em] text-(length:--font-size-page) font-semibold">
+          {me ? t("welcome", { name: me.full_name }) : null}
+        </h1>
+        <p className="mt-(--space-1) min-h-[1.5em] text-muted-foreground">{me?.school?.name}</p>
+      </div>
     </div>
   );
 }

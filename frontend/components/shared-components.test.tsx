@@ -1,3 +1,4 @@
+import { GraduationCap } from "lucide-react";
 import { NextIntlClientProvider } from "next-intl";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -10,6 +11,7 @@ import { DataTable } from "./DataTable";
 import { FormInput } from "./FormInput";
 import { Pagination } from "./Pagination";
 import { SearchBar } from "./SearchBar";
+import { StatCard } from "./StatCard";
 import { StatusBadge } from "./StatusBadge";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -162,5 +164,33 @@ describe("SearchBar", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("StatCard", () => {
+  it("pairs the label with the formatted value, in the UI language", () => {
+    render(<StatCard label="Total students" value={1234} icon={GraduationCap} />);
+    const term = host.querySelector("dt")!;
+    expect(term.textContent).toBe("Total students");
+    expect(term.nextElementSibling!.tagName).toBe("DD");
+    expect(term.nextElementSibling!.textContent).toBe("1,234");
+    expect(host.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
+
+    render(<StatCard label="Total students" value={12} icon={GraduationCap} />, "my");
+    expect(host.querySelector("dd")!.textContent).toBe(new Intl.NumberFormat("my").format(12));
+  });
+
+  it("shows a skeleton and announces loading while the value is unknown", () => {
+    render(<StatCard label="Total students" value={undefined} icon={GraduationCap} />);
+    expect(host.querySelector("dt")!.textContent).toBe("Total students");
+    expect(host.querySelector("dd")!.textContent).toBe("Loading…");
+    expect(host.querySelector('[aria-busy="true"]')).not.toBeNull();
+  });
+
+  it("uses only theme tokens", () => {
+    render(<StatCard label="Total staff" value={0} icon={GraduationCap} />);
+    expect(host.querySelector("dd")!.textContent).toBe("0");
+    expect(host.innerHTML).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+    expect(host.firstElementChild!.className).toContain("rounded-(--card-radius)");
   });
 });
