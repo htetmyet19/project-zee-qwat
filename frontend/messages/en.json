@@ -95,10 +95,109 @@
     "badge": "Coming soon",
     "description": "We're still building {section}. It will appear here when it's ready."
   },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "optional": "(optional)",
+    "retry": "Try again",
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Previous",
+      "next": "Next",
+      "summary": "{from}–{to} of {total}",
+      "page": "Page {page} of {pages}"
+    },
+    "status": {
+      "active": "Active",
+      "pending": "Pending",
+      "inactive": "Inactive"
+    }
+  },
   "admin": {
     "portalName": "Admin",
     "dashboard": {
       "welcome": "Welcome, {name}"
+    },
+    "users": {
+      "title": "Users",
+      "subtitle": "Add staff, students and parents, and manage who can sign in.",
+      "auditLog": "Audit log",
+      "create": "Create user",
+      "search": {
+        "label": "Search users",
+        "placeholder": "Search by name, email or phone"
+      },
+      "filters": {
+        "role": "Role",
+        "allRoles": "All roles",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "clear": "Clear filters"
+      },
+      "table": {
+        "caption": "School users",
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "status": "Status",
+        "phone": "Phone"
+      },
+      "empty": {
+        "title": "No users found",
+        "filtered": "Try another search or clear the filters."
+      },
+      "forbidden": {
+        "title": "You don't have access to user management",
+        "description": "Only school admins can manage users. Ask your school admin if you need access."
+      },
+      "loadError": {
+        "title": "We couldn't load the users",
+        "description": "Check your connection and try again."
+      },
+      "createModal": {
+        "title": "Create user",
+        "description": "The user gets a one-time link to set their own password.",
+        "submit": "Create user",
+        "submitting": "Creating…",
+        "failed": "We couldn't create the user. Please try again.",
+        "createdTitle": "User created",
+        "createdDescription": "{name} ({email}) can now set up their account with the link below.",
+        "done": "Done"
+      },
+      "activationLink": {
+        "label": "Activation link",
+        "copy": "Copy",
+        "copied": "Copied",
+        "copyFailed": "Couldn't copy the link. Select it and copy it yourself.",
+        "warning": "This link is shown only once. Share it with the user.",
+        "expires": "It expires on {date}."
+      },
+      "form": {
+        "email": "Email",
+        "fullName": "Full name",
+        "phone": "Phone",
+        "role": "Role",
+        "rolePlaceholder": "Choose a role",
+        "language": "Preferred language",
+        "errors": {
+          "emailInvalid": "Enter a valid email address.",
+          "nameRequired": "Enter the user's full name.",
+          "nameTooLong": "Use 150 characters or fewer.",
+          "phoneTooLong": "Use 30 characters or fewer.",
+          "roleRequired": "Choose a role.",
+          "languageRequired": "Choose a language."
+        }
+      },
+      "rules": {
+        "duplicateEmail": "A user with this email already exists.",
+        "roleNotAllowed": "This role can't be assigned here.",
+        "ownRole": "You can't change your own role.",
+        "ownAccount": "You can't deactivate your own account.",
+        "alreadyInactive": "This user is already inactive.",
+        "alreadyActive": "This user is already active.",
+        "activateFirst": "Activate this user before resetting their password."
+      }
     }
   }
 }
