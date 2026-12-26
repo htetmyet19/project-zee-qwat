@@ -16,7 +16,7 @@ describe("PORTAL_NAV", () => {
   it("starts Finance at its dashboard and keeps every page under /finance", () => {
     expect(PORTAL_NAV.finance[0]).toMatchObject({ key: "dashboard", href: "/finance" });
     for (const item of PORTAL_NAV.finance.slice(1)) {
-      expect(item).toMatchObject({ href: `/finance/${item.key}`, built: true });
+      expect(item).toMatchObject({ href: `/finance/${item.key === "feePrices" ? "fees" : item.key}`, built: true });
     }
   });
 

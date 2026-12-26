@@ -33,7 +33,7 @@ export const PORTAL_NAV: Record<PlaceholderPortal, NavItem[]> = {
     { key: "billing", href: "/finance/billing", icon: ReceiptText, built: true },
     { key: "concessions", href: "/finance/concessions", icon: Percent, built: true },
     { key: "refunds", href: "/finance/refunds", icon: RotateCcw, built: true },
-    { key: "fees", href: "/finance/fees", icon: Tags, built: true },
+    { key: "feePrices", href: "/finance/fees", icon: Tags, built: true },
     { key: "expenses", href: "/finance/expenses", icon: ShoppingCart, built: true },
     { key: "payroll", href: "/finance/payroll", icon: Wallet, built: true },
     { key: "budgets", href: "/finance/budgets", icon: PiggyBank, built: true },
