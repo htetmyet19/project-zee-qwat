@@ -6,29 +6,11 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { decideRedirect } from "@/lib/route-guard";
-import type { Me } from "@/types/api";
-
-async function fetchMe(request: NextRequest): Promise<Pick<Me, "role"> | null> {
-  const cookie = request.headers.get("cookie");
-  if (!cookie) {
-    return null;
-  }
-  try {
-    const response = await fetch(`${process.env.BACKEND_URL}/api/auth/me/`, {
-      headers: { cookie, accept: "application/json" },
-      cache: "no-store",
-    });
-    return response.status === 200 ? ((await response.json()) as Me) : null;
-  } catch (error) {
-    // Backend unreachable: treat as signed out. /login is never redirected
-    // for a signed-out user, so this can't loop.
-    console.error("proxy: could not reach the backend to check the session", error);
-    return null;
-  }
-}
+import { fetchMeWithCookie } from "@/lib/server-me";
 
 export async function proxy(request: NextRequest) {
-  const target = decideRedirect(request.nextUrl.pathname, await fetchMe(request));
+  const me = await fetchMeWithCookie(request.headers.get("cookie"));
+  const target = decideRedirect(request.nextUrl.pathname, me);
   return target === null ? NextResponse.next() : NextResponse.redirect(new URL(target, request.url));
 }
 

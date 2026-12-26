@@ -12,27 +12,8 @@ import type { ReactNode } from "react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import type { NavItem } from "@/lib/nav";
+import { fetchMeWithCookie } from "@/lib/server-me";
 import { ME_QUERY_KEY } from "@/services/auth";
-import type { Me } from "@/types/api";
-
-/** The signed-in user, or `null` if signed out or the backend is unreachable. */
-async function fetchMe(): Promise<Me | null> {
-  const cookie = (await headers()).get("cookie");
-  if (!cookie) {
-    return null;
-  }
-  try {
-    const response = await fetch(`${process.env.BACKEND_URL}/api/auth/me/`, {
-      headers: { cookie, accept: "application/json" },
-      cache: "no-store",
-    });
-    return response.status === 200 ? ((await response.json()) as Me) : null;
-  } catch (error) {
-    // The browser fetches /api/auth/me/ itself after hydration.
-    console.error("DashboardLayout: could not reach the backend to load the user", error);
-    return null;
-  }
-}
 
 export async function DashboardLayout({
   nav,
@@ -44,7 +25,9 @@ export async function DashboardLayout({
   children: ReactNode;
 }) {
   const queryClient = new QueryClient();
-  const me = await fetchMe();
+  // On null (signed out or backend down) nothing is seeded and the browser
+  // fetches /api/auth/me/ itself after hydration.
+  const me = await fetchMeWithCookie((await headers()).get("cookie"));
   if (me) {
     queryClient.setQueryData(ME_QUERY_KEY, me);
   }
