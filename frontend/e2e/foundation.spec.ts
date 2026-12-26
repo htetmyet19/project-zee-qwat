@@ -56,8 +56,7 @@ test("admin logs in and sees the dashboard", async ({ page }) => {
 const ROLE_PORTALS = [
   { email: "finance@demo.zeeqwat.test", portal: "/finance", title: "Finance portal" },
   { email: "teacher1@demo.zeeqwat.test", portal: "/faculty", title: "Faculty portal" },
-  { email: "student1@demo.zeeqwat.test", portal: "/students", title: "Students portal" },
-  { email: "parent1@demo.zeeqwat.test", portal: "/parents", title: "Parents portal" },
+  { email: "student1@demo.zeeqwat.test", portal: "/students", title: "Hello, Aung Myat" },
 ];
 
 test.describe("each role lands on its portal", () => {
@@ -72,6 +71,17 @@ test.describe("each role lands on its portal", () => {
       await expect(home).toHaveAttribute("aria-current", "page");
     });
   }
+});
+
+test("parent1@demo.zeeqwat.test lands on their first child's dashboard", async ({ page }) => {
+  await signIn(page, "parent1@demo.zeeqwat.test");
+
+  // /parents opens the first linked child: /parents/<childId>.
+  await expect(page).toHaveURL((url) => /^\/parents\/[^/]+$/.test(url.pathname));
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  const links = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link");
+  await expect(links).toHaveText(["Dashboard", "Attendance", "Fees"]);
+  await expect(links.first()).toHaveAttribute("aria-current", "page");
 });
 
 test("faculty opening /admin is sent to /faculty", async ({ page }) => {

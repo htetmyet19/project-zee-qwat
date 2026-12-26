@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "apps.schools",
     "apps.accounts",
     "apps.audit",
+    "apps.student_portal",
 ]
 
 MIDDLEWARE = [

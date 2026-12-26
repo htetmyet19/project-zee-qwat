@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/auth/", include(auth_urls)),
     path("api/admin/dashboard/summary/", DashboardSummaryView.as_view(), name="admin-dashboard-summary"),
     path("api/admin/", include(admin_router.urls)),
+    path("api/student/", include("apps.student_portal.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]
