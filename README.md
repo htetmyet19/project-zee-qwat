@@ -2,7 +2,52 @@
 
 Capstone project: a school ERP for private schools in Myanmar, with five role-based portals in one shared application.
 
-> **Status:** setting up the repository. No application code yet.
+> **Status:** the shared foundation is built on `dev/admin` (Part 1 of the Admin module): login with roles, school isolation, an audit log, demo data, and the shared portal layout in the green **Padauk** theme. The Finance, Faculty, Students and Parents portals are placeholders until each team builds its own. Next: Admin user management (Part 2).
+
+## Run locally
+
+You need Node 20.9 or newer (the team uses Node 24), Python 3.14 (3.13 also works) and either Docker or a local PostgreSQL 17. Commands are for Git Bash on Windows; details and the macOS/Linux variants are in [`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md).
+
+All configuration comes from one repo-root `.env`. Create it once with `cp .env.example .env` and set your own `DJANGO_SECRET_KEY` and `POSTGRES_PASSWORD`. Never commit `.env`. Keep `TRUST_X_FORWARDED_FOR=False` unless Django sits behind a proxy that overwrites `X-Forwarded-For` (see [`infrastructure/README.md`](infrastructure/README.md#production-proxy)); otherwise anyone can spoof their IP and get around the login lockout.
+
+**1. Database.** From the repo root:
+
+```bash
+docker compose up -d db
+```
+
+PostgreSQL listens on port 5433. To use an existing local PostgreSQL instead, see [`backend/README.md`](backend/README.md#1-database).
+
+**2. Backend.** From `backend/` (first time: create `.venv` and install `requirements-dev.txt` as in the backend README):
+
+```bash
+.venv/Scripts/python manage.py migrate
+.venv/Scripts/python manage.py seed_demo
+.venv/Scripts/python manage.py runserver 8000
+```
+
+**3. Frontend.** From `frontend/`, in a second terminal:
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. The browser talks only to Next.js, which forwards `/api/*` to Django on port 8000.
+
+**4. Demo logins.** Every account's password is `Demo-pass-2026` (local demo data only).
+
+| Account | Lands on |
+|---|---|
+| `admin@demo.zeeqwat.test` (Demo Private School) | `/admin` |
+| `finance@demo.zeeqwat.test` | `/finance` |
+| `teacher1@demo.zeeqwat.test` (also `teacher2..4`) | `/faculty` |
+| `student1@demo.zeeqwat.test` (also `student2..12`) | `/students` |
+| `parent1@demo.zeeqwat.test` (also `parent2`) | `/parents` |
+| `admin@north.zeeqwat.test` (North Demo School) | `/admin` |
+| `super@zeeqwat.test` | Django admin, http://localhost:8000/django-admin/ |
+
+**Tests.** Backend: `.venv/Scripts/python -m pytest` in `backend/`. Frontend: `npm test` (unit) and `npm run e2e` (Playwright, with both servers running) in `frontend/`.
 
 ## Modules and owners
 
@@ -48,4 +93,4 @@ Read **[CONTRIBUTING.md](CONTRIBUTING.md)** before your first commit. In short: 
 
 ## Design
 
-The team chose the **Padauk** theme (fresh greens with padauk-flower yellow). Tokens are in [`frontend/styles/theme.css`](frontend/styles/theme.css), and the rules are in [`docs/design/design-system.md`](docs/design/design-system.md).
+The team chose the **Padauk** theme (fresh greens with padauk-flower yellow). It replaces the earlier Thanaka theme. Tokens are in [`frontend/styles/theme.css`](frontend/styles/theme.css), and the rules are in [`docs/design/design-system.md`](docs/design/design-system.md).
