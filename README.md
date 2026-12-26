@@ -2,7 +2,52 @@
 
 Capstone project: a school ERP for private schools in Myanmar, with five role-based portals in one shared application.
 
-> **Status:** setting up the repository. No application code yet.
+> **Status:** the shared foundation is built on `dev/admin` (Part 1 of the Admin module): login with roles, school isolation, an audit log, demo data, and the shared portal layout in the green **Padauk** theme. The Finance, Faculty, Students and Parents portals are placeholders until each team builds its own. Next: Admin user management (Part 2).
+
+## Run locally
+
+You need Node 20.9 or newer (the team uses Node 24), Python 3.14 (3.13 also works) and either Docker or a local PostgreSQL (17 or newer). Commands are for Git Bash on Windows; details and the macOS/Linux variants are in [`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md).
+
+All configuration comes from one repo-root `.env`. Create it once with `cp .env.example .env` and set your own `DJANGO_SECRET_KEY` and `POSTGRES_PASSWORD`. Never commit `.env`. Keep `TRUST_X_FORWARDED_FOR=False` unless Django sits behind a proxy that overwrites `X-Forwarded-For` (see [`infrastructure/README.md`](infrastructure/README.md#production-proxy)); otherwise anyone can spoof their IP and get around the login lockout.
+
+**1. Database.** From the repo root:
+
+```bash
+docker compose up -d db
+```
+
+PostgreSQL listens on port 5433. To use an existing local PostgreSQL instead, see [`backend/README.md`](backend/README.md#1-database).
+
+**2. Backend.** From `backend/` (first time: create `.venv` and install `requirements-dev.txt` as in the backend README):
+
+```bash
+.venv/Scripts/python manage.py migrate
+.venv/Scripts/python manage.py seed_demo
+.venv/Scripts/python manage.py runserver 8000
+```
+
+**3. Frontend.** From `frontend/`, in a second terminal:
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. The browser talks only to Next.js, which forwards `/api/*` to Django on port 8000.
+
+**4. Demo logins.** Every account's password is `Demo-pass-2026` (local demo data only).
+
+| Account | Lands on |
+|---|---|
+| `admin@demo.zeeqwat.test` (Demo Private School) | `/admin` |
+| `finance@demo.zeeqwat.test` | `/finance` |
+| `teacher1@demo.zeeqwat.test` (also `teacher2..4`) | `/faculty` |
+| `student1@demo.zeeqwat.test` (also `student2..12`) | `/students` |
+| `parent1@demo.zeeqwat.test` (also `parent2`) | `/parents` |
+| `admin@north.zeeqwat.test` (North Demo School) | `/admin` |
+| `super@zeeqwat.test` | Django admin, http://localhost:8000/django-admin/ |
+
+**Tests.** Backend: `.venv/Scripts/python -m pytest` in `backend/`. Frontend: `npm test` (unit) and `npm run e2e` (Playwright, with both servers running) in `frontend/`.
 
 ## Modules and owners
 
@@ -20,35 +65,18 @@ The backend app split is a **proposal**: the team should confirm it before build
 
 > The Students module is **not finished**. Most pages show labelled sample data; Leave & Requests uses the real database. See the [progress document](docs/modules/students/progress.md).
 
-`dev/students` holds only the Students files, so it does not run by itself yet. These steps put them on top of `main` in a separate folder. Your own branch and files are not changed. Use Git Bash, from your clone of this repository.
+1. Commit your own work first, then run `git fetch origin` and `git checkout dev/students`.
+2. Follow [Run locally](#run-locally). After `seed_demo`, also run this from `backend/`:
 
-**1. Create the preview folder**
+   ```bash
+   .venv/Scripts/python manage.py seed_student_demo
+   ```
 
-```bash
-git fetch origin
-git worktree add --detach ../zeeqwat-students-preview origin/main
-cd ../zeeqwat-students-preview
-git checkout origin/dev/students -- backend/apps/student_portal backend/tests/student_portal frontend/app/students
-```
+3. Sign in as `student1@demo.zeeqwat.test`. Switch to Burmese in the account menu at the top right.
 
-**2. Switch the module on** (in this folder only; don't commit it)
+To run only the Students tests: `.venv/Scripts/python -m pytest tests/student_portal` in `backend/`, and `npx vitest run app/students` in `frontend/`.
 
-```bash
-sed -i 's/^    "apps.audit",/&\n    "apps.student_portal",/' backend/config/settings.py
-sed -i 's#^    path("api/schema/"#    path("api/student/", include("apps.student_portal.urls")),\n&#' backend/config/urls.py
-```
-
-**3. Run it.** Follow "Run locally" in the preview folder's own `README.md` (that is the one from `main`): create `.env`, start the database, then the backend and the frontend. Use a separate database for the preview, because it adds a table. After `seed_demo`, also run this from `backend/`:
-
-```bash
-.venv/Scripts/python manage.py seed_student_demo
-```
-
-**4. Look around.** Open http://localhost:3000 and sign in as `student1@demo.zeeqwat.test` with the demo password from that README. Switch to Burmese in the account menu at the top right.
-
-To run the Students tests: `.venv/Scripts/python -m pytest tests/student_portal` in `backend/`, and `npx vitest run app/students` in `frontend/`.
-
-To remove the preview, stop the servers and run `git worktree remove --force ../zeeqwat-students-preview` from your own clone.
+The branch adds a database table. Before you go back to a branch without the Students module, use a separate database or run `.venv/Scripts/python manage.py migrate student_portal zero`, which deletes the sample requests.
 
 ## Technology
 
@@ -67,7 +95,7 @@ To remove the preview, stop the servers and run `git worktree remove --force ../
 frontend/
   app/            login, admin, finance, faculty, students, parents
   components/     shared UI (Sidebar, Header, DataTable, StatCard, ...)
-  styles/         theme.css: the shared Thanaka theme tokens
+  styles/         theme.css: the shared Padauk theme tokens
 backend/
   config/         Django settings
   apps/           one Django app per business area
@@ -80,6 +108,8 @@ docs/             architecture, design system, module notes
 
 Read **[CONTRIBUTING.md](CONTRIBUTING.md)** before your first commit. In short: each developer works on their own `dev/<module>` branch, nobody pushes to `main`, and work reaches `main` through a reviewed pull request every few days.
 
+**New team members:** read **[docs/team-guide.md](docs/team-guide.md)** first. It covers the stack, folder layout, Padauk theme, shared layout, languages, security rules and Git workflow, and ends with an AI prompt to paste into your assistant.
+
 ## Design
 
-The team chose the **Thanaka** theme (warm cream and wood tones). Tokens are in [`frontend/styles/theme.css`](frontend/styles/theme.css), and the rules are in [`docs/design/design-system.md`](docs/design/design-system.md).
+The team chose the **Padauk** theme (fresh greens with padauk-flower yellow). It replaces the earlier Thanaka theme. Tokens are in [`frontend/styles/theme.css`](frontend/styles/theme.css), and the rules are in [`docs/design/design-system.md`](docs/design/design-system.md).

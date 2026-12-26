@@ -106,13 +106,9 @@ Proposed split: the owner provides the models and data. Students writes these re
 
 ## Integrating with the foundation
 
-The foundation is in `main` since 26 December 2026. After merging `main` into `dev/students`:
+`main` was merged into `dev/students` on 27 December 2026. The module adds one line to `INSTALLED_APPS` in `backend/config/settings.py` and one route to `backend/config/urls.py`.
 
-1. Add `"apps.student_portal"` to `INSTALLED_APPS` in `backend/config/settings.py`.
-2. Add `path("api/student/", include("apps.student_portal.urls"))` to `backend/config/urls.py`.
-3. Run `manage.py migrate`, `seed_demo`, then `seed_student_demo`.
-4. In the merge, keep the Students versions of `frontend/app/students/page.tsx` and `layout.tsx`. The foundation has placeholders there.
-5. Move the text from `frontend/app/students/_messages/` into the shared `messages/en.json` and `my.json`, as the team guide asks. Check the `nav` keys against the other portals first.
+Still to do: move the text from `frontend/app/students/_messages/` into the shared `messages/en.json` and `my.json`, as the team guide asks. Check the `nav` keys against the other portals first.
 
 Sample data is refused in production builds unless `NEXT_PUBLIC_STUDENT_SAMPLE_DATA=1`. Never set that on a real deployment.
 

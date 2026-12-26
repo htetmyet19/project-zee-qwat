@@ -40,17 +40,16 @@ Homework, assignments, learning resources, online submission, event registration
 
 ## Known bugs and limits
 
-1. **This branch does not run by itself.** It has only the Students files. `dev/students` has not merged `main` yet, where the shared foundation now is.
-2. **Date boxes use the browser's format**, for example `12/27/2026`, even in Burmese.
-3. **Overlapping leave is accepted.** A student can send two leave requests for the same days. There is also no limit on how old or how long a leave can be.
-4. **Home counts waiting requests only among the newest 20.**
-5. **Sample dates are fixed** to the 2026–2027 school year. After 13 January 2027 the "Next exams" list is empty.
-6. **Text typed by students and staff is not translated**, so Burmese pages can show English notes.
-7. **School rules need confirming with a school:** 75% attendance, distinction marks and school hours.
+1. **Date boxes use the browser's format**, for example `12/27/2026`, even in Burmese.
+2. **Overlapping leave is accepted.** A student can send two leave requests for the same days. There is also no limit on how old or how long a leave can be.
+3. **Home counts waiting requests only among the newest 20.**
+4. **Sample dates are fixed** to the 2026–2027 school year. After 13 January 2027 the "Next exams" list is empty.
+5. **Text typed by students and staff is not translated**, so Burmese pages can show English notes.
+6. **School rules need confirming with a school:** 75% attendance, distinction marks and school hours.
 
 ## Tests
 
-Run on 27 December 2026 against the foundation at `886ddb8`. Its application code is the same as in `main` at `6b416f6`.
+Run on 27 December 2026, after merging `main` (`6b416f6`) into `dev/students`.
 
 | Check | Result |
 |---|---|
@@ -62,25 +61,25 @@ Run on 27 December 2026 against the foundation at `886ddb8`. Its application cod
 | Browser: all 8 pages at 360, 768 and 1280 px, English and Burmese | Passed |
 | Browser: login in Chrome and Edge | Passed |
 
-The browser checks were local scripts and are **not in the repository yet**. The project's own Playwright suite (`npm run e2e`) was not run for this module.
+The shared Playwright suite (`npm run e2e`) also passes: 15 of 15. The other browser checks were local scripts and are **not in the repository yet**.
 
 ## Roadmap
 
-1. **Join the foundation.** Merge `main` into `dev/students`, then follow "Integrating" in the contracts document. This fixes bug 1.
-2. **Demo on 30 December.** Get the Burmese text reviewed and practise the demo.
-3. **Agree the open questions** with the team: the Student record, who answers requests, and the school rules.
-4. **Staff review.** API and screen for approving or rejecting requests.
-5. **Real data, one page at a time.** In `_lib/services.ts`, change one hook from sample data to the real API. Suggested order: My details, Timetable, Attendance, Exams & Results, School fees, School notices.
-6. **Guardian confirmation** with the Parents module.
-7. **Fix bugs 2 to 4**, and move the browser checks into `frontend/e2e/`.
-8. **Later:** leave documents, report card and receipt downloads, password change.
+1. **Demo on 30 December.** Get the Burmese text reviewed and practise the demo.
+2. **Agree the open questions** with the team: the Student record, who answers requests, and the school rules.
+3. **Staff review.** API and screen for approving or rejecting requests.
+4. **Real data, one page at a time.** In `_lib/services.ts`, change one hook from sample data to the real API. Suggested order: My details, Timetable, Attendance, Exams & Results, School fees, School notices.
+5. **Guardian confirmation** with the Parents module.
+6. **Fix bugs 1 to 3**, and move the browser checks into `frontend/e2e/`.
+7. **Later:** leave documents, report card and receipt downloads, password change.
 
 ## Resuming work
 
-- Start here, then read `docs/team-guide.md` on `main`.
+- Start here, then read [the team guide](../../team-guide.md).
 - `frontend/app/students/_lib/school-rules.ts`: pass mark, distinctions, minimum attendance.
 - `frontend/app/students/_lib/services.ts`: the only place pages get read-only data.
 - `frontend/app/students/_lib/requests.ts`: the real requests API.
 - `frontend/app/students/_messages/`: all English and Burmese text. A test checks that both match.
 - `backend/apps/student_portal/services.py`: every change to a request goes through here.
+- If sign-in is slow (2 seconds or more) on Windows, set `POSTGRES_HOST=127.0.0.1` in your `.env`. `localhost` can try IPv6 first and wait.
 - Update this file at the end of each session.
