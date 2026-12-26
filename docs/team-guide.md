@@ -1,0 +1,167 @@
+# ZeeQwat team guide
+
+Every module (Admin, Faculty, Students, Finance, Parents) must follow these rules, so the five portals look and work like one app.
+
+**How to use this guide**
+- Read it once before you start your module.
+- If you use an AI assistant (Claude, Copilot, ChatGPT…), paste the **AI prompt** at the bottom into it at the start of every session.
+- If a rule here blocks you, ask the Git lead (Htet Myet) before working around it.
+
+---
+
+## 1. Stack
+
+- **Frontend:** Next.js 16 (App Router) + TypeScript, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form + Zod, next-intl, Lucide icons.
+- **Backend:** Django 5.2 + Django REST Framework, PostgreSQL, session cookie + CSRF authentication (no JWT, no tokens in browser storage).
+- The browser only talks to Next.js (`localhost:3000`). Next.js forwards `/api/*` to Django (`localhost:8000`). Django URLs end with a slash.
+
+## 2. Repository layout
+
+```
+frontend/
+  app/                 one folder per portal: login, admin, finance, faculty, students, parents
+  components/
+    layout/            DashboardLayout, Sidebar, Header + top-bar parts (shared by ALL portals)
+    brand/             Logo (owl mark), Brand (owl + "ZeeQwat")
+    ui/                shadcn/ui components
+  hooks/               shared hooks (use-logout, ...)
+  lib/                 api.ts (apiFetch + CSRF), roles.ts, nav.ts, admin-nav.ts, server-me.ts, ...
+  services/            data hooks per feature (auth.ts, ...)
+  messages/            en.json (English) and my.json (Burmese)
+  styles/theme.css     the ONLY place colours and sizes are defined
+  e2e/                 Playwright browser tests
+backend/
+  config/              Django settings
+  apps/                schools, accounts, audit, then one app per business area
+  tests/               pytest tests
+docs/                  design system, i18n guide, this guide, specs and plans
+infrastructure/        Docker / Nginx (production proxy rules)
+```
+
+Put your code in **your own portal folder** (`frontend/app/<your-portal>/`) and **your own backend apps**. Changes to shared folders (`components/layout`, `components/brand`, `lib`, `styles`, `backend/apps/accounts|schools|audit`, `backend/config`) need the Git lead's review.
+
+## 3. Theme: "Padauk"
+
+Fresh greens with padauk-flower yellow. The full rules are in [`docs/design/design-system.md`](design/design-system.md).
+
+**Use only these CSS variables**, e.g. `bg-(--surface)` or `text-(--text-primary)` in Tailwind. **Never write hex colours in components.**
+
+| Token | Value | Use |
+|---|---|---|
+| `--brand-primary` | `#35693a` | Primary buttons, links, focus ring |
+| `--brand-hover` | `#2a5530` | Primary hover / pressed |
+| `--brand-dark` / `--text-primary` | `#1f3320` | Headings, body text |
+| `--text-secondary` | `#52634c` | Secondary text |
+| `--background` | `#f4f8ea` | Page background |
+| `--surface` | `#ffffff` | Cards, sidebar, header, tables |
+| `--brand-accent` / `--active-bg` | `#dfeed1` | Selected nav item |
+| `--active-text` | `#2a5530` | Selected nav text |
+| `--hover-bg` | `#e9f1de` | Hover background |
+| `--highlight` / `--on-highlight` | `#f3c53c` / `#3b2d00` | Small yellow highlights only |
+| `--border` | `#d7e2c6` | Dividers, card outlines |
+| `--input-border` | `#7d8e70` | Form field borders |
+
+**Status colours.** Always pair them with text or an icon, never colour alone.
+
+| Status | Text | Background | Meaning |
+|---|---|---|---|
+| success | `#1d6b3c` | `#dff2e4` | Approved, paid, present |
+| warning | `#7a4b00` | `#fdeecb` | Pending, late |
+| error | `#a5281f` | `#fbe1dd` | Rejected, overdue, absent |
+| info | `#3c4f9a` | `#e3e8fa` | Scheduled, excused |
+| neutral | `#52634c` | `#edf1e6` | Inactive, draft |
+
+**Sizes**
+- Sidebar 256 px; header 64 px.
+- Buttons 40 px tall with 8 px radius.
+- Cards 12 px radius with 24 px padding. Use `rounded-(--card-radius)`, **not** `rounded-xl`.
+- Body text 14 px.
+- Spacing 4 / 8 / 12 / 16 / 24 / 32 px.
+
+**Style**
+- Fonts: Inter + Noto Sans Myanmar.
+- Light mode only, minimal shadows, no gradients or neon.
+
+## 4. Page layout: the same in every portal
+
+- **Wrap every page in `DashboardLayout`**, giving it your portal's nav list: `NavItem { key, href, icon, built }`. Items with `built: false` show a "Soon" tag and a Coming soon page.
+- **Sidebar:** the ZeeQwat logo (owl + "ZeeQwat") at the top, then your nav.
+- **Top bar (64 px):**
+  - left: breadcrumb (e.g. "Faculty / Attendance")
+  - right: search box, notifications bell, profile menu (name, role, school, language, Log out)
+- **Reuse the shared components:** Sidebar, Header, DashboardLayout, Button, DataTable, StatCard, StatusBadge, FormInput, Modal, SearchBar, Pagination, Loading, EmptyState. **Don't** create your own layout, colours, logo or logout.
+
+## 5. Logo
+
+- In the app: `<Brand />` (owl + name) or `<Logo />` (owl only) from `components/brand`. Never recolour, stretch or redraw it.
+- The full poster logo (`docs/design/zeeqwat-logo.jpg`) is for reports and slides only.
+
+## 6. Text and languages
+
+- **All visible text** goes in `frontend/messages/en.json` **and** `frontend/messages/my.json`, read with next-intl (`useTranslations` / `getTranslations`). No hard-coded English in components.
+- **Burmese must be Myanmar Unicode, never Zawgyi.**
+- A test fails if the two files don't have the same keys. See [`docs/i18n.md`](i18n.md).
+- Burmese text needs more line height. Check that your buttons and menus don't cut off Burmese words.
+
+## 7. Data and security rules
+
+- **Roles:** `super_admin`, `school_admin`, `finance`, `faculty`, `student`, `parent`.
+- **Portal paths:** `/admin`, `/finance`, `/faculty`, `/students`, `/parents`.
+- **School isolation:** every school-owned table has a `school` foreign key, and every API filters by the signed-in user's school using `SchoolScopedMixin`. Another school's record returns **404**.
+- **Permissions:** check roles **on the server** with DRF permission classes (`HasRole`, `IsSchoolAdmin`, or your own `HasRole` subclass). Hiding a link in the UI is not security.
+- **Audit log:** record changes to important records with `record_audit()`. Never put passwords in it.
+- **Shared contract:** `GET /api/auth/me/` returns the signed-in user (`id`, `email`, `full_name`, `role`, `preferred_language`, `school`). On the frontend use `useMe()`.
+- **Never commit** `.env`, passwords, API keys or the planning PDFs.
+
+## 8. Tests
+
+- Backend: write pytest tests first, in `backend/tests/`.
+- Frontend: Vitest for logic in `lib/`; Playwright (`npm run e2e`) for important user flows.
+- Run all tests before opening a pull request. The output should have no warnings.
+
+## 9. Git workflow
+
+Full details: [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+
+- Work only on your own branch, `dev/<module>`. Never push to `main`.
+- Every day: `git pull origin main` into your branch.
+- Every 2–3 days: open a pull request into `main`. It needs 1 teammate approval; merge with **"Create a merge commit"**.
+- Commit messages: `<module>: <what changed>`, e.g. `faculty: add attendance form`.
+
+---
+
+## AI prompt (copy everything in the box)
+
+```
+You are helping build one module of ZeeQwat, a Private School ERP (university capstone project for private schools in Myanmar). Follow these rules exactly so every module looks and works the same.
+
+STACK
+- Frontend: Next.js 16 App Router + TypeScript, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form + Zod, next-intl, Lucide icons.
+- Backend: Django 5.2 + Django REST Framework, PostgreSQL. Session cookie + CSRF auth (no JWT).
+- The browser only talks to Next.js (localhost:3000), which forwards /api/* to Django (localhost:8000). Django URLs end with a slash.
+
+LAYOUT
+- frontend/app/<portal>/ for pages (portals: admin, finance, faculty, students, parents).
+- Shared: frontend/components/layout (DashboardLayout, Sidebar, Header), frontend/components/brand (Logo, Brand), frontend/components/ui (shadcn), frontend/lib (api.ts with apiFetch + CSRF, roles.ts, nav.ts), frontend/services (data hooks), frontend/hooks.
+- Text: frontend/messages/en.json and my.json. Colours/sizes: frontend/styles/theme.css only.
+- Backend: backend/apps/<app>/ (one app per business area), tests in backend/tests/ (pytest).
+
+THEME "PADAUK" (use CSS variables only, never hex in components; Tailwind syntax like bg-(--surface))
+--brand-primary #35693a (buttons, links, focus) | --brand-hover #2a5530 | --text-primary/--brand-dark #1f3320 | --text-secondary #52634c | --background #f4f8ea | --surface #ffffff | --active-bg #dfeed1 | --active-text #2a5530 | --hover-bg #e9f1de | --highlight #f3c53c (small yellow accents, text --on-highlight #3b2d00) | --border #d7e2c6 | --input-border #7d8e70.
+Status (always with text): success #1d6b3c/#dff2e4, warning #7a4b00/#fdeecb, error #a5281f/#fbe1dd, info #3c4f9a/#e3e8fa, neutral #52634c/#edf1e6.
+Sizes: sidebar 256px, header 64px, buttons 40px tall radius 8px, cards radius 12px via rounded-(--card-radius) (not rounded-xl) and padding 24px, body 14px, spacing 4/8/12/16/24/32. Fonts Inter + Noto Sans Myanmar. Light mode, minimal shadows, no gradients.
+
+PAGE LAYOUT
+Wrap every portal page in DashboardLayout with the portal's nav (NavItem { key, href, icon, built }); unbuilt items show "Soon" and a Coming soon page. Sidebar has the ZeeQwat logo at the top. Top bar: breadcrumb left; search, notifications, profile menu (with language switch and Log out) right. Reuse shared components; never make your own layout, colours, logo or logout.
+
+TEXT
+All visible text in messages/en.json AND messages/my.json (Burmese in Myanmar Unicode, never Zawgyi), via next-intl useTranslations/getTranslations. No hard-coded English. Keep both files' keys identical.
+
+SECURITY AND DATA
+Roles: super_admin, school_admin, finance, faculty, student, parent. Every school-owned model has a school FK and every API filters by request.user.school (SchoolScopedMixin); another school's record returns 404. Enforce roles on the server with DRF permission classes (HasRole subclasses). Record important changes with record_audit(); never log passwords. Use GET /api/auth/me/ (useMe() on the frontend) for the current user. Never commit .env or secrets.
+
+TESTS AND GIT
+Write tests first (pytest backend, Vitest for frontend logic, Playwright for key flows). Work on my own branch dev/<module>, never main; commit messages "<module>: <what changed>"; open small pull requests into main every 2-3 days.
+
+My module is: <WRITE YOUR MODULE HERE, e.g. Faculty>.
+```

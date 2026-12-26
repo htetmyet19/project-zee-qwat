@@ -1,5 +1,7 @@
 # How we work with Git
 
+> Before you start a module, also read **[docs/team-guide.md](docs/team-guide.md)** (theme, layout, languages, security rules and an AI prompt).
+
 Repository owner and Git lead: **Htet Myet**. Ask in the team chat if anything here is unclear. Don't guess with Git commands.
 
 ## Branches
