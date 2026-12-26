@@ -29,5 +29,46 @@
       "students": "Students",
       "parents": "Parents"
     }
+  },
+  "roles": {
+    "super_admin": "Super admin",
+    "school_admin": "School admin",
+    "finance": "Finance",
+    "faculty": "Faculty",
+    "student": "Student",
+    "parent": "Parent"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "users": "Users",
+    "admissions": "Admissions",
+    "students": "Students",
+    "faculty": "Faculty",
+    "academics": "Academics",
+    "attendance": "Attendance",
+    "timetable": "Timetable",
+    "exams": "Exams",
+    "finance": "Finance",
+    "communication": "Communication",
+    "reports": "Reports",
+    "settings": "Settings",
+    "events": "Events"
+  },
+  "layout": {
+    "mainNav": "Main navigation",
+    "soon": "Soon",
+    "logout": "Log out",
+    "loggingOut": "Logging out…",
+    "logoutFailed": "We couldn't log you out. Please try again."
+  },
+  "comingSoon": {
+    "badge": "Coming soon",
+    "description": "We're still building {section}. It will appear here when it's ready."
+  },
+  "admin": {
+    "portalName": "Admin",
+    "dashboard": {
+      "welcome": "Welcome, {name}"
+    }
   }
 }
