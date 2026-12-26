@@ -33,7 +33,7 @@ The backend app split is a **proposal**: the team should confirm it before build
 frontend/
   app/            login, admin, finance, faculty, students, parents
   components/     shared UI (Sidebar, Header, DataTable, StatCard, ...)
-  styles/         theme.css: the shared Thanaka theme tokens
+  styles/         theme.css: the shared Padauk theme tokens
 backend/
   config/         Django settings
   apps/           one Django app per business area
@@ -48,4 +48,4 @@ Read **[CONTRIBUTING.md](CONTRIBUTING.md)** before your first commit. In short: 
 
 ## Design
 
-The team chose the **Thanaka** theme (warm cream and wood tones). Tokens are in [`frontend/styles/theme.css`](frontend/styles/theme.css), and the rules are in [`docs/design/design-system.md`](docs/design/design-system.md).
+The team chose the **Padauk** theme (fresh greens with padauk-flower yellow). Tokens are in [`frontend/styles/theme.css`](frontend/styles/theme.css), and the rules are in [`docs/design/design-system.md`](docs/design/design-system.md).

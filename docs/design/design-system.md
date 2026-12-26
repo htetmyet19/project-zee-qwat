@@ -1,27 +1,29 @@
-# Design system: Thanaka theme
+# Design system: Padauk theme
 
-This replaces the teal palette in *Design System v1*. The layout, sizes and component rules from v1 still apply. Only the colours changed.
+The team chose **Padauk** from the theme chooser. It replaces the teal palette in *Design System v1*. The layout, sizes and component rules from v1 still apply. Only the colours changed.
 
-**Mood:** warm, homely, local; calm, professional, minimal.
+**Mood:** fresh, local, calm; professional and minimal. The green leaves and yellow flowers of the padauk tree, Myanmar's New Year flower.
 
 ## Source of truth
 
-All colours, sizes and fonts live in **[`frontend/styles/theme.css`](../../frontend/styles/theme.css)**. Use the CSS variables, never hard-coded hex values. To see the theme on sample screens, open [`theme-chooser.html`](theme-chooser.html) in a browser and pick **Thanaka**.
+All colours, sizes and fonts live in **[`frontend/styles/theme.css`](../../frontend/styles/theme.css)**. Use the CSS variables, never hard-coded hex values. To see the theme on sample screens, open [`theme-chooser.html`](theme-chooser.html) in a browser and pick **Padauk**.
 
 ## Palette
 
 | Token | Hex | Use |
 |---|---|---|
-| `--brand-primary` | `#85550f` | Primary buttons, links, focus ring |
-| `--brand-hover` | `#6e460c` | Hover/pressed state of primary |
-| `--brand-dark` / `--text-primary` | `#3a2a14` | Headings and body text |
-| `--text-secondary` | `#6a573b` | Secondary text, captions |
-| `--background` | `#fbf5e6` | Page background |
-| `--surface` | `#fffdf8` | Cards, sidebar, header, tables |
-| `--brand-accent` / `--active-bg` | `#f7e6bd` | Selected nav item, highlights |
-| `--accent` | `#a9dbd1` | Small secondary highlights only |
-| `--border` | `#e7d9bb` | Dividers and card outlines |
-| `--input-border` | `#9c8459` | Form field borders |
+| `--brand-primary` | `#35693a` | Primary buttons, links, focus ring |
+| `--brand-hover` | `#2a5530` | Hover/pressed state of primary |
+| `--brand-dark` / `--text-primary` | `#1f3320` | Headings and body text |
+| `--text-secondary` | `#52634c` | Secondary text, captions |
+| `--background` | `#f4f8ea` | Page background |
+| `--surface` | `#ffffff` | Cards, sidebar, header, tables |
+| `--brand-accent` / `--active-bg` | `#dfeed1` | Selected nav item, highlights |
+| `--highlight` | `#f3c53c` | Padauk yellow: small highlights only, with `--on-highlight` text |
+| `--border` | `#d7e2c6` | Dividers and card outlines |
+| `--input-border` | `#7d8e70` | Form field borders |
+
+`--highlight` was called `--accent` in the theme chooser. It was renamed because shadcn/ui uses `--accent` for hover backgrounds.
 
 ## Status colours
 
@@ -31,13 +33,13 @@ All colours, sizes and fonts live in **[`frontend/styles/theme.css`](../../front
 | warning | `#7a4b00` | `#fdeecb` | Pending, late |
 | error | `#a5281f` | `#fbe1dd` | Rejected, overdue, absent |
 | info | `#3c4f9a` | `#e3e8fa` | Scheduled, excused, information |
-| neutral | `#6a573b` | `#f1ead9` | Inactive, draft |
+| neutral | `#52634c` | `#edf1e6` | Inactive, draft |
 
-Always pair a status colour with text or an icon. Never use colour alone.
+Always pair a status colour with text or an icon. Never use colour alone. This matters more with Padauk, because the success green is close to the brand green: a "Paid" badge must say "Paid", not just be green.
 
 ## Accessibility
 
-Every text colour pair above meets WCAG AA (contrast ≥ 4.5:1). The lowest is success text at 5.6:1. `--border` is too light (1.4:1) to mark the edge of a form field on its own: use `--input-border` for inputs, checkboxes and selects. Check keyboard focus is visible on every interactive element.
+Every text colour pair above meets WCAG AA (contrast ≥ 4.5:1). The lowest is success text at 5.6:1. `--border` is too light (1.35:1) to mark the edge of a form field on its own: use `--input-border` for inputs, checkboxes and selects. Check keyboard focus is visible on every interactive element.
 
 ## Layout and components (unchanged from v1)
 

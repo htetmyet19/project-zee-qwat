@@ -6,7 +6,7 @@
 
 ZeeQwat has no application code yet. Admin owns the data every other portal depends on: schools, user accounts and roles. So the first Admin work is also the **foundation the whole team builds on**. Slice 1 has to:
 
-1. give teammates a working base (login, roles, school isolation, shared layout, Thanaka theme) as early as possible, and
+1. give teammates a working base (login, roles, school isolation, shared layout, Padauk theme) as early as possible, and
 2. show visible Admin progress for the 30 Dec 2026 milestone.
 
 ## Goals

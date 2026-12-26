@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build the shared ZeeQwat foundation: login, roles, school isolation, Thanaka layout. On top of it, build the Admin User Management screens, delivered as two pull requests from `dev/admin`.
+**Goal:** Build the shared ZeeQwat foundation: login, roles, school isolation, Padauk-themed layout. On top of it, build the Admin User Management screens, delivered as two pull requests from `dev/admin`.
 
 **Architecture:**
 - A Django REST backend (`backend/`) and a Next.js frontend (`frontend/`).
@@ -460,7 +460,7 @@ def test_seed_demo_refuses_without_debug(db, settings):
 **Files:**
 - Create (scaffolded): `frontend/package.json`, `next.config.ts`, `tsconfig.json`, `app/layout.tsx`, `app/globals.css`, `app/page.tsx`, the ESLint config, `components.json`, `components/ui/*` (shadcn: button, input, label, dialog, select, table, badge, tabs)
 - Create: `frontend/app/providers.tsx`, `frontend/i18n/request.ts`, `frontend/messages/en.json`, `frontend/lib/api.ts`, `frontend/types/api.ts`, `frontend/vitest.config.mts`
-- Modify: `frontend/styles/theme.css` (rename `--accent`/`--on-accent` to `--highlight`/`--on-highlight`; set `--font-family: var(--font-inter), var(--font-noto-myanmar), "Myanmar Text", Pyidaungsu, sans-serif`), `docs/design/design-system.md` (same rename)
+- Already done (no edit needed): `frontend/styles/theme.css` holds the Padauk palette, uses `--highlight`/`--on-highlight` instead of `--accent`, and sets `--font-family` from `var(--font-inter)` and `var(--font-noto-myanmar)`. `docs/design/design-system.md` matches it.
 - Test: `frontend/lib/api.test.ts`
 
 **Interfaces:**
@@ -556,7 +556,7 @@ it("returns undefined for 204", async () => {
 - [ ] **Step 7: Verify the proxy.** Run Django `runserver 8000` and `npm run dev`, then:
   - `curl -si http://localhost:3000/api/auth/csrf/` should return `200` with a `set-cookie: csrftoken=` header.
   - `curl -si -X POST http://localhost:3000/api/auth/login/ -H "Content-Type: application/json" -d "{}"` should return `403` (CSRF failure from Django), **not** 308, 404 or 500.
-- [ ] **Step 8: Commit.** `git add frontend/ docs/design/design-system.md && git commit -m "frontend: Next.js skeleton with Thanaka theme, fonts, i18n and API proxy"`
+- [ ] **Step 8: Commit.** `git add frontend/ docs/design/design-system.md && git commit -m "frontend: Next.js skeleton with Padauk theme, fonts, i18n and API proxy"`
 
 ---
 
