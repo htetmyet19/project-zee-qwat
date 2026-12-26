@@ -141,4 +141,26 @@ describe("SearchBar", () => {
       vi.useRealTimers();
     }
   });
+
+  it("reports once on Enter, without a second report when the pause timer would have fired", () => {
+    vi.useFakeTimers();
+    try {
+      const onChange = vi.fn();
+      render(<SearchBar value="" onChange={onChange} label="Search users" />);
+      const input = host.querySelector("input")!;
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      act(() => {
+        setValue.call(input, "aye");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      act(() => {
+        host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      });
+      expect(onChange).toHaveBeenCalledExactlyOnceWith("aye");
+      act(() => vi.advanceTimersByTime(1000));
+      expect(onChange).toHaveBeenCalledExactlyOnceWith("aye");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -4,6 +4,11 @@
 // close, focus returns to the trigger). Adds a translated close button, a
 // title and optional description wired to aria-labelledby/-describedby, and a
 // body that scrolls on short phone screens instead of running off the page.
+//
+// Teams: always use this Modal, never shadcn's raw `Dialog`. `DialogContent`'s
+// built-in close button has an English-only screen-reader label ("Close"), so
+// Burmese users would hear English; this Modal turns it off and adds a
+// translated one.
 
 import { XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";

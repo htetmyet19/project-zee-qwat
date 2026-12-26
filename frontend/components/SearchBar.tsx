@@ -29,6 +29,8 @@ export function SearchBar({ value, onChange, label, placeholder, delay = 300, cl
   // The last value reported (or received), so the effect only reports changes.
   const reported = useRef(value);
   const onChangeRef = useRef(onChange);
+  // The pending pause timer, so Enter can cancel it.
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -38,15 +40,26 @@ export function SearchBar({ value, onChange, label, placeholder, delay = 300, cl
     if (text === reported.current) {
       return;
     }
-    const timer = setTimeout(() => {
+    timer.current = setTimeout(() => {
+      timer.current = null;
       reported.current = text;
       onChangeRef.current(text);
     }, delay);
-    return () => clearTimeout(timer);
+    return () => {
+      if (timer.current !== null) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
+    };
   }, [text, delay]);
 
   function submitNow(event: FormEvent) {
     event.preventDefault();
+    // Enter reports now; the pause timer would otherwise report the same text again.
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
     if (text !== reported.current) {
       reported.current = text;
       onChangeRef.current(text);
