@@ -174,9 +174,18 @@ def _save_checking_email(user: User, **save_kwargs) -> None:
         raise
 
 
+# Row locks here are FOR NO KEY UPDATE (no_key=True), not FOR UPDATE. Each
+# change writes an AuditLog whose `actor` foreign key makes PostgreSQL take
+# FOR KEY SHARE on the actor's row. FOR UPDATE conflicts with KEY SHARE, so two
+# admins acting on each other could deadlock; NO KEY UPDATE does not (we never
+# change a user's primary key) and still serialises the writers.
+def _locked_users():
+    return User.objects.select_for_update(no_key=True)
+
+
 def _lock(user: User) -> None:
     """Re-read `user` in place with its row locked (call inside a transaction)."""
-    user.refresh_from_db(from_queryset=User.objects.select_for_update())
+    user.refresh_from_db(from_queryset=_locked_users())
 
 
 def _check_same_school(actor: User, user: User) -> None:
@@ -203,7 +212,7 @@ def _lock_actor_and_target(actor: User, user: User) -> bool:
         if pk == user.pk:
             _lock(user)
         else:
-            fresh_actor = User.objects.select_for_update().get(pk=pk)
+            fresh_actor = _locked_users().get(pk=pk)
     if fresh_actor is None:  # acting on themselves
         fresh_actor = user
     return (
