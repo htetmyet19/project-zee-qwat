@@ -52,6 +52,8 @@ describe("createText", () => {
     const text = createText("en");
     expect(text.formatDate("2026-12-30")).toBe("30 Dec 2026");
     expect(text.formatMoney(460000)).toBe("460,000 MMK");
+    expect(text.formatMonth("2026-12")).toBe("December 2026");
+    expect(text.formatDay("2026-12-30")).toMatch(/^Wednesday,? 30 Dec$/);
   });
 
   it("formats in Burmese, with the same digits as IDs and marks", () => {
@@ -59,6 +61,8 @@ describe("createText", () => {
     expect(text.t("dashboard.title")).toBe(my.dashboard.title);
     expect(text.formatMoney(460000)).toBe(my.money.replace("{amount}", "460,000"));
     expect(text.formatDate("2026-12-30")).toMatch(/2026.*ဒီဇင်ဘာ.*30/);
+    expect(text.formatMonth("2026-12")).toMatch(/2026.*ဒီဇင်ဘာ/);
+    expect(text.formatDay("2026-12-30")).toMatch(/ဒီဇင်ဘာ.*30.*ဗုဒ္ဓဟူး/);
   });
 
   it("falls back to English for a language we don't have", () => {

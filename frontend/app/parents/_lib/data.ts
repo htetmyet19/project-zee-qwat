@@ -23,9 +23,17 @@ import {
   RESULTS,
   TODAY,
 } from "./sample-data";
-import type { AttendanceRecord, AttendanceSummary, Child, DashboardData, FeeSummary } from "./types";
+import type {
+  AttendanceMonth,
+  AttendanceRecord,
+  AttendanceSummary,
+  Child,
+  DashboardData,
+  FeeSummary,
+} from "./types";
 
 const DASHBOARD_NOTICES = 3;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** The signed-in parent's own children. */
 export async function getChildren(): Promise<Child[]> {
@@ -71,6 +79,26 @@ export async function getDashboard(childId: string): Promise<DashboardData> {
       RESULTS.filter((result) => mine(result) && result.published).sort((a, b) =>
         b.date.localeCompare(a.date),
       )[0] ?? null,
+  };
+}
+
+/** One month of attendance; a missing or invalid `month` gives the latest one with records. */
+export async function getAttendance(childId: string, month?: string): Promise<AttendanceMonth> {
+  const child = await getChild(childId);
+  const records = ATTENDANCE.filter((record) => record.childId === child.id).sort((a, b) =>
+    b.date.localeCompare(a.date),
+  );
+  // Newest first, like the records.
+  const months = [...new Set(records.map((record) => record.date.slice(0, 7)))];
+  const selected = month && MONTH.test(month) ? month : (months[0] ?? TODAY.slice(0, 7));
+  const inMonth = records.filter((record) => record.date.startsWith(selected));
+
+  return {
+    month: selected,
+    summary: summarizeAttendance(inMonth),
+    records: inMonth,
+    previousMonth: months.find((item) => item < selected) ?? null,
+    nextMonth: months.findLast((item) => item > selected) ?? null,
   };
 }
 

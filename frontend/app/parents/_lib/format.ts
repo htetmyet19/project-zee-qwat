@@ -26,6 +26,13 @@ export function createText(locale: string) {
     timeZone: "UTC",
   });
   const longDate = new Intl.DateTimeFormat(region, { dateStyle: "full", timeZone: "UTC" });
+  const month = new Intl.DateTimeFormat(region, { month: "long", year: "numeric", timeZone: "UTC" });
+  const day = new Intl.DateTimeFormat(region, {
+    weekday: "long",
+    day: "numeric",
+    month: burmese ? "long" : "short",
+    timeZone: "UTC",
+  });
   const amounts = new Intl.NumberFormat(region);
 
   return {
@@ -34,6 +41,10 @@ export function createText(locale: string) {
     formatDate: (date: string) => shortDate.format(new Date(date)),
     /** "2026-12-30" → "Wednesday, 30 December 2026" */
     formatLongDate: (date: string) => longDate.format(new Date(date)),
+    /** "2026-12" → "December 2026" */
+    formatMonth: (value: string) => month.format(new Date(`${value}-01`)),
+    /** "2026-12-30" → "Wednesday 30 Dec" */
+    formatDay: (date: string) => day.format(new Date(date)),
     /** 460000 → "460,000 MMK" */
     formatMoney: (amount: number) => t("money", { amount: amounts.format(amount) }),
   };

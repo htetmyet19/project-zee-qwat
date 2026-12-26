@@ -19,7 +19,8 @@
       "noRate": "–",
       "caption": "{attended} of {total} school days",
       "today": "Today",
-      "notRecorded": "Not recorded yet"
+      "notRecorded": "Not recorded yet",
+      "view": "View attendance"
     },
     "homework": {
       "title": "Pending homework",
@@ -66,6 +67,17 @@
       "classTeacher": "Class teacher",
       "academicYear": "Academic year"
     }
+  },
+  "attendance": {
+    "title": "Attendance",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "summary": "Monthly summary",
+    "note": "Late days count as attended. Excused days don't.",
+    "records": "Daily records",
+    "date": "Date",
+    "status": "Status",
+    "empty": "There are no attendance records for {month}."
   },
   "notFound": {
     "title": "Page not found",

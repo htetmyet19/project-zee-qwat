@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getChild, getChildren, getDashboard } from "./data";
+import { getAttendance, getChild, getChildren, getDashboard } from "./data";
 import { pathForChild } from "./nav";
 import { CHILDREN, LINKED_CHILD_IDS } from "./sample-data";
 
@@ -20,6 +20,7 @@ describe("access to children", () => {
   it.each([BLOCKED, "s-9999", "", "S-1001"])("refuses %j with the same 404", async (childId) => {
     await expect(getChild(childId)).rejects.toMatchObject({ digest: NOT_FOUND });
     await expect(getDashboard(childId)).rejects.toMatchObject({ digest: NOT_FOUND });
+    await expect(getAttendance(childId, "2026-12")).rejects.toMatchObject({ digest: NOT_FOUND });
   });
 });
 
@@ -62,6 +63,61 @@ describe("dashboard", () => {
     expect(notices.map((notice) => notice.id)).toEqual(["n-1", "n-3", "n-4"]);
     expect(notices[0]).not.toHaveProperty("childIds");
   });
+});
+
+describe("attendance", () => {
+  it("opens the latest month with records", async () => {
+    const { month, previousMonth, nextMonth } = await getAttendance("s-1001");
+    expect({ month, previousMonth, nextMonth }).toEqual({
+      month: "2026-12",
+      previousMonth: "2026-11",
+      nextMonth: null,
+    });
+  });
+
+  it("lists that month's records only, newest first", async () => {
+    const { records } = await getAttendance("s-1001", "2026-11");
+    const dates = records.map((record) => record.date);
+    expect(dates[0]).toBe("2026-11-30");
+    expect(dates).toEqual([...dates].sort().reverse());
+    expect(dates.every((date) => date.startsWith("2026-11-"))).toBe(true);
+    expect(records.every((record) => record.childId === "s-1001")).toBe(true);
+  });
+
+  it("gives the same summary as the dashboard", async () => {
+    const { summary, records } = await getAttendance("s-1001", "2026-12");
+    expect(summary).toEqual((await getDashboard("s-1001")).attendance);
+    expect(summary.total).toBe(records.length);
+  });
+
+  it("stops at the first and last months with records", async () => {
+    expect(await getAttendance("s-1001", "2026-11")).toMatchObject({
+      previousMonth: null,
+      nextMonth: "2026-12",
+    });
+  });
+
+  it("is empty for a month without records, and leads back to one that has them", async () => {
+    expect(await getAttendance("s-1001", "2026-10")).toMatchObject({
+      month: "2026-10",
+      records: [],
+      summary: { total: 0, rate: null },
+      previousMonth: null,
+      nextMonth: "2026-11",
+    });
+    expect(await getAttendance("s-1001", "2027-02")).toMatchObject({
+      records: [],
+      previousMonth: "2026-12",
+      nextMonth: null,
+    });
+  });
+
+  it.each(["", "2026-13", "2026-1", "december", "2026-12-01"])(
+    "ignores the invalid month %j",
+    async (month) => {
+      expect((await getAttendance("s-1001", month)).month).toBe("2026-12");
+    },
+  );
 });
 
 describe("pathForChild", () => {

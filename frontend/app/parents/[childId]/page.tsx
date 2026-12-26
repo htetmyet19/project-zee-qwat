@@ -1,4 +1,5 @@
 import { BookOpen, CalendarCheck, ClipboardCheck, Wallet } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Card, StatCard } from "../_components/Card";
@@ -58,6 +59,12 @@ function Stats({ data }: { data: DashboardData }) {
             <StatusBadge tone="neutral">{t("dashboard.attendance.notRecorded")}</StatusBadge>
           )}
         </p>
+        <Link
+          href={`/parents/${data.child.id}/attendance`}
+          className="mt-(--space-2) inline-block font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t("dashboard.attendance.view")}
+        </Link>
       </StatCard>
 
       <StatCard icon={BookOpen} title={t("dashboard.homework.title")} value={String(homework.length)}>

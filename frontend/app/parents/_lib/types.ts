@@ -31,6 +31,17 @@ export interface AttendanceSummary {
   rate: number | null;
 }
 
+export interface AttendanceMonth {
+  /** "YYYY-MM" */
+  month: string;
+  summary: AttendanceSummary;
+  /** Newest first; empty when the month has no records. */
+  records: AttendanceRecord[];
+  /** The nearest earlier and later months that have records. */
+  previousMonth: string | null;
+  nextMonth: string | null;
+}
+
 export interface Homework {
   id: string;
   childId: string;
