@@ -16,6 +16,40 @@ Capstone project: a school ERP for private schools in Myanmar, with five role-ba
 
 The backend app split is a **proposal**: the team should confirm it before building. Git and repository control: Htet Myet.
 
+## Preview the Students module (work in progress)
+
+> The Students module is **not finished**. Most pages show labelled sample data; Leave & Requests uses the real database. See the [progress document](docs/modules/students/progress.md).
+
+`dev/students` holds only the Students files, so it does not run by itself yet. These steps put them on top of `main` in a separate folder. Your own branch and files are not changed. Use Git Bash, from your clone of this repository.
+
+**1. Create the preview folder**
+
+```bash
+git fetch origin
+git worktree add --detach ../zeeqwat-students-preview origin/main
+cd ../zeeqwat-students-preview
+git checkout origin/dev/students -- backend/apps/student_portal backend/tests/student_portal frontend/app/students
+```
+
+**2. Switch the module on** (in this folder only; don't commit it)
+
+```bash
+sed -i 's/^    "apps.audit",/&\n    "apps.student_portal",/' backend/config/settings.py
+sed -i 's#^    path("api/schema/"#    path("api/student/", include("apps.student_portal.urls")),\n&#' backend/config/urls.py
+```
+
+**3. Run it.** Follow "Run locally" in the preview folder's own `README.md` (that is the one from `main`): create `.env`, start the database, then the backend and the frontend. Use a separate database for the preview, because it adds a table. After `seed_demo`, also run this from `backend/`:
+
+```bash
+.venv/Scripts/python manage.py seed_student_demo
+```
+
+**4. Look around.** Open http://localhost:3000 and sign in as `student1@demo.zeeqwat.test` with the demo password from that README. Switch to Burmese in the account menu at the top right.
+
+To run the Students tests: `.venv/Scripts/python -m pytest tests/student_portal` in `backend/`, and `npx vitest run app/students` in `frontend/`.
+
+To remove the preview, stop the servers and run `git worktree remove --force ../zeeqwat-students-preview` from your own clone.
+
 ## Technology
 
 | Layer | Choice |
