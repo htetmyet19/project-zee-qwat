@@ -1,20 +1,29 @@
 import { CircleAlert, Info, Wallet } from "lucide-react";
+import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
 
 import { Card, StatCard } from "../../_components/Card";
 import { InvoiceBadges } from "../../_components/StatusBadge";
+import { SubmittedNotice } from "../../_components/SubmittedNotice";
+import { SubmittedPayments } from "../../_components/SubmittedPayments";
 import { TextLink } from "../../_components/TextLink";
 import { getFees } from "../../_lib/data";
 import { getText, useText } from "../../_lib/format";
+import { availableFor, getAccounts, getPayments, waitingFor } from "../../_lib/payments";
 import type { FeesData, InvoiceView } from "../../_lib/types";
 
-export default async function FeesPage({ params }: PageProps<"/parents/[childId]/fees">) {
+export default async function FeesPage({ params, searchParams }: PageProps<"/parents/[childId]/fees">) {
   const { childId } = await params;
+  const { submitted } = await searchParams;
   const { summary, invoices, payments } = await getFees(childId);
+  const sent = await getPayments(childId);
   const { t, formatDate, formatMoney } = await getText();
 
   return (
     <div className="flex flex-col gap-(--space-6)">
       <h1 className="text-(length:--font-size-page) font-semibold">{t("fees.title")}</h1>
+      {sent.some((payment) => payment.id === submitted && payment.status === "pending") && <SubmittedNotice />}
       <div className="grid gap-(--space-4) @md:grid-cols-2">
         <StatCard icon={Wallet} title={t("fees.balance")} value={formatMoney(summary.balance)}>
           {summary.balance === 0
@@ -33,19 +42,36 @@ export default async function FeesPage({ params }: PageProps<"/parents/[childId]
         {invoices.length > 0 ? (
           <ul className="divide-y">
             {invoices.map((invoice) => (
-              <InvoiceRow key={invoice.id} invoice={invoice} />
+              <InvoiceRow
+                key={invoice.id}
+                childId={childId}
+                invoice={invoice}
+                waiting={waitingFor(invoice.id, sent)}
+                canPay={availableFor(invoice, sent) > 0}
+              />
             ))}
           </ul>
         ) : (
           <p className="text-muted-foreground">{t("fees.noInvoices")}</p>
         )}
       </Card>
+      <SubmittedPayments childId={childId} payments={sent} invoices={invoices} accounts={await getAccounts()} />
       <PaymentsCard childId={childId} payments={payments} />
     </div>
   );
 }
 
-function InvoiceRow({ invoice }: { invoice: InvoiceView }) {
+function InvoiceRow({
+  childId,
+  invoice,
+  waiting,
+  canPay,
+}: {
+  childId: string;
+  invoice: InvoiceView;
+  waiting: number;
+  canPay: boolean;
+}) {
   const { t, formatDate, formatMoney } = useText();
 
   return (
@@ -57,9 +83,12 @@ function InvoiceRow({ invoice }: { invoice: InvoiceView }) {
         <p className={invoice.overdue ? "text-(--error)" : "text-muted-foreground"}>
           {t(invoice.overdue ? "fees.wasDue" : "fees.due", { date: formatDate(invoice.dueDate) })}
         </p>
+        {waiting > 0 && (
+          <p className="text-(--warning)">{t("fees.waiting", { amount: formatMoney(waiting) })}</p>
+        )}
       </div>
       {/* Label beside value on a phone; three columns when there is room. */}
-      <dl className="flex shrink-0 flex-col gap-(--space-1) @2xl:grid @2xl:grid-cols-3 @2xl:gap-(--space-6) @2xl:text-right">
+      <dl className="flex shrink-0 flex-col gap-(--space-1) @2xl:ml-auto @2xl:grid @2xl:grid-cols-3 @2xl:gap-(--space-6) @2xl:text-right">
         {(["amount", "paid", "remaining"] as const).map((key) => (
           <div key={key} className="flex justify-between gap-(--space-3) @2xl:block @2xl:min-w-28">
             <dt className="text-muted-foreground">{t(`fees.${key}`)}</dt>
@@ -69,6 +98,17 @@ function InvoiceRow({ invoice }: { invoice: InvoiceView }) {
           </div>
         ))}
       </dl>
+      {/* Keeps its width without a button, so the amounts stay in line. */}
+      <div className="flex shrink-0 justify-end empty:hidden @2xl:w-28 @2xl:empty:flex">
+        {canPay && (
+          <Button asChild>
+            <Link href={`/parents/${childId}/fees/pay/${invoice.id}`}>
+              {t("fees.pay")}
+              <span className="sr-only">: {invoice.title}</span>
+            </Link>
+          </Button>
+        )}
+      </div>
     </li>
   );
 }

@@ -6,6 +6,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
+type Month = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 type Translate = ReturnType<typeof useTranslations<"parents">>;
 
 export function createText(t: Translate, locale: string) {
@@ -15,12 +16,6 @@ export function createText(t: Translate, locale: string) {
   // also uses full month names: the short ones are single syllables.
   const region = burmese ? "my-u-nu-latn" : "en-GB";
   // Dates are plain calendar days, so format them in UTC to never shift a day.
-  const shortDate = new Intl.DateTimeFormat(region, {
-    day: "numeric",
-    month: burmese ? "long" : "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
   const longDate = new Intl.DateTimeFormat(region, { dateStyle: "full", timeZone: "UTC" });
   const month = new Intl.DateTimeFormat(region, { month: "long", year: "numeric", timeZone: "UTC" });
   const day = new Intl.DateTimeFormat(region, {
@@ -33,8 +28,14 @@ export function createText(t: Translate, locale: string) {
 
   return {
     t,
-    /** "2026-12-30" → "30 Dec 2026" */
-    formatDate: (date: string) => shortDate.format(new Date(date)),
+    /**
+     * "2026-12-30" → "30 Dec 2026". The only date that is safe in a "use client"
+     * file: it uses our own month names, because Chrome has none in Burmese.
+     */
+    formatDate: (date: string) => {
+      const [year, month, day] = date.split("-").map(Number);
+      return t("date", { day: `${day}`, month: t(`months.${month as Month}`), year: `${year}` });
+    },
     /** "2026-12-30" → "Wednesday, 30 December 2026" */
     formatLongDate: (date: string) => longDate.format(new Date(date)),
     /** "2026-12" → "December 2026" */

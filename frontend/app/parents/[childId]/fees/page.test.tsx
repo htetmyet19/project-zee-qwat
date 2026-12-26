@@ -3,12 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import en from "@/messages/en.json";
 import my from "@/messages/my.json";
 
+import { PaymentStatusBadge } from "../../_components/StatusBadge";
 import { type Language, renderIn } from "../../_lib/test-intl";
 
 import FeesPage from "./page";
 import ReceiptPage from "./receipts/[receiptId]/page";
 
 vi.mock("next-intl/server", async () => (await import("../../_lib/test-intl")).intlServer);
+vi.mock("../../_lib/signed-in-parent", () => ({ getSignedInParent: async () => ({ id: 1, role: "parent" }) }));
 
 const fees = (childId: string, language: Language = "en") =>
   renderIn(language, () => FeesPage({ params: Promise.resolve({ childId }), searchParams: Promise.resolve({}) }));
@@ -42,21 +44,53 @@ describe("fees page", () => {
 
   it("links every payment to its own receipt", async () => {
     const host = await fees("s-1001");
-    const links = [...host.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
+    const history = [...host.querySelectorAll("section")].at(-1)!;
+    const links = [...history.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
     expect(links).toEqual([
       ["Receipt RCT-2026-0845", "/parents/s-1001/fees/receipts/p-4"],
       ["Receipt RCT-2026-0790", "/parents/s-1001/fees/receipts/p-3"],
       ["Receipt RCT-2026-0298", "/parents/s-1001/fees/receipts/p-2"],
       ["Receipt RCT-2026-0141", "/parents/s-1001/fees/receipts/p-1"],
     ]);
-    const payment = row(host, "RCT-2026-0790").textContent;
+    const payment = row(history, "RCT-2026-0790").textContent;
     expect(payment).toContain("10 Dec 2026");
     expect(payment).toContain("Mobile wallet");
   });
 
-  it("is view-only: nothing to pay with or upload", async () => {
+  it("has a Pay button only on invoices with money remaining", async () => {
+    const pay = async (childId: string) =>
+      [...(await fees(childId)).querySelectorAll('a[href*="/fees/pay/"][data-slot=button]')].map((link) => [
+        link.textContent,
+        link.getAttribute("href"),
+      ]);
+    expect(await pay("s-1001")).toEqual([
+      ["Pay: Term 2 tuition", "/parents/s-1001/fees/pay/i-3"],
+      ["Pay: Examination fee", "/parents/s-1001/fees/pay/i-4"],
+      ["Pay: Science lab fee", "/parents/s-1001/fees/pay/i-5"],
+    ]);
+    expect(await pay("s-1002")).toEqual([]);
+  });
+
+  it("lists submitted payments: confirmed with a receipt, rejected with a reason and Submit again", async () => {
     const host = await fees("s-1001");
-    expect(host.querySelector("form, input, button, select, textarea")).toBeNull();
+    const confirmed = row(host, "DEMO-WALLET-0001");
+    expect(confirmed.textContent).toContain(en.parents.submitted.status.posted);
+    expect(confirmed.querySelector("a")?.getAttribute("href")).toBe("/parents/s-1001/fees/receipts/p-4");
+
+    const rejected = row(host, "DEMO-BANK-0002");
+    expect(rejected.textContent).toContain(en.parents.submitted.status.rejected);
+    expect(rejected.textContent).toContain("Reason: We could not find this transfer");
+    expect(rejected.querySelector("a")?.textContent).toBe(en.parents.submitted.again);
+    expect(rejected.querySelector("a")?.getAttribute("href")).toBe("/parents/s-1001/fees/pay/i-5?from=sp-2");
+
+    expect((await fees("s-1002")).textContent).toContain(en.parents.submitted.empty);
+  });
+
+  it("shows a cancelled payment as Cancelled, not as its receipt", async () => {
+    for (const [language, text] of [["en", "Cancelled"], ["my", "ပယ်ဖျက်ပြီး"]] as const) {
+      const host = await renderIn(language, () => <PaymentStatusBadge status="reversed" />);
+      expect(host.textContent).toBe(text);
+    }
   });
 
   it("is translated into Burmese", async () => {
