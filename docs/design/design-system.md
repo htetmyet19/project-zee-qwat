@@ -58,6 +58,10 @@ One shared light-mode layout for all five portals: navigation and metrics change
 
 Reuse the shared components: Sidebar, Header, DashboardLayout, Button, DataTable, StatCard, StatusBadge, FormInput, Modal, SearchBar, Pagination, Loading, EmptyState. Avoid module-specific colours, gradients, neon effects and heavy shadows. Check that both Burmese and English text render correctly. The company logo stays unchanged.
 
+## Logo
+
+The full logo (poster, with text) lives in [`zeeqwat-logo.jpg`](zeeqwat-logo.jpg); the app uses the owl outline mark from the theme chooser (`frontend/components/brand/Logo.tsx`, `frontend/app/icon.svg`), in `--brand-primary` with `--highlight` eyes.
+
 ## Still to decide
 
 - **Font:** the theme chooser uses Figtree, while v1 specifies Inter. This file uses Inter. Changing it is a one-line edit to `--font-family`.

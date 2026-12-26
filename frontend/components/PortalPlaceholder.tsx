@@ -6,7 +6,7 @@
 import { LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Logo } from "@/components/brand/Logo";
+import { Brand } from "@/components/brand/Brand";
 import { Button } from "@/components/ui/button";
 import { useLogout } from "@/hooks/use-logout";
 import { useMe } from "@/services/auth";
@@ -22,7 +22,7 @@ export function PortalPlaceholder({ portal }: { portal: PlaceholderPortal }) {
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-(--space-6) p-(--space-6)">
-      <Logo size={112} className="rounded-(--card-radius)" />
+      <Brand markHeight={32} textClassName="text-(length:--font-size-section)" />
       <div className="w-full max-w-md rounded-(--card-radius) border bg-card p-(--card-padding) shadow-sm">
         <h1 className="text-(length:--font-size-page) font-semibold">
           {t("title", { portal: portalName })}

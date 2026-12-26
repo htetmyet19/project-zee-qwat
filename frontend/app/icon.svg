@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="182 68 304 194" fill="none" stroke="#35693a" stroke-width="10" stroke-linejoin="round">
+  <!-- ZeeQwat owl mark (from the index.html theme chooser). A static icon can't read CSS variables, so these colours mirror frontend/styles/theme.css: #35693a = brand-primary (outline, beak), #f3c53c = highlight (eyes). Background is transparent. -->
+  <path d="M190 78L334 126 478 78 432 200 334 254 238 200z"/>
+  <path stroke-width="7" d="M190 78L280 180 334 222 388 180 478 78M280 180L334 126 388 180"/>
+  <path stroke="none" fill="#35693a" d="M318 174h32l-16 21z"/>
+  <path stroke="none" fill="#f3c53c" d="M257 134q32-2 36 20-28 8-36-20zM411 134q-32-2-36 20 28 8 36-20z"/>
+</svg>
