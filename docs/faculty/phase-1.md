@@ -42,7 +42,7 @@ Requests, marks and messages that go to the school office stay "waiting", becaus
 - **The menu** starts with daily work. Page titles are the same as the menu labels.
 - **Dates** are shown in words. Browsers write them as day/month or month/day, which is easy to misread.
 - Teachers read "school office" (ကျောင်းရုံးခန်း) where the team says Admin.
-- Things that are rarely needed are folded: past exams, finished marks, own attendance history, sign-ins, privacy.
+- Things that are rarely needed are folded: past exams, finished marks, own attendance history, privacy.
 
 ## How the code is organised
 
@@ -59,6 +59,8 @@ Everything is inside `frontend/app/faculty/`, like Parents and Students.
 
 The list of paths is the `ROUTES` table in `sample-api.ts`.
 
+Faculty uses the shared `Modal`, `ToneBadge`, `EmptyState`, `Loading` and `useUrlFilters`. It keeps a small `Card` and `QueryState` (loading, error with retry, or data) in `_components/ui.tsx`, because there are no shared ones yet. In a form window, once something is typed only Cancel closes it, so a stray tap outside does not throw the text away.
+
 ## Requests to the Git lead
 
 Faculty needs these changes in shared files. PR 1 does not touch those files.
@@ -73,11 +75,11 @@ Faculty needs these changes in shared files. PR 1 does not touch those files.
 
 One question about shared behaviour: when a session ends, `app/providers.tsx` clears everything and opens the sign-in page. A teacher who is typing marks at that moment will lose what was not saved. Should the app warn first, or keep the work until the same teacher signs in again?
 
-When Admin Part 2 is in `main`, Faculty will switch from its own `Card`, `EmptyState` and status badges to the shared components.
-
 ## PR 2: the backend
 
 The finished Django backend (attendance, homework, exams and marks, requests, private files, with 69 tests) stays in Git history at commit `3f275ce`. It had its own student and class tables, so it cannot go in as it is. PR 2 follows section 3e of issue #8: Admin's academic tables become the only source, read through Admin's helpers.
+
+Admin Part 2 is in `main` since 27 December. PR 2 still waits for the next Admin part, the academic setup (`docs/superpowers/plans/2026-12-27-academic-setup.md`).
 
 To settle with the Git lead first:
 
@@ -114,11 +116,11 @@ Last run, 27 December 2026:
 
 | Check | Result |
 |---|---|
-| Unit tests | @@UNIT@@ |
-| Faculty browser tests (`e2e/faculty.spec.ts`) | 10 passed |
-| Shared browser tests (`e2e/foundation.spec.ts`) | 14 passed, 1 fails until request 1 above is in `main` |
+| Unit tests | 328 passed |
 | Type check, ESLint, production build | No problems |
+| Faculty browser tests (`e2e/faculty.spec.ts`) | 10 passed |
+| Shared browser tests (`foundation`, `user-management`) | 23 of 24 pass. The teacher1 landing test fails until request 1 is in `main` |
 
-The Faculty browser tests also fail if any page logs an error or calls `/api/teacher/`. On a slow computer the development server needs a few seconds to open each page for the first time, which can make a test fail once. Open the pages once, or run the tests again.
+The Faculty browser tests also fail if any page logs an error or calls `/api/teacher/`. On the development server of a slow laptop, two shared tests (the parent1 landing and "deactivated user cannot log in") ran past their 5-second limit while a page opened for the first time. Both pass on the production build.
 
 Screenshots (fictional data) are in `screenshots/`.
