@@ -1,0 +1,43 @@
+# Who must review changes to each part of the repo.
+# Later lines override earlier ones.
+#
+# TODO (Git lead): replace each "# @username-of-..." placeholder with the
+# teammate's real GitHub username once they accept the repo invitation.
+# Code-owner review will be switched on in the main ruleset after that.
+
+# Default and shared code: Git lead
+*                               @htetmyet19
+/.github/                       @htetmyet19
+/backend/config/                @htetmyet19
+/backend/apps/accounts/         @htetmyet19
+/backend/apps/schools/          @htetmyet19
+/backend/apps/audit/            @htetmyet19
+/frontend/components/           @htetmyet19
+/frontend/styles/               @htetmyet19
+
+# Admin module: Htet Myet
+/frontend/app/admin/            @htetmyet19
+/backend/apps/admissions/       @htetmyet19
+/backend/apps/students/         @htetmyet19
+/backend/apps/faculty/          @htetmyet19
+/backend/apps/academics/        @htetmyet19
+/backend/apps/timetable/        @htetmyet19
+/backend/apps/events/           @htetmyet19
+/backend/apps/communication/    @htetmyet19
+/backend/apps/reports/          @htetmyet19
+
+# Faculty module: Chan Nyein
+# /frontend/app/faculty/        @username-of-chan-nyein
+# /backend/apps/attendance/     @username-of-chan-nyein
+# /backend/apps/assignments/    @username-of-chan-nyein
+# /backend/apps/examinations/   @username-of-chan-nyein
+
+# Students module: Htun Lwin Oo
+# /frontend/app/students/       @username-of-htun-lwin-oo
+
+# Finance module: Sai Leang Han
+# /frontend/app/finance/        @username-of-sai-leang-han
+# /backend/apps/finance/        @username-of-sai-leang-han
+
+# Parents module: Aent Htoo Kae
+# /frontend/app/parents/        @username-of-aent-htoo-kae

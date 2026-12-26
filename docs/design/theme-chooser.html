@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZeeQwat theme chooser</title>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap">
+<style>
+/* ---------- 1. THEME COLOURS: the part to reuse in the real project ---------- */
+[data-theme]{--ok:#1d6b3c;--ok-bg:#dff2e4;--late:#7a4b00;--late-bg:#fdeecb;--abs:#a5281f;--abs-bg:#fbe1dd;--exc:#3c4f9a;--exc-bg:#e3e8fa;color-scheme:light}
+[data-theme=teal]{--bg:#eff8f5;--card:#ffffff;--ink:#12312e;--mut:#4a6461;--line:#cfe2dd;--pri:#0b7468;--on:#ffffff;--soft:#d5efe9;--acc:#f2b84b;--onacc:#3a2600}
+[data-theme=lake]{--bg:#eef5fb;--card:#ffffff;--ink:#14293d;--mut:#4c6176;--line:#cfdeeb;--pri:#1f6299;--on:#ffffff;--soft:#d8e9f8;--acc:#f4a77a;--onacc:#43200a}
+[data-theme=thanaka]{--bg:#fbf5e6;--card:#fffdf8;--ink:#3a2a14;--mut:#6a573b;--line:#e7d9bb;--pri:#85550f;--on:#ffffff;--soft:#f7e6bd;--acc:#a9dbd1;--onacc:#0e3330}
+[data-theme=padauk]{--bg:#f4f8ea;--card:#ffffff;--ink:#1f3320;--mut:#52634c;--line:#d7e2c6;--pri:#35693a;--on:#ffffff;--soft:#dfeed1;--acc:#f3c53c;--onacc:#3b2d00}
+[data-theme=lotus]{--bg:#fdf3f6;--card:#ffffff;--ink:#3b1f2c;--mut:#705461;--line:#efd6df;--pri:#a13d63;--on:#ffffff;--soft:#f9dde6;--acc:#c3e3b8;--onacc:#1d3a1f}
+[data-theme=night]{--bg:#0b1718;--card:#13272a;--ink:#e6f4f1;--mut:#a3bfba;--line:#2a474b;--pri:#3fd0b0;--on:#04201b;--soft:#17403f;--acc:#f2c063;--onacc:#2e1d00;
+ --ok:#8be0a8;--ok-bg:#173a26;--late:#f5cd7c;--late-bg:#3d2f10;--abs:#ffada3;--abs-bg:#48201d;--exc:#b5c3ff;--exc-bg:#252f55;color-scheme:dark}
+/* ---------- 2. SHAPE STYLES ---------- */
+[data-look=soft]{--r:20px;--rs:14px}
+[data-look=crisp]{--r:7px;--rs:5px}
+[data-look=bold]{--r:14px;--rs:10px}
+
+/* ---------- 3. CHOOSER PAGE ---------- */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,"Segoe UI","Noto Sans Myanmar","Myanmar Text",Pyidaungsu,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;text-align:start}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+svg{display:block;flex:none}
+.wrap{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+.head{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;padding-block:22px 16px}
+.head h1{font-size:clamp(26px,3.4vw,36px);line-height:1.1;font-weight:800;text-wrap:balance}
+.head>div:first-of-type{flex:1 1 300px}.head p{color:var(--mut)}
+.picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.pick{padding:0;border-radius:14px;overflow:hidden;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column}
+.pick i{display:grid;grid-template-columns:3fr 1.3fr 1fr;height:54px}
+.pick i b:nth-child(1){background:var(--pri)}.pick i b:nth-child(2){background:var(--soft)}.pick i b:nth-child(3){background:var(--acc)}
+.pick span{padding:9px 12px 11px;font-size:14px;line-height:1.35;color:var(--mut)}
+.pick strong{display:block;font-size:16px;color:var(--ink)}
+.pick[aria-pressed=true]{box-shadow:0 0 0 4px var(--pri)}
+.opts{display:flex;flex-wrap:wrap;gap:12px 26px;padding-block:18px 22px}
+.opt{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mut)}
+.seg{display:flex;background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:3px}
+.seg button{min-height:44px;padding:4px 14px;border-radius:9px;color:var(--ink);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--pri);color:var(--on)}
+.stage{display:grid;grid-template-columns:348px minmax(0,1fr);gap:30px;align-items:start;padding-bottom:48px}
+.cap{font-size:19px;font-weight:700;margin-bottom:10px}.cap small{display:block;font-size:14.5px;font-weight:400;color:var(--mut)}
+.band{background:var(--soft);padding-block:36px 40px}
+h2{font-size:clamp(23px,2.6vw,29px);line-height:1.2;font-weight:800;margin-bottom:6px}
+.band p.sub{color:var(--ink);max-width:66ch;margin-bottom:20px}
+.minis{display:grid;grid-template-columns:repeat(6,minmax(178px,1fr));gap:14px;overflow-x:auto;padding:5px}
+.mini{position:relative;border-radius:22px}
+.mini .phone{zoom:.56;margin:auto;height:700px;pointer-events:none;box-shadow:none}
+.mini em{display:block;text-align:center;font-style:normal;font-weight:700;padding-top:8px;color:var(--ink)}
+.mini>button{position:absolute;inset:0;width:100%;border-radius:18px}
+.mini.on>button{box-shadow:0 0 0 4px var(--pri)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-block:18px}
+.sw{border-radius:14px;padding:14px;min-height:112px;display:flex;flex-direction:column;justify-content:flex-end;font-size:14.5px;line-height:1.35;box-shadow:inset 0 0 0 1px var(--line)}
+.sw b{font-size:16px}.sw code{font:600 14px Consolas,monospace}
+.last{padding-block:36px 56px}
+.cta{min-height:48px;padding:10px 20px;border-radius:12px;background:var(--pri);color:var(--on);font-weight:700}
+.said{margin-inline-start:12px;color:var(--ink)}
+
+/* ---------- 4. APP SCREENS (parent phone + teacher portal) ---------- */
+.app{font-size:var(--fs,16px);line-height:1.45;color:var(--ink)}
+.app.my{line-height:1.8;word-break:keep-all;overflow-wrap:anywhere}
+.phone{width:348px;height:716px;max-width:100%;border-radius:40px;background:#1b2224;padding:10px;box-shadow:0 18px 40px -18px #0007}
+.scr{height:100%;border-radius:31px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.pbody{flex:1;overflow-y:auto;scrollbar-width:thin}
+.top{padding:18px 16px 16px;display:flex;align-items:center;gap:10px}
+.top b{font-size:1.2em;line-height:1.35}.top small{display:block;font-size:.92em}
+.top .own{margin-inline-start:auto;color:var(--pri)}
+.back{width:46px;height:46px;border-radius:50%;background:var(--card);color:var(--pri);display:grid;place-items:center;flex:none}
+.stat{margin:0 14px;border-radius:var(--r);padding:16px;display:flex;gap:13px;align-items:center;background:var(--pri);color:var(--on)}
+.stat b{display:block;font-size:1.2em;line-height:1.35}
+.my .stat b,.my .top b{line-height:1.7}
+.tick{width:46px;height:46px;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-items:center;flex:none}
+.sec{padding:16px 14px 0}.sec h3{font-size:1.05em;margin-bottom:8px}
+.do{display:flex;width:100%;gap:12px;align-items:center;background:var(--card);border-radius:var(--rs);padding:12px;min-height:60px;margin-bottom:8px;box-shadow:0 0 0 1px var(--line)}
+.do span{flex:1}.do .ic{flex:none}.do b{display:block}.do small,.row small{font-size:.92em;color:var(--mut);display:block}
+.ic{width:42px;height:42px;border-radius:var(--rs);background:var(--soft);color:var(--pri);display:grid;place-items:center;flex:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 14px 18px}
+.tile{background:var(--card);border-radius:var(--r);padding:13px;min-height:98px;font-weight:700;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;gap:8px;line-height:1.35}
+.my .tile{line-height:1.7}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line)}
+.tabs button{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;font-weight:600;color:var(--mut);text-align:center;line-height:1.5}
+.tabs button[aria-current]{color:var(--pri)}
+[data-look=soft] .top{padding-bottom:14px}
+[data-look=crisp] .stat{background:var(--card);color:var(--ink);box-shadow:0 0 0 2px var(--pri)}
+[data-look=crisp] .stat .tick{background:var(--pri);color:var(--on)}
+[data-look=crisp] .top{background:var(--card);border-bottom:1px solid var(--line);margin-bottom:14px}
+[data-look=crisp] .back{background:var(--soft)}
+[data-look=bold] .top{background:var(--pri);color:var(--on);padding-bottom:20px;margin-bottom:14px}
+[data-look=bold] .top .own{color:var(--on)}
+[data-look=bold] .home .top{padding-bottom:62px;margin-bottom:-46px}
+[data-look=bold] .stat{background:var(--card);color:var(--ink);box-shadow:0 6px 18px -8px #0006;position:relative}
+.list{background:var(--card);border-radius:var(--r);box-shadow:0 0 0 1px var(--line);margin:0 14px 14px;padding:2px 14px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.row>span:first-child{flex:1}
+.chip{display:inline-flex;gap:5px;align-items:center;border-radius:99px;padding:4px 11px;font-weight:700;font-size:.92em;white-space:nowrap;background:var(--soft);color:var(--ink)}
+.P{background:var(--ok-bg);color:var(--ok)}.L{background:var(--late-bg);color:var(--late)}.A{background:var(--abs-bg);color:var(--abs)}.E{background:var(--exc-bg);color:var(--exc)}
+.big{font-size:2em;font-weight:800;line-height:1.3}
+.pad{padding:14px 0}
+.msg{margin:0 14px 10px;padding:12px 14px;border-radius:var(--r);background:var(--card);box-shadow:0 0 0 1px var(--line);max-width:88%}
+.msg.me{margin-inline-start:auto;background:var(--soft);box-shadow:none}
+.quick{display:flex;flex-wrap:wrap;gap:8px;padding:4px 14px 16px}
+.btn{min-height:48px;padding:8px 18px;border-radius:var(--rs);background:var(--pri);color:var(--on);font-weight:700}
+.btn.alt{background:var(--soft);color:var(--ink)}
+/* teacher */
+.desk{border-radius:16px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 18px 40px -22px #0007;display:grid;grid-template-columns:178px minmax(0,1fr);min-height:660px}
+.side{background:var(--card);border-inline-end:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;gap:9px;align-items:center;font-weight:800;font-size:18px;padding:0 6px 14px}
+.brand svg{color:var(--pri)}
+.side button{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 10px;border-radius:var(--rs);font-weight:600}
+.side button[aria-current]{background:var(--soft);color:var(--pri)}
+[data-look=bold] .side{background:var(--pri);color:var(--on);border:0}
+[data-look=bold] .side .brand svg{color:var(--on)}
+[data-look=bold] .side button[aria-current]{background:var(--card);color:var(--pri)}
+[data-look=bold] .side :focus-visible{outline-color:var(--on)}
+.main{padding:20px}
+.main h3{font-size:1.5em;line-height:1.35;font-weight:800}.my .main h3{font-size:1.35em;line-height:1.7}
+.main>p{color:var(--mut);margin-bottom:14px}
+.now{background:var(--pri);color:var(--on);border-radius:var(--r);padding:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+.now span{flex:1 1 220px}.now b{display:block;font-size:1.25em}
+.now .btn{background:var(--acc);color:var(--onacc)}
+[data-look=crisp] .now{background:var(--card);color:var(--ink);box-shadow:0 0 0 2px var(--pri)}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start}
+.main .list{margin:0}.list h4{margin:0;padding:12px 0 4px;font-size:1em}
+.time{font-weight:700;flex:0 0 3.6em!important;font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.bar .chip{white-space:normal}
+.att{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.att:last-child{border:0}
+.att>b{flex:1 1 110px}
+.att div{display:flex;flex-wrap:wrap;gap:5px}
+.att button{min-height:44px;padding:4px 11px;border-radius:var(--rs);font-weight:600;font-size:.94em;box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:4px}
+.att button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+.att button:disabled{cursor:default}.att button:disabled[aria-pressed=false]{opacity:.45}
+.mk input{width:84px;min-height:44px;border-radius:var(--rs);border:1px solid var(--mut);background:var(--card);padding:4px 10px;font-size:1em;text-align:end}
+.mk input[aria-invalid=true]{border:2px solid var(--abs)}
+.err{color:var(--abs);font-weight:600;font-size:.94em}
+@media(max-width:1080px){.stage{grid-template-columns:minmax(0,1fr)}.stage .phone{margin:auto}.picks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.picks{grid-template-columns:1fr 1fr}.desk{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;flex-wrap:wrap;border:0;border-bottom:1px solid var(--line)}.brand{width:100%;padding-bottom:4px}.side button{padding:6px 9px;gap:6px}.two{grid-template-columns:minmax(0,1fr)}.main{padding:16px 12px}.phone{width:100%;max-width:348px}.opt{flex-wrap:wrap}}
+</style>
+</head>
+<body data-theme="teal" data-look="soft">
+<header class="wrap head">
+  <span id="logo" style="color:var(--pri)"></span>
+  <div><h1>Choose the ZeeQwat theme</h1><p>Pick a colour. Every screen below changes at once.</p></div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="picks" id="picks"></div>
+    <div class="opts" id="opts"></div>
+    <div class="stage">
+      <section><div class="cap">Parent phone<small>Tap the buttons, it works</small></div><div id="phone"></div></section>
+      <section><div class="cap">Teacher portal<small>3 of the 13 Faculty components. All names, marks and amounts are samples.</small></div><div id="desk"></div></section>
+    </div>
+  </div>
+  <section class="band"><div class="wrap"><h2>Compare all six</h2><p class="sub">The same parent home screen in each colour. Click one to use it above.</p><div class="minis" id="minis"></div></div></section>
+  <section class="wrap last"><h2 id="cname"></h2><p id="cwhy"></p><div class="cols" id="cols"></div><button class="cta" id="copy">Copy colours as CSS</button><span class="said" id="said" role="status"></span></section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const THEMES={
+ teal:['ZeeQwat Teal','From our logo','Closest to the logo. Fresh and calm, and it suits every module.'],
+ lake:['Inya Lake','Quiet blue','The most familiar app colour. It feels trustworthy, which helps on fees and results.'],
+ thanaka:['Thanaka','Warm and homely','Soft cream and wood tones. It feels local and gentle rather than technical.'],
+ padauk:['Padauk','Leaf and gold','Garden green with padauk-flower gold. Cheerful, and good for primary schools.'],
+ lotus:['Lotus','Soft rose','Kind and personal. A good fit for kindergarten and primary schools.'],
+ night:['Night Owl','Dark mode','The dark look of the logo. Best as an optional evening mode, not the first screen parents see.']};
+const LOOKS={soft:'Soft',crisp:'Simple',bold:'Bold'},SIZES={16:'A',18:'A+',20.5:'A++'};
+let S={theme:'teal',look:'soft',lang:'en',fs:'16'};
+try{const o=JSON.parse(localStorage.getItem('zq-theme'))||{};if(THEMES[o.theme])S.theme=o.theme;if(LOOKS[o.look])S.look=o.look;if(o.lang==='my')S.lang='my';if(SIZES[o.fs])S.fs=o.fs}catch(e){}
+let page='home',tab='today',sent=[],submitted=false,marksSent=false,marksErr=false;
+const t=(en,my)=>S.lang==='my'?my:en;
+const n=x=>S.lang==='my'?String(x).replace(/\d/g,d=>'၀၁၂၃၄၅၆၇၈၉'[d]):String(x);
+const P={
+ cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+ book:'<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/>',
+ star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>',
+ cash:'<rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 12h.1M17.5 12h.1"/>',
+ msg:'<path d="M4 6a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2h-7l-5 4v-4a2 2 0 01-2-2z"/>',
+ tel:'<path d="M6 3h3l2 5-2.500 1.500a11 11 0 006 6L16 13l5 2v3a3 3 0 01-3 3A15 15 0 013 6a3 3 0 013-3z"/>',
+ home:'<path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/>',
+ ok:'<path d="M5 13l4.500 4.500L19 7"/>',go:'<path d="M9 5l7 7-7 7"/>',bk:'<path d="M15 5l-7 7 7 7"/>',
+ pen:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>',clock:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/>',no:'<path d="M6 6l12 12M18 6L6 18"/>',doc:'<path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/>'};
+const I=(k,s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
+const owl=s=>`<svg width="${s*1.58}" height="${s}" viewBox="182 68 304 194" fill="none" stroke="currentColor" stroke-width="10" stroke-linejoin="round" aria-hidden="true"><path d="M190 78L334 126 478 78 432 200 334 254 238 200z"/><path stroke-width="7" d="M190 78L280 180 334 222 388 180 478 78M280 180L334 126 388 180"/><path stroke="none" fill="currentColor" d="M318 174h32l-16 21z"/><path stroke="none" fill="var(--acc)" d="M257 134q32-2 36 20-28 8-36-20zM411 134q-32-2-36 20 28 8 36-20z"/></svg>`;
+const ST={P:['ok','Present','တက်'],L:['clock','Late','နောက်ကျ'],A:['no','Absent','ပျက်'],E:['doc','Excused','ခွင့်']};
+const chip=k=>`<span class="chip ${k}">${I(ST[k][0],16)}${t(ST[k][1],ST[k][2])}</span>`;
+const KIDS=[['Aye Chan','အေးချမ်း',42],['Hnin Ei','နှင်းအိ',38],['Kyaw Zin','ကျော်ဇင်',''],['Min Khant','မင်းခန့်',45],['Su Su','စုစု',''],['Thiri','သီရိ',40],['Zaw Lin','ဇော်လင်း',33]];
+let att=['P','P','L','P',null,null,null],marks=KIDS.map(k=>String(k[2]));
+
+const TILES=[['att','cal','Attendance','ကျောင်းတက်မှတ်တမ်း'],['hw','book','Homework','အိမ်စာ'],['res','star','Exam results','စာမေးပွဲရလဒ်'],['fee','cash','School fees','ကျောင်းလခ'],['msg','msg','Messages','စာများ'],['tel','tel','Call school','ကျောင်းသို့ ဖုန်းခေါ်ရန်']];
+const row=(a,b,c)=>`<div class="row"><span><b>${a}</b>${b?`<small>${b}</small>`:''}</span>${c||''}</div>`;
+const ks=()=>t('150,000 Ks',n('150,000')+' ကျပ်');
+function home(){return `<div class="home"><div class="top"><span><b>${t('Hello, Daw Mya','မင်္ဂလာပါ ဒေါ်မြ')}</b><small>${t('Tuesday 5 January','ဇန်နဝါရီ ၅ ရက်၊ အင်္ဂါနေ့')}</small></span><span class="own">${owl(30)}</span></div>
+<div class="stat"><span class="tick">${I('ok',28)}</span><span><b>${t('Aye Chan is at school','အေးချမ်း ကျောင်း\u2060ရောက်\u2060ပါ\u2060ပြီ')}</b>${t('Arrived at 8:42 this morning','ဒီမနက် ၈:၄၂ မှာ ရောက်ပါတယ်')}</span></div>
+<div class="sec"><h3>${t('To do','လုပ်ရန်')}</h3>
+<button class="do" data-p="fee"><span class="ic">${I('cash')}</span><span><b>${t('Pay school fees','ကျောင်းလခ ပေးရန်')}</b><small>${ks()}, ${t('by 15 January','ဇန်နဝါရီ ၁၅ ရက် နောက်ဆုံး')}</small></span>${I('go',20)}</button>
+<button class="do" data-p="hw"><span class="ic">${I('book')}</span><span><b>${t('Help with English homework','အင်္ဂလိပ်စာ အိမ်စာ ကူညီရန်')}</b><small>${t('Due Thursday','ကြာသပတေးနေ့ အပ်ရန်')}</small></span>${I('go',20)}</button></div>
+<div class="tiles">${TILES.map(x=>`<button class="tile" data-p="${x[0]}"><span class="ic">${I(x[1])}</span>${t(x[2],x[3])}</button>`).join('')}</div></div>`}
+const PAGES={
+ att:()=>`<div class="list"><div class="pad"><span class="big">${n(20)}</span> ${t('days at school in December, out of 22','ရက် ဒီဇင်ဘာလတွင် တက်ခဲ့သည် (စုစုပေါင်း ၂၂ ရက်)')}</div>${row(t('Late','နောက်ကျ'),'',t('1 day','၁ ရက်'))}${row(t('Absent','ပျက်'),'',t('1 day','၁ ရက်'))}</div>
+ <div class="list">${row(t('Tuesday 5 January','ဇန်နဝါရီ ၅၊ အင်္ဂါ'),t('Arrived 8:42','၈:၄၂ ရောက်'),chip('P'))}${row(t('Monday 4 January','ဇန်နဝါရီ ၄၊ တနင်္လာ'),t('Independence Day','လွတ်လပ်ရေးနေ့'),`<span class="chip">${t('Holiday','ပိတ်ရက်')}</span>`)}${row(t('Thursday 31 December','ဒီဇင်ဘာ ၃၁၊ ကြာသပတေး'),t('Arrived 8:40','၈:၄၀ ရောက်'),chip('P'))}${row(t('Wednesday 30 December','ဒီဇင်ဘာ ၃၀၊ ဗုဒ္ဓဟူး'),t('Arrived 9:15','၉:၁၅ ရောက်'),chip('L'))}</div>`,
+ hw:()=>`<div class="list">${row(t('English','အင်္ဂလိပ်စာ'),t('Read page 24 and answer 5 questions','စာမျက်နှာ ၂၄ ကိုဖတ်ပြီး မေးခွန်း ၅ ခု ဖြေပါ'),`<span class="chip L">${t('Thursday','ကြာသပတေး')}</span>`)}${row(t('Maths','သင်္ချာ'),t('Exercise 6, finished','လေ့ကျင့်ခန်း ၆ ပြီးပါပြီ'),`<span class="chip P">${I('ok',16)}${t('Done','ပြီးပြီ')}</span>`)}</div><div class="list"><div class="pad"><b>${t('How to help','ကူညီနည်း')}</b><br>${t('Sit together for 15 minutes and let Aye Chan read aloud to you.','၁၅ မိနစ်လောက် အတူထိုင်ပြီး အေးချမ်းကို အသံထွက်ဖတ်ခိုင်းပါ။')}</div></div>`,
+ res:()=>`<div class="list"><div class="pad"><b>${t('First term exam','ပထမအစမ်း စာမေးပွဲ')}</b><br>${t('Passed all 4 subjects','ဘာသာ ၄ ခုလုံး အောင်ပါတယ်')}</div>${[['English','အင်္ဂလိပ်စာ',84],['Myanmar','မြန်မာစာ',78],['Maths','သင်္ချာ',71],['Science','သိပ္ပံ',80]].map(x=>row(t(x[0],x[1]),'',`<b>${n(x[2])}</b> ${t('of 100','/ ၁၀၀')}`)).join('')}</div>`,
+ fee:()=>`<div class="list"><div class="pad">${t('January fee for Aye Chan','အေးချမ်း၏ ဇန်နဝါရီလ ကျောင်းလခ')}<div class="big">${ks()}</div><span class="chip L">${I('clock',16)}${t('Pay by 15 January','ဇန်နဝါရီ ၁၅ နောက်ဆုံး')}</span></div></div><div class="list"><div class="pad"><b>${t('Three ways to pay','ပေးချေနိုင်သည့် နည်း ၃ မျိုး')}</b></div>${row(t('At the school office','ကျောင်းရုံးခန်းတွင်'),t('Pay cash and get a receipt','ငွေသားပေးပြီး ပြေစာယူပါ'))}${row(t('Mobile wallet','မိုဘိုင်းငွေပေးချေမှု'),t('The school checks it, then sends a receipt','ကျောင်းမှ စစ်ဆေးပြီး ပြေစာပို့ပါမည်'))}${row(t('Bank transfer','ဘဏ်လွှဲ'),t('Keep your transfer slip','ငွေလွှဲပြေစာကို သိမ်းထားပါ'))}</div>`,
+ msg:()=>`<div class="msg"><b>${t('Daw Khin Mar, class teacher','ဒေါ်ခင်မာ၊ အတန်းပိုင်ဆရာမ')}</b><br>${t('Aye Chan read very well in class today.','အေးချမ်း ဒီနေ့ အတန်းထဲမှာ စာဖတ်တာ အရမ်းကောင်းပါတယ်။')}</div>${sent.map(i=>`<div class="msg me">${QR()[i]}</div>`).join('')}<div class="quick">${QR().map((q,i)=>`<button class="btn alt" id="q${i}" data-q="${i}">${q}</button>`).join('')}</div>`,
+ tel:()=>`<div class="list">${row(t('School office','ကျောင်းရုံးခန်း'),t('8:00 to 4:00, Monday to Friday','တနင်္လာမှ သောကြာ၊ ၈:၀၀ မှ ၄:၀၀'))}<div class="pad big">${n('09 555 0101')}</div></div>`};
+const QR=()=>[t('Thank you, teacher','ကျေးဇူးတင်ပါတယ် ဆရာမ'),t('Please call me','ဖုန်းပြန်ခေါ်ပေးပါ')];
+function phone(pg,th,mini){const x=TILES.find(x=>x[0]===pg);
+ return `<div class="app phone ${S.lang}" data-theme="${th}" data-look="${S.look}" ${mini?'inert':`style="--fs:${S.fs}px"`}><div class="scr"><div class="pbody"${mini?'':' id="pbody"'}>${x?`<div class="top"><button class="back" data-p="home" aria-label="${t('Back','နောက်သို့')}">${I('bk')}</button><b>${t(x[2],x[3])}</b></div>${PAGES[pg]()}`:home()}</div>
+ <nav class="tabs">${[['home','home','Home','ပင်မ'],['msg','msg','Messages','စာများ'],['tel','tel','Call','ဖုန်းခေါ်ရန်']].map(b=>`<button data-p="${b[0]}" ${pg===b[0]?'aria-current="page"':''}>${I(b[1])}${t(b[2],b[3])}</button>`).join('')}</nav></div></div>`}
+
+const cls=(g,s)=>t(`Grade ${g} ${s}`,`${['','','','','','ပဉ္စမတန်း','ဆဋ္ဌမတန်း'][g]} ${s}`);
+const TABS={
+ today:()=>`<h3>${t('Good morning, Daw Khin Mar','မင်္ဂလာပါ ဒေါ်ခင်မာ')}</h3><p>${t('Tuesday 5 January','ဇန်နဝါရီ ၅ ရက်၊ အင်္ဂါနေ့')}</p>
+ <div class="now"><span><b>${cls(5,'A')}, ${t('English','အင်္ဂလိပ်စာ')}</b>${submitted?t('Attendance is submitted','ကျောင်းတက်စာရင်း တင်ပြီးပါပြီ'):t('Starts at 9:00 in Room 12. Attendance is not finished yet.','၉:၀၀ နာရီ၊ အခန်း ၁၂။ ကျောင်းတက်စာရင်း မ\u2060ပြီး\u2060သေး\u2060ပါ။')}</span><button class="btn" data-t="att">${submitted?t('View attendance','စာရင်းကြည့်ရန်'):t('Take attendance','ကျောင်းတက်စာရင်း ယူရန်')}</button></div>
+ <div class="two"><div class="list"><h4>${t("Today's classes",'ယနေ့ အတန်းများ')}</h4>${[['9:00',5,'A','English','အင်္ဂလိပ်စာ',12],['10:00',5,'B','English','အင်္ဂလိပ်စာ',14],['1:00',6,'A','English','အင်္ဂလိပ်စာ',9],['2:00',5,'A','Reading','စာဖတ်ချိန်',12]].map(c=>`<div class="row"><span class="time">${n(c[0])}</span><span style="flex:1"><b>${cls(c[1],c[2])}</b><small>${t(c[3],c[4])}, ${t('Room','အခန်း')} ${n(c[5])}</small></span></div>`).join('')}</div>
+ <div class="list"><h4>${t('Waiting for you','စောင့်ဆိုင်းနေသည်များ')}</h4>${row(t('Marks to enter','ထည့်ရန် အမှတ်များ'),t('English monthly test','အင်္ဂလိပ်စာ လပတ်စာမေးပွဲ'),marksSent?`<span class="chip P">${I('ok',16)}${t('Sent','ပို့ပြီး')}</span>`:`<span class="chip L">${n(marks.filter(m=>m==='').length)} ${t('left','ကျန်')}</span>`)}${row(t('Homework to check','စစ်ရန် အိမ်စာ'),cls(5,'B'),`<span class="chip">${n(12)}</span>`)}${row(t('My leave','ကျွန်မ၏ ခွင့်'),t('Friday 8 January','ဇန်နဝါရီ ၈၊ သောကြာ'),`<span class="chip P">${I('ok',16)}${t('Approved','ခွင့်ပြုပြီး')}</span>`)}</div></div>`,
+ att:()=>{const left=att.filter(a=>!a).length;return `<h3>${t('Attendance','ကျောင်းတက်စာရင်း')}: ${cls(5,'A')}</h3><p>${t('Tuesday 5 January. Tap one button for each student.','ဇန်နဝါရီ ၅၊ အင်္ဂါ။ ကျောင်းသားတစ်ဦးစီအတွက် ခလုတ်တစ်ခု နှိပ်ပါ။')}</p>
+ <div class="list">${KIDS.map((k,i)=>`<div class="att"><b>${t(k[0],k[1])}</b><div>${Object.keys(ST).map(s=>`<button id="a${i}${s}" data-a="${i}${s}" class="${att[i]===s?s:''}" aria-pressed="${att[i]===s}" ${submitted?'disabled':''}>${att[i]===s?I(ST[s][0],16):''}${t(ST[s][1],ST[s][2])}</button>`).join('')}</div></div>`).join('')}</div>
+ <div class="bar" style="margin-top:14px">${submitted?`<span class="chip P">${I('ok',18)}${t('Submitted. Changes now need Admin approval.','တင်ပြီးပါပြီ။ ပြင်ရန် Admin ခွင့်ပြုချက် လိုပါသည်။')}</span><button class="btn alt" id="areset" data-x="reset">${t('Restart demo','အစမှ ပြန်စမ်းရန်')}</button>`:left?`<button class="btn" id="arest" data-x="rest">${t('Mark the rest present','ကျန်သူအားလုံး တက်သည်ဟု မှတ်ရန်')}</button><span>${t(left+' not marked yet',n(left)+' ဦး မမှတ်ရသေးပါ')}</span>`:`<button class="btn" id="asub" data-x="submit">${t('Submit attendance','စာရင်းတင်ရန်')}</button><span>${t('Everyone is marked','အားလုံး မှတ်ပြီးပါပြီ')}</span>`}</div>`},
+ marks:()=>`<h3>${t('Marks','အမှတ်များ')}: ${cls(5,'A')}</h3><p>${t('English monthly test. The highest mark is 50.','အင်္ဂလိပ်စာ လပတ်စာမေးပွဲ။ အများဆုံးအမှတ် ၅၀။')}</p><div class="list mk">${KIDS.map((k,i)=>{const bad=marksErr&&!good(marks[i]);return `<div class="row"><span><label for="m${i}"><b>${t(k[0],k[1])}</b></label>${bad?`<span class="err"><br>${t('Enter a number from 0 to 50','၀ မှ ၅၀ အတွင်း ဂဏန်းထည့်ပါ')}</span>`:''}</span><input id="m${i}" data-m="${i}" inputmode="numeric" autocomplete="off" value="${esc(marks[i])}" aria-invalid="${bad}" ${marksSent?'disabled':''}></div>`}).join('')}</div>
+ <div class="bar" style="margin-top:14px">${marksSent?`<span class="chip P">${I('ok',18)}${t('Sent for review. Parents see marks after Admin approves.','စစ်ဆေးရန် ပို့ပြီး။ Admin အတည်ပြုမှ မိဘများ မြင်ရပါမည်။')}</span><button class="btn alt" id="mreset" data-x="mreset">${t('Restart demo','အစမှ ပြန်စမ်းရန်')}</button>`:`<button class="btn" id="msub" data-x="marks">${t('Send for review','စစ်ဆေးရန် ပို့မည်')}</button>`}</div>`};
+const good=v=>/^\d{1,2}$/.test(v.trim())&&+v<=50;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function desk(){return `<div class="app desk ${S.lang}" style="--fs:${S.fs}px"><nav class="side"><div class="brand">${owl(24)}ZeeQwat</div>${[['today','home','Today','ယနေ့'],['att','cal','Attendance','ကျောင်းတက်'],['marks','pen','Marks','အမှတ်များ']].map(b=>`<button id="t-${b[0]}" data-t="${b[0]}" ${tab===b[0]?'aria-current="page"':''}>${I(b[1],22)}${t(b[2],b[3])}</button>`).join('')}</nav><div class="main">${TABS[tab]()}</div></div>`}
+const seg=(k,label,o)=>`<div class="opt" role="group" aria-label="${label}">${label}<div class="seg">${Object.entries(o).map(([v,l])=>`<button id="${k}-${v}" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${l}</button>`).join('')}</div></div>`;
+const NAMES={pri:['Main colour','buttons, selected items'],soft:['Light tint','icon and menu backgrounds'],acc:['Highlight','one small thing per screen'],bg:['Page','behind everything'],card:['Card','lists and tiles'],ink:['Text','all reading text']};
+const ON={pri:'on',acc:'onacc'};
+const hex=v=>getComputedStyle(document.body).getPropertyValue('--'+v).trim();
+function screens(){const y=$('pbody')?.scrollTop||0;$('phone').innerHTML=phone(page,S.theme);$('desk').innerHTML=desk();$('pbody').scrollTop=y}
+function draw(){
+ const f=document.activeElement?.id;
+ document.body.dataset.theme=S.theme;document.body.dataset.look=S.look;
+ $('logo').innerHTML=owl(46);
+ $('picks').innerHTML=Object.entries(THEMES).map(([k,v])=>`<button class="pick" id="theme-${k}" data-theme="${k}" data-k="theme" data-v="${k}" aria-pressed="${S.theme===k}"><i><b></b><b></b><b></b></i><span><strong>${v[0]}</strong>${v[1]}</span></button>`).join('');
+ $('opts').innerHTML=seg('look','Shape',LOOKS)+seg('lang','Language',{en:'English',my:'မြန်မာ'})+seg('fs','Text size',SIZES);
+ screens();
+ const sx=$('minis').scrollLeft;
+ $('minis').innerHTML=Object.entries(THEMES).map(([k,v])=>`<div class="mini ${S.theme===k?'on':''}">${phone('home',k,true)}<em>${v[0]}</em><button id="mini-${k}" data-k="theme" data-v="${k}" aria-label="Use ${v[0]}"></button></div>`).join('');
+ $('minis').scrollLeft=sx;
+ $('cname').textContent=THEMES[S.theme][0]+' colours';$('cwhy').textContent=THEMES[S.theme][2];
+ $('cols').innerHTML=Object.entries(NAMES).map(([k,v])=>`<div class="sw" style="background:var(--${k});color:var(--${k==='ink'?'bg':ON[k]||'ink'})"><b>${v[0]}</b>${v[1]}<code>${hex(k)}</code></div>`).join('');
+ $('said').textContent='';
+ if(f)$(f)?.focus({preventScroll:true});
+ try{localStorage.setItem('zq-theme',JSON.stringify(S))}catch(e){}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.k){S[d.k]=d.v;return draw()}
+ if(b.id==='copy')return copy();
+ if(d.p){page=d.p;screens();$('pbody').scrollTop=0;return}
+ if(d.q)sent.push(+d.q);
+ else if(d.t){tab=d.t}
+ else if(d.a)att[+d.a[0]]=d.a[1];
+ else if(d.x==='rest')att=att.map(a=>a||'P');
+ else if(d.x==='submit')submitted=true;
+ else if(d.x==='reset'){submitted=false;att=['P','P','L','P',null,null,null]}
+ else if(d.x==='marks'){marksErr=!marks.every(good);marksSent=!marksErr}
+ else if(d.x==='mreset'){marksSent=false;marks=KIDS.map(k=>String(k[2]))}
+ else return;
+ const f=b.id;screens();
+ if(d.q)$('pbody').scrollTop=1e6;
+ if(d.x==='marks'&&marksErr)$('m'+marks.findIndex(m=>!good(m))).focus({preventScroll:true});
+ else if(f)$(f)?.focus({preventScroll:true});
+});
+document.addEventListener('input',e=>{const i=e.target.dataset.m;if(i)marks[i]=e.target.value});
+async function copy(){
+ const keys=['bg','card','ink','mut','line','pri','on','soft','acc','onacc','ok','ok-bg','late','late-bg','abs','abs-bg','exc','exc-bg'];
+ const css=`/* ZeeQwat theme: ${THEMES[S.theme][0]} */\n:root {\n${keys.map(k=>`  --${k}: ${hex(k)};`).join('\n')}\n}\n`;
+ let ok=true;
+ try{await navigator.clipboard.writeText(css)}catch(e){const a=document.createElement('textarea');a.value=css;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
+ $('said').textContent=ok?'Copied. Paste it into your CSS file.':'Copy was blocked. The colours are in section 1 of this file.';
+}
+draw();
+}
+</script>
+</body>
+</html>

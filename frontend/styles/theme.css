@@ -1,0 +1,79 @@
+/*
+ * ZeeQwat shared theme: "Thanaka" (warm cream and wood tones).
+ *
+ * Every portal (Admin, Finance, Faculty, Students, Parents) imports this
+ * file. Do NOT add module-specific colours; ask the Git lead to add a
+ * token here instead.
+ *
+ * Token names follow Design System v1, with the Thanaka palette replacing
+ * the original teal. Colours marked "derived" are not in the theme
+ * chooser; they were added to complete the token set.
+ *
+ * Contrast (WCAG 2.1), measured against --surface / --background:
+ *   text-primary 13.6 / 12.7    text-secondary 6.8 / 6.4
+ *   white on brand-primary 6.4  brand-primary as link text 6.3 / 5.8
+ *   status text on status bg 5.6–6.5   input-border 3.5 / 3.3 (UI ≥ 3)
+ */
+:root {
+  /* Brand */
+  --brand-primary: #85550f;     /* buttons, links, focus ring */
+  --brand-hover: #6e460c;       /* derived: primary hover/pressed */
+  --brand-dark: #3a2a14;        /* headings, identity */
+  --brand-accent: #f7e6bd;      /* soft highlight, selected items */
+  --accent: #a9dbd1;            /* secondary accent, use sparingly */
+  --on-accent: #0e3330;
+  --on-primary: #ffffff;
+
+  /* Surfaces */
+  --background: #fbf5e6;        /* app background */
+  --surface: #fffdf8;           /* cards, tables, modals */
+  --sidebar: #fffdf8;
+  --header: #fffdf8;
+  --border: #e7d9bb;            /* decorative dividers and card outlines */
+  --input-border: #9c8459;      /* derived: form field borders (≥ 3:1) */
+
+  /* Text */
+  --text-primary: #3a2a14;
+  --text-secondary: #6a573b;
+
+  /* Navigation states */
+  --active-bg: #f7e6bd;
+  --active-text: #6b440c;       /* derived */
+  --hover-bg: #f4ead2;          /* derived */
+
+  /* Status: always pair with text or an icon, never colour alone */
+  --success: #1d6b3c;  --success-bg: #dff2e4;   /* approved / paid / present */
+  --warning: #7a4b00;  --warning-bg: #fdeecb;   /* pending / late */
+  --error:   #a5281f;  --error-bg:   #fbe1dd;   /* rejected / overdue / absent */
+  --info:    #3c4f9a;  --info-bg:    #e3e8fa;   /* scheduled / excused / info */
+  --neutral: #6a573b;  --neutral-bg: #f1ead9;   /* derived: inactive / draft */
+
+  /* Chart palette: not defined yet. Define and contrast-check it when the
+     first dashboard is built; don't reuse the teal values from Design System v1. */
+
+  /* Typography */
+  --font-family: "Inter", "Noto Sans Myanmar", "Myanmar Text", Pyidaungsu, sans-serif;
+  --font-size-caption: 12px;
+  --font-size-body: 14px;
+  --font-size-section: 18px;
+  --font-size-page: 24px;
+
+  /* Layout */
+  --sidebar-width: 256px;
+  --header-height: 64px;
+  --button-height: 40px;
+  --button-radius: 8px;
+  --card-radius: 12px;
+  --card-padding: 24px;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Motion */
+  --transition: 150ms ease;
+}
