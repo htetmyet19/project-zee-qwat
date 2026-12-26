@@ -141,6 +141,7 @@ SCHOOL_ROLES = (Role.SCHOOL_ADMIN, Role.FINANCE, Role.FACULTY, Role.STUDENT, Rol
 EDITABLE_FIELDS = ("email", "full_name", "phone", "role", "preferred_language")
 
 DUPLICATE_EMAIL = "A user with this email already exists."
+NO_LONGER_PERMITTED = "You no longer have permission to do this."
 
 
 def _normalize_email(email: str) -> str:
@@ -176,6 +177,40 @@ def _save_checking_email(user: User, **save_kwargs) -> None:
 def _lock(user: User) -> None:
     """Re-read `user` in place with its row locked (call inside a transaction)."""
     user.refresh_from_db(from_queryset=User.objects.select_for_update())
+
+
+def _check_same_school(actor: User, user: User) -> None:
+    """Defence in depth: views pass only users from the actor's school (the scoped
+    queryset answers 404 first), but no caller may file an audit row for a user
+    of another school under the actor's school."""
+    if actor.school_id is None or user.school_id != actor.school_id:
+        raise ValueError("The user belongs to another school than the actor.")
+
+
+def _lock_actor_and_target(actor: User, user: User) -> bool:
+    """Lock both rows in primary-key order; return whether the actor is still an
+    active school admin of their school (call inside a transaction).
+
+    Two admins demoting or deactivating each other at the same moment would
+    otherwise both pass the permission check made at the start of their
+    requests and leave the school with no active school admin. Locking in
+    primary-key order serialises them without deadlocking; the second one then
+    sees that its actor has lost the role and is refused. `user` is re-read in
+    place; `actor` (often request.user) is left untouched.
+    """
+    fresh_actor = None
+    for pk in sorted({actor.pk, user.pk}):
+        if pk == user.pk:
+            _lock(user)
+        else:
+            fresh_actor = User.objects.select_for_update().get(pk=pk)
+    if fresh_actor is None:  # acting on themselves
+        fresh_actor = user
+    return (
+        fresh_actor.is_active
+        and fresh_actor.role == Role.SCHOOL_ADMIN
+        and fresh_actor.school_id == actor.school_id
+    )
 
 
 def _editable_values(user: User) -> dict:
@@ -231,15 +266,24 @@ def update_school_user(*, actor: User, user: User, changes: dict, ip: str | None
         changes["email"] = _normalize_email(changes["email"])
     if "role" in changes:
         _check_role(changes["role"])
+    _check_same_school(actor, user)
 
     with transaction.atomic():
-        _lock(user)
+        if "role" in changes:
+            # Both rows are locked before the target is read: whether this
+            # demotes a school admin is only known after the read, and the
+            # locks must be taken in primary-key order. Checked below.
+            actor_still_admin = _lock_actor_and_target(actor, user)
+        else:
+            _lock(user)
         before = _editable_values(user)
         diff = diff_fields(before, {**before, **changes})
         if not diff:
             return user
         if "role" in diff and actor.pk == user.pk:
             raise AccountRuleError("You can't change your own role.")
+        if "role" in diff and before["role"] == Role.SCHOOL_ADMIN and not actor_still_admin:
+            raise AccountRuleError(NO_LONGER_PERMITTED)
         if "email" in diff:
             _check_email_free(changes["email"], exclude_pk=user.pk)
         for field in diff:
@@ -260,8 +304,10 @@ def deactivate_user(*, actor: User, user: User, ip: str | None = None) -> User:
     """Block sign-in. A pending user's outstanding set-up links die for good."""
     if actor.pk == user.pk:
         raise AccountRuleError("You can't deactivate your own account.")
+    _check_same_school(actor, user)
     with transaction.atomic():
-        _lock(user)
+        if not _lock_actor_and_target(actor, user):
+            raise AccountRuleError(NO_LONGER_PERMITTED)
         if not user.is_active:
             raise AccountRuleError("This user is already inactive.")
         user.is_active = False
@@ -282,6 +328,7 @@ def deactivate_user(*, actor: User, user: User, ip: str | None = None) -> User:
 
 def reactivate_user(*, actor: User, user: User, ip: str | None = None) -> tuple[User, ActivationLink | None]:
     """Allow sign-in again; a user who never set a password gets a fresh link."""
+    _check_same_school(actor, user)
     with transaction.atomic():
         _lock(user)
         if user.is_active:
@@ -301,6 +348,7 @@ def reactivate_user(*, actor: User, user: User, ip: str | None = None) -> tuple[
 
 def reset_password(*, actor: User, user: User, ip: str | None = None) -> ActivationLink:
     """Clear the password (killing it and any older link) and email a new link."""
+    _check_same_school(actor, user)
     with transaction.atomic():
         _lock(user)
         if not user.is_active:

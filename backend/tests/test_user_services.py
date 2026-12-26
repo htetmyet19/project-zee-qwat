@@ -1,7 +1,7 @@
 import pytest
 from helpers import link_parts
 
-from apps.accounts.models import Role
+from apps.accounts.models import Role, User
 from apps.accounts.services import (
     AccountRuleError,
     InvalidActivationLink,
@@ -200,3 +200,66 @@ def test_duplicate_email_lost_race_still_gives_rule_error(school_admin, make_use
     with pytest.raises(AccountRuleError, match="already exists"):
         create_school_user(actor=school_admin, email="T@demo.test", full_name="T", role=Role.FACULTY)
     assert not AuditLog.objects.exists() and mailoutbox == []
+
+
+# --- Task 12 controller rulings: defence in depth and the mutual-removal race --
+
+
+@pytest.mark.parametrize("action", ["update", "deactivate", "reactivate", "reset"])
+def test_services_refuse_a_user_from_another_school(school_admin, make_user, other_school, action, mailoutbox):
+    victim = make_user(email="x@other.test", school=other_school, is_active=(action != "reactivate"))
+    calls = {
+        "update": lambda: update_school_user(actor=school_admin, user=victim, changes={"full_name": "Hacked"}),
+        "deactivate": lambda: deactivate_user(actor=school_admin, user=victim),
+        "reactivate": lambda: reactivate_user(actor=school_admin, user=victim),
+        "reset": lambda: reset_password(actor=school_admin, user=victim),
+    }
+    with pytest.raises(ValueError, match="another school"):
+        calls[action]()
+    victim.refresh_from_db()
+    assert victim.full_name == "Test User" and victim.check_password("Str0ng-pass-123")
+    assert not AuditLog.objects.exists() and mailoutbox == []
+
+
+def _active_school_admins(school):
+    return User.objects.filter(school=school, role=Role.SCHOOL_ADMIN, is_active=True).count()
+
+
+def test_demoted_admin_cannot_demote_the_other_admin(school, school_admin, make_user):
+    second = make_user(email="second@demo.test", role=Role.SCHOOL_ADMIN)
+    stale_second = User.objects.get(pk=second.pk)  # what second's in-flight request still holds
+    update_school_user(actor=school_admin, user=second, changes={"role": Role.FACULTY})
+    with pytest.raises(AccountRuleError) as exc:
+        update_school_user(actor=stale_second, user=school_admin, changes={"role": Role.FACULTY})
+    assert str(exc.value) == "You no longer have permission to do this."
+    school_admin.refresh_from_db()
+    assert school_admin.role == Role.SCHOOL_ADMIN and _active_school_admins(school) == 1
+
+
+def test_deactivated_admin_cannot_deactivate_the_other_admin(school, school_admin, make_user):
+    second = make_user(email="second@demo.test", role=Role.SCHOOL_ADMIN)
+    stale_second = User.objects.get(pk=second.pk)
+    deactivate_user(actor=school_admin, user=second)
+    with pytest.raises(AccountRuleError) as exc:
+        deactivate_user(actor=stale_second, user=school_admin)
+    assert str(exc.value) == "You no longer have permission to do this."
+    school_admin.refresh_from_db()
+    assert school_admin.is_active and _active_school_admins(school) == 1
+
+
+def test_demoted_admin_cannot_deactivate_the_other_admin(school, school_admin, make_user):
+    second = make_user(email="second@demo.test", role=Role.SCHOOL_ADMIN)
+    stale_second = User.objects.get(pk=second.pk)
+    update_school_user(actor=school_admin, user=second, changes={"role": Role.FACULTY})
+    with pytest.raises(AccountRuleError, match="no longer have permission"):
+        deactivate_user(actor=stale_second, user=school_admin)
+    assert _active_school_admins(school) == 1
+
+
+def test_active_admins_can_still_demote_and_deactivate_each_other(school, school_admin, make_user):
+    second = make_user(email="second@demo.test", role=Role.SCHOOL_ADMIN)
+    third = make_user(email="third@demo.test", role=Role.SCHOOL_ADMIN)
+    update_school_user(actor=second, user=third, changes={"role": Role.FINANCE})
+    deactivate_user(actor=school_admin, user=second)
+    assert _active_school_admins(school) == 1
+    assert AuditLog.objects.filter(action__in=["user.role_changed", "user.deactivated"]).count() == 2
