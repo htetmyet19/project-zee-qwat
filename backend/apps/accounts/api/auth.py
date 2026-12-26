@@ -86,7 +86,7 @@ class ActivateView(APIView):
         request=ActivateSerializer,
         responses={
             200: OpenApiResponse(description=ACCOUNT_ACTIVATED),
-            400: OpenApiResponse(description=f"{INVALID_ACTIVATION_LINK} Or {{'password': [...]}} for a weak password."),
+            400: OpenApiResponse(description=f"{INVALID_ACTIVATION_LINK} Or {{'password': [...], 'password_codes': [...]}} for a weak password."),
         },
     )
     def post(self, request):
@@ -102,7 +102,12 @@ class ActivateView(APIView):
         except InvalidActivationLink:
             return Response({"detail": INVALID_ACTIVATION_LINK}, status=status.HTTP_400_BAD_REQUEST)
         except DjangoValidationError as exc:
-            return Response({"password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+            # `password_codes` (e.g. "password_too_short") lets the frontend
+            # translate; `password` keeps Django's English text as a fallback.
+            return Response(
+                {"password": list(exc.messages), "password_codes": [error.code for error in exc.error_list]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         return Response({"detail": ACCOUNT_ACTIVATED})
 
 

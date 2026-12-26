@@ -31,18 +31,44 @@ const schema = z
 
 type Values = z.infer<typeof schema>;
 
+// Django password-validator codes translated under `activate.errors.<code>`.
+const PASSWORD_CODES = [
+  "password_too_short",
+  "password_too_common",
+  "password_entirely_numeric",
+  "password_too_similar",
+] as const;
+type PasswordCode = (typeof PASSWORD_CODES)[number];
+
+function isPasswordCode(code: unknown): code is PasswordCode {
+  return (PASSWORD_CODES as readonly unknown[]).includes(code);
+}
+
+/** One password-rule failure: a known code to translate, else the server's English text. */
+type PasswordProblem = { code: PasswordCode } | { message: string };
+
 /**
- * Django's password-validator messages from a 400 body (`{"password": [msg, ...]}`),
- * or `null` if the body has none. Any other 400 (`{"detail": ..}`, or a DRF field
- * error for a malformed uid or token) means the link can't be used.
+ * The password-validator failures from a 400 body
+ * (`{"password": [msg, ...], "password_codes": [code, ...]}`, two parallel
+ * lists), or `null` if the body has none. Any other 400 (`{"detail": ..}`, or
+ * a DRF field error for a malformed uid or token) means the link can't be used.
  */
-function passwordMessages(data: unknown): string[] | null {
+function passwordProblems(data: unknown): PasswordProblem[] | null {
   if (typeof data !== "object" || data === null || !Object.hasOwn(data, "password")) {
     return null;
   }
-  const value = (data as { password: unknown }).password;
-  const list = (Array.isArray(value) ? value : [value]).filter((m): m is string => typeof m === "string");
-  return list.length > 0 ? list : null;
+  const { password, password_codes: codes } = data as { password: unknown; password_codes?: unknown };
+  const messages = Array.isArray(password) ? password : [password];
+  const problems: PasswordProblem[] = [];
+  messages.forEach((message, index) => {
+    const code: unknown = Array.isArray(codes) ? codes[index] : undefined;
+    if (isPasswordCode(code)) {
+      problems.push({ code });
+    } else if (typeof message === "string") {
+      problems.push({ message });
+    }
+  });
+  return problems.length > 0 ? problems : null;
 }
 
 export default function ActivatePage() {
@@ -88,10 +114,11 @@ function ActivatePageContent() {
       setResult("done");
     } catch (error) {
       if (error instanceof ApiError && error.status === 400) {
-        const messages = passwordMessages(error.data);
-        if (messages) {
-          // Django's validator messages are English; shown as they come.
-          setError("password", { type: "server", message: messages.join(" ") }, { shouldFocus: true });
+        const problems = passwordProblems(error.data);
+        if (problems) {
+          // Known codes in the UI language; an unknown one in the server's English.
+          const message = problems.map((problem) => ("code" in problem ? t(`errors.${problem.code}`) : problem.message));
+          setError("password", { type: "server", message: message.join(" ") }, { shouldFocus: true });
         } else {
           setResult("invalid");
         }
@@ -101,7 +128,7 @@ function ActivatePageContent() {
     }
   }
 
-  /** A client-side message is a key under activate.errors; a server one is shown as is. */
+  /** A client-side message is a key under activate.errors; a server one is already translated. */
   function fieldError(error: { type: string; message?: string } | undefined): string | undefined {
     if (!error?.message) return undefined;
     return error.type === "server" ? error.message : t(`errors.${error.message}`);

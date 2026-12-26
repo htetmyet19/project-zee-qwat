@@ -39,7 +39,11 @@
     "errors": {
       "passwordTooShort": "Use at least 8 characters.",
       "passwordMismatch": "The passwords don't match.",
-      "generic": "We couldn't set up your account. Please try again."
+      "generic": "We couldn't set up your account. Please try again.",
+      "password_too_short": "This password is too short. Use at least 8 characters.",
+      "password_too_common": "This password is too common. Choose one that's harder to guess.",
+      "password_entirely_numeric": "This password can't be only numbers.",
+      "password_too_similar": "This password is too similar to your account details, such as your email."
     },
     "done": {
       "title": "Your account is ready",

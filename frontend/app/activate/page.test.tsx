@@ -115,7 +115,60 @@ describe("Activate page", () => {
     expect(activateCalls(fetchMock)).toHaveLength(0);
   });
 
-  it("shows the server's password messages under the field", async () => {
+  /** The password field's error text, as screen readers hear it. */
+  function passwordError(): string {
+    const input = host.querySelector<HTMLInputElement>('input[type="password"]')!;
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    return input
+      .getAttribute("aria-describedby")!
+      .split(" ")
+      .map((id) => document.getElementById(id)!.textContent)
+      .join(" ");
+  }
+
+  it("translates the server's password rules from their codes", async () => {
+    mockApi(400, {
+      password: ["This password is too common.", "This password is entirely numeric."],
+      password_codes: ["password_too_common", "password_entirely_numeric"],
+    });
+    await renderPage();
+    await submit("12345678");
+
+    expect(passwordError()).toContain(
+      `${en.activate.errors.password_too_common} ${en.activate.errors.password_entirely_numeric}`,
+    );
+    expect(host.querySelector("form")).not.toBeNull();
+  });
+
+  it("shows the password rules in Burmese, never Django's English", async () => {
+    mockApi(400, {
+      password: [
+        "This password is too short. It must contain at least 8 characters.",
+        "This password is too similar to the email address.",
+      ],
+      password_codes: ["password_too_short", "password_too_similar"],
+    });
+    await renderPage("my");
+    await submit("12345678");
+
+    const text = passwordError();
+    expect(text).toContain(`${my.activate.errors.password_too_short} ${my.activate.errors.password_too_similar}`);
+    expect(text).toContain("၈");
+    expect(text).not.toMatch(/[A-Za-z]/);
+  });
+
+  it("falls back to the server's English message for a code it doesn't know", async () => {
+    mockApi(400, {
+      password: ["This password is too common.", "This password needs a symbol."],
+      password_codes: ["password_too_common", "password_no_symbol"],
+    });
+    await renderPage();
+    await submit("12345678");
+
+    expect(passwordError()).toContain(`${en.activate.errors.password_too_common} This password needs a symbol.`);
+  });
+
+  it("shows the server's password messages under the field when it sends no codes", async () => {
     mockApi(400, { password: ["This password is too common.", "This password is entirely numeric."] });
     await renderPage();
     await submit("12345678");
