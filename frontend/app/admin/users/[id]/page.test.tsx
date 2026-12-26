@@ -406,6 +406,21 @@ describe("User detail page", () => {
     expect(host.textContent).toContain("You can't change your own role.");
   });
 
+  it("refreshes the signed-in user (header, profile menu) after admins edit their own details", async () => {
+    const backend: Backend = { user: makeUser({ id: 1, role: "school_admin", email: "admin@demo.test" }) };
+    const fetchMock = stubBackend(backend);
+    routeId = "1";
+    await renderPage();
+    const meCalls = () => callsTo(fetchMock, "GET", "/api/auth/me/").length;
+    const before = meCalls();
+
+    type(field("Full name"), "Daw Admin Renamed");
+    await click(button("Save changes"));
+
+    expect(host.textContent).toContain("Changes saved.");
+    expect(meCalls()).toBeGreaterThan(before);
+  });
+
   it("lists login history newest first and pages through it", async () => {
     const fetchMock = stubBackend({
       user: makeUser(),

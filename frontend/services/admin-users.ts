@@ -4,6 +4,7 @@
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch, ensureCsrf, getCookie } from "@/lib/api";
+import { ME_QUERY_KEY } from "@/services/auth";
 import type {
   ActivatedSchoolUser,
   AuditLog,
@@ -73,14 +74,17 @@ async function send<T>(path: string, method: "POST" | "PATCH", body?: unknown): 
 /**
  * After any user change: show the server's copy of the user at once (so the
  * status badge updates without waiting), then refetch every admin-users query
- * (lists, this user, their login history). Not awaited, so a result such as a
- * one-time link isn't held back by the refetch.
+ * (lists, this user, their login history) and the signed-in user, so the
+ * header and profile menu update when admins edit their own name or email.
+ * Not awaited, so a result such as a one-time link isn't held back by the
+ * refetch.
  */
 function afterUserChange(queryClient: QueryClient, user?: SchoolUser) {
   if (user) {
     queryClient.setQueryData(userKey(user.id), user);
   }
   void queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEY });
+  void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
 }
 
 /**
