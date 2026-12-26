@@ -36,7 +36,7 @@ Open http://localhost:3000. The browser only talks to Next.js; requests to `/api
 npm test            # unit tests (Vitest)
 npx tsc --noEmit    # type check
 npm run lint        # ESLint
-npm run build       # production build (stop `npm run dev` first)
+npm run build       # production build (fine alongside `npm run dev`, which uses .next/dev)
 ```
 
 ## End-to-end tests

@@ -45,6 +45,7 @@
     "parent": "Parent"
   },
   "nav": {
+    "home": "Home",
     "dashboard": "Dashboard",
     "users": "Users",
     "admissions": "Admissions",
@@ -62,7 +63,26 @@
   },
   "layout": {
     "mainNav": "Main navigation",
-    "soon": "Soon"
+    "soon": "Soon",
+    "breadcrumb": "Breadcrumb",
+    "search": {
+      "label": "Search",
+      "placeholder": "Search…",
+      "unavailable": "Search arrives with user management."
+    },
+    "notifications": {
+      "label": "Notifications",
+      "empty": "No notifications yet",
+      "emptyHint": "School announcements and alerts will appear here when they are ready."
+    },
+    "profile": {
+      "trigger": "Account menu",
+      "triggerFor": "Account menu for {name}",
+      "language": "Language",
+      "english": "English",
+      "burmese": "မြန်မာ",
+      "comingSoon": "Coming soon"
+    }
   },
   "comingSoon": {
     "badge": "Coming soon",

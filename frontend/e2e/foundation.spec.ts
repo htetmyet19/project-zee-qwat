@@ -1,5 +1,5 @@
 // Part 1 (foundation) end to end: login, route protection, role portals,
-// logout and the admin sidebar. Needs both dev servers running and the
+// logout, the admin sidebar and the shared top bar. Needs both dev servers running and the
 // seed_demo accounts loaded (see the root README, "Run locally").
 //
 // Every sign-in below uses the correct password on the first try. The one
@@ -35,8 +35,8 @@ test("admin logs in and sees the dashboard", async ({ page }) => {
   await signIn(page, ADMIN_EMAIL);
 
   await expect(page).toHaveURL(atPath("/admin"));
-  // The school name is shown in the header (and again on the dashboard).
-  await expect(page.getByRole("banner").getByText("Demo Private School")).toBeVisible();
+  // The dashboard shows the admin's school (the profile menu lists it too).
+  await expect(page.getByRole("main").getByText("Demo Private School")).toBeVisible();
 });
 
 const ROLE_PORTALS = [
@@ -53,6 +53,9 @@ test.describe("each role lands on its portal", () => {
 
       await expect(page).toHaveURL(atPath(portal));
       await expect(page.getByRole("heading", { name: title })).toBeVisible();
+      // Every portal renders inside the shared layout: sidebar with its home item.
+      const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home" });
+      await expect(home).toHaveAttribute("aria-current", "page");
     });
   }
 });
@@ -79,7 +82,9 @@ test("log out returns to login", async ({ page }) => {
   await signIn(page, ADMIN_EMAIL);
   await expect(page).toHaveURL(atPath("/admin"));
 
-  await page.getByRole("button", { name: "Log out" }).click();
+  // Log out lives in the profile menu.
+  await page.getByRole("button", { name: /^Account menu/ }).click();
+  await page.getByRole("menuitem", { name: "Log out" }).click();
 
   await expect(page).toHaveURL(atPath("/login"));
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
@@ -116,4 +121,47 @@ test("sidebar lists 14 items and unbuilt ones show Coming soon", async ({ page }
     await expect(main.getByRole("heading", { name: section })).toBeVisible();
     await expect(main.getByText("Coming soon", { exact: true })).toBeVisible();
   }
+});
+
+test("top bar shows breadcrumb, disabled search, empty notifications and profile menu", async ({ page }) => {
+  await signIn(page, ADMIN_EMAIL);
+  await expect(page).toHaveURL(atPath("/admin"));
+  const banner = page.getByRole("banner");
+
+  // Breadcrumb: portal name, then the active section; the last item is the current page.
+  const crumbs = banner.getByRole("navigation", { name: "Breadcrumb" }).getByRole("listitem");
+  await expect(crumbs).toHaveText(["Admin", "/Dashboard"]);
+  await expect(crumbs.last().getByText("Dashboard")).toHaveAttribute("aria-current", "page");
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Users" }).click();
+  await expect(page).toHaveURL(atPath("/admin/users"));
+  await expect(crumbs).toHaveText(["Admin", "/Users"]);
+
+  // Search is visible but disabled, and says why.
+  const search = banner.getByRole("searchbox", { name: "Search" });
+  await expect(search).toBeDisabled();
+  await expect(search).toHaveAccessibleDescription("Search arrives with user management.");
+
+  // Notifications: an honest empty state; Escape closes it and returns focus to the bell.
+  const bell = banner.getByRole("button", { name: "Notifications" });
+  await bell.click();
+  const notifications = page.getByRole("dialog", { name: "Notifications" });
+  await expect(notifications.getByText("No notifications yet")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(notifications).toBeHidden();
+  await expect(bell).toBeFocused();
+
+  // Profile menu opens from the keyboard and lists the user, school, language and Log out.
+  const profile = banner.getByRole("button", { name: /^Account menu for / });
+  await profile.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu");
+  await expect(menu.getByText(ADMIN_EMAIL)).toBeVisible();
+  await expect(menu.getByText("School admin")).toBeVisible();
+  await expect(menu.getByText("Demo Private School")).toBeVisible();
+  await expect(menu.getByRole("menuitemradio", { name: "English" })).toHaveAttribute("aria-checked", "true");
+  await expect(menu.getByRole("menuitemradio", { name: /မြန်မာ/ })).toHaveAttribute("aria-disabled", "true");
+  await expect(menu.getByRole("menuitem", { name: "Log out" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(profile).toBeFocused();
 });

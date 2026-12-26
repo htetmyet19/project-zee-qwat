@@ -6,7 +6,7 @@ Capstone project: a school ERP for private schools in Myanmar, with five role-ba
 
 ## Run locally
 
-You need Node 20.9 or newer (the team uses Node 24), Python 3.14 (3.13 also works) and either Docker or a local PostgreSQL 17. Commands are for Git Bash on Windows; details and the macOS/Linux variants are in [`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md).
+You need Node 20.9 or newer (the team uses Node 24), Python 3.14 (3.13 also works) and either Docker or a local PostgreSQL (17 or newer). Commands are for Git Bash on Windows; details and the macOS/Linux variants are in [`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md).
 
 All configuration comes from one repo-root `.env`. Create it once with `cp .env.example .env` and set your own `DJANGO_SECRET_KEY` and `POSTGRES_PASSWORD`. Never commit `.env`. Keep `TRUST_X_FORWARDED_FOR=False` unless Django sits behind a proxy that overwrites `X-Forwarded-For` (see [`infrastructure/README.md`](infrastructure/README.md#production-proxy)); otherwise anyone can spoof their IP and get around the login lockout.
 
