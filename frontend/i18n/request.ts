@@ -17,6 +17,9 @@ export default getRequestConfig(async () => {
 
   return {
     locale,
+    // Same as Django's TIME_ZONE; without one next-intl warns about
+    // server/browser markup mismatches when formatting dates.
+    timeZone: "Asia/Yangon",
     messages: (await import(`../messages/${locale}.json`)).default,
   };
 });
