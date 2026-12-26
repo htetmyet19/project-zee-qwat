@@ -7,7 +7,10 @@ import { useTranslations } from "next-intl";
 import { breadcrumbFor } from "@/lib/breadcrumb";
 import type { NavItem } from "@/lib/nav";
 
-/** "Admin / Users": the portal name, then the active nav item's label. */
+/**
+ * "Admin / Users": the portal name, then the active nav item's label. Below
+ * md only the current page is shown, and it truncates.
+ */
 export function Breadcrumb({ nav, portalName }: { nav: Pick<NavItem, "key" | "href">[]; portalName: string }) {
   const t = useTranslations();
   const crumbs = breadcrumbFor(usePathname(), nav, portalName, (key) => t(`nav.${key}`));
@@ -18,9 +21,9 @@ export function Breadcrumb({ nav, portalName }: { nav: Pick<NavItem, "key" | "hr
         {crumbs.map((crumb, i) => {
           const last = i === crumbs.length - 1;
           return (
-            <li key={`${i}:${crumb}`} className={cn("flex items-center gap-(--space-2)", last ? "min-w-0" : "shrink-0")}>
+            <li key={`${i}:${crumb}`} className={cn("items-center gap-(--space-2)", last ? "flex min-w-0" : "hidden shrink-0 md:flex")}>
               {i > 0 && (
-                <span aria-hidden className="text-muted-foreground">
+                <span aria-hidden className="hidden text-muted-foreground md:inline">
                   /
                 </span>
               )}

@@ -69,6 +69,10 @@
     "events": "Events"
   },
   "layout": {
+    "menu": {
+      "open": "Open menu",
+      "close": "Close menu"
+    },
     "mainNav": "Main navigation",
     "soon": "Soon",
     "breadcrumb": "Breadcrumb",

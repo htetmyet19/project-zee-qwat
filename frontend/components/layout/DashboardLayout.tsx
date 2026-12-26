@@ -41,8 +41,8 @@ export async function DashboardLayout({
       <div className="flex flex-1">
         <Sidebar items={items} portalName={portalName} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Header nav={nav.map(({ key, href }) => ({ key, href }))} portalName={portalName} />
-          <main className="flex-1 p-(--space-6)">{children}</main>
+          <Header items={items} portalName={portalName} />
+          <main className="flex-1 p-(--space-4) md:p-(--space-6)">{children}</main>
         </div>
       </div>
     </HydrationBoundary>
