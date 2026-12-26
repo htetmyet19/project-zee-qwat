@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+/* Sizes, fonts and status colours come from the team's shared theme. */
+@import "../styles/theme.css";
+
+/* Padauk colours (leaf and gold) from the theme chooser. Delete this block to get the team's Thanaka colours. */
+:root {
+  --brand-primary: #35693a;
+  --brand-hover: #2b5730;
+  --brand-dark: #1f3320;
+  --brand-accent: #dfeed1;
+  --accent: #f3c53c;
+  --on-accent: #3b2d00;
+  --background: #f4f8ea;
+  --surface: #ffffff;
+  --sidebar: #35693a;
+  --header: #ffffff;
+  --border: #d7e2c6;
+  --input-border: #768a6b;
+  --text-primary: #1f3320;
+  --text-secondary: #52634c;
+  --active-bg: #dfeed1;
+  --active-text: #2b5730;
+  --hover-bg: #eff5e4;
+  --neutral: #52634c;
+  --neutral-bg: #edf1e6;
+  --chart-1: #2a7233;
+  --chart-2: #d99a12;
+}
+/* The menu is green, so everything inside it is white. */
+.sidebar {
+  --brand-primary: #ffffff;
+  --text-primary: #ffffff;
+  --text-secondary: #e6f0e0;
+  --border: rgb(255 255 255 / 0.22);
+  --hover-bg: rgb(255 255 255 / 0.12);
+  --active-bg: #ffffff;
+  --active-text: #35693a;
+}
+
+@theme inline {
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-primary);
+  --color-soft: var(--brand-accent);
+  --color-highlight: var(--accent);
+  --color-on-highlight: var(--on-accent);
+  --color-page: var(--background);
+  --color-surface: var(--surface);
+  --color-line: var(--border);
+  --color-field: var(--input-border);
+  --color-active: var(--active-bg);
+  --color-on-active: var(--active-text);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-secondary);
+  --color-hover: var(--hover-bg);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-error: var(--error);
+  --color-error-bg: var(--error-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-neutral: var(--neutral);
+  --color-neutral-bg: var(--neutral-bg);
+  --radius-card: var(--card-radius);
+  --radius-btn: var(--button-radius);
+  --text-caption: var(--font-size-caption);
+  /* Cards have an outline. Only things that float above the page have a shadow. */
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-float: 0 4px 16px color-mix(in srgb, var(--brand-dark) 16%, transparent);
+  --font-sans: var(--font-family);
+}
+
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: var(--font-size-body);
+    line-height: 1.5;
+  }
+  /* Burmese stacks marks above and below the letters, so it needs taller lines and no letter breaks. */
+  html[lang="my"] body { line-height: 1.75; }
+  small { font-size: var(--font-size-caption); }
+  html[lang="my"] :is(h1, h2, h3) { line-height: 1.7; }
+  html[lang="my"] body { word-break: keep-all; overflow-wrap: break-word; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--brand-primary); outline-offset: 2px; }
+  .on-brand-area :focus-visible { outline-color: var(--on-primary); }
+  dialog::backdrop { background: color-mix(in srgb, var(--brand-dark) 45%, transparent); }
+}
+
+/* In the components layer so that utility classes can still change width and padding. */
+@layer components {
+.field {
+  width: 100%;
+  min-height: var(--button-height);
+  padding: 6px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--button-radius);
+  background: var(--surface);
+  color: var(--text-primary);
+}
+.field[aria-invalid="true"] { border: 2px solid var(--error); }
+}
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Tables turn into cards on a phone: each cell shows its own label. */
+.table { width: 100%; border-collapse: collapse; }
+.table th { text-align: start; font-weight: 600; color: var(--text-secondary); padding: 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.table td { padding: 14px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.table :is(th, td):first-child { padding-inline-start: 24px; }
+.table :is(th, td):last-child { padding-inline-end: 24px; }
+.table tr:last-child td { border-bottom: 0; }
+.table .end { text-align: end; }
+.table tfoot td { font-weight: 700; border-top: 2px solid var(--border); }
+.table tbody tr.click:hover { background: var(--hover-bg); }
+@media (max-width: 700px) {
+  .table.cards thead { display: none; }
+  .table.cards, .table.cards tbody, .table.cards tfoot, .table.cards tr, .table.cards td { display: block; }
+  .table.cards tr { padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .table.cards td { display: flex; justify-content: space-between; gap: 16px; border: 0; padding: 4px 16px; text-align: end; }
+  .table.cards td[data-label]:not([data-label=""])::before { content: attr(data-label); color: var(--text-secondary); text-align: start; flex: none; max-width: 45%; }
+  .table.cards td:empty { display: none; }
+  /* The first cell is the name of the card, so it needs no label. */
+  .table.cards tbody td:first-child { display: block; padding: 4px 16px; text-align: start; font-size: 16px; }
+  .table.cards tbody td:first-child::before { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* A4 documents: invoice, receipt, payslip. No page margin, so the browser prints no web address or date of its own. */
+.paper { width: 210mm; min-height: 296mm; padding: 14mm 15mm 10mm; font-size: 14px; line-height: 1.55; }
+html[lang="my"] .paper { line-height: 1.8; }
+.paper-table { width: 100%; border-collapse: collapse; }
+.paper-table th { background: var(--brand-accent); padding: 7px 14px; text-align: start; font-weight: 700; }
+.paper-table td { padding: 8px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.paper-table .end { text-align: end; }
+.paper-table tr { break-inside: avoid; }
+@page paper { size: A4; margin: 0; }
+
+@media print {
+  @page { margin: 14mm; }
+  body { background: white; }
+  .paper { page: paper; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .paper, .paper * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .no-print { display: none !important; }
+}
