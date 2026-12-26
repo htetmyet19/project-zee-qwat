@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiError, apiFetch, getCookie } from "./api";
+import { ApiError, apiFetch, ensureCsrf, getCookie } from "./api";
 
 describe("lib/api", () => {
   it("reads a cookie by name", () => {
@@ -40,5 +40,35 @@ describe("lib/api", () => {
     const error = await apiFetch("/api/auth/login/", { method: "POST", body: "{}" }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 403, data: html });
+  });
+  it("sets a JSON Content-Type for a string body", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await apiFetch("/api/x/", { method: "POST", body: JSON.stringify({ a: 1 }) });
+    expect(new Headers(fetchMock.mock.calls[0][1].headers).get("Content-Type")).toBe("application/json");
+  });
+
+  it("leaves Content-Type unset for FormData, Blob, URLSearchParams and ArrayBuffer bodies", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const form = new FormData();
+    form.append("file", new Blob(["x"], { type: "text/plain" }), "x.txt");
+    const bodies: BodyInit[] = [form, new Blob(["x"]), new URLSearchParams({ a: "1" }), new ArrayBuffer(1)];
+    for (const body of bodies) {
+      await apiFetch("/api/upload/", { method: "POST", body });
+    }
+    // The browser sets the right type itself, e.g. multipart/form-data with its boundary.
+    for (const call of fetchMock.mock.calls) {
+      expect(new Headers(call[1].headers).get("Content-Type")).toBeNull();
+    }
+  });
+
+  it("ensureCsrf calls GET /api/auth/csrf/", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await ensureCsrf();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/auth/csrf/");
+    expect(fetchMock.mock.calls[0][1].method).toBe("GET");
   });
 });

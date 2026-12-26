@@ -30,10 +30,7 @@ INSTALLED_APPS = [
     "apps.schools",
     "apps.accounts",
     "apps.audit",
-    "apps.integration",
-    "apps.attendance",
-    "apps.assignments",
-    "apps.examinations",
+    "apps.student_portal",
 ]
 
 MIDDLEWARE = [
@@ -97,7 +94,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.SessionAuthentication",
+        "apps.accounts.authentication.SessionAuthentication401",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",

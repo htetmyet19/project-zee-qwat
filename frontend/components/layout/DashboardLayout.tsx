@@ -10,7 +10,6 @@ import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { Header } from "@/components/layout/Header";
-import { MobileNav } from "@/components/layout/MobileNav";
 import { Sidebar } from "@/components/layout/Sidebar";
 import type { NavItem } from "@/lib/nav";
 import { fetchMeWithCookie } from "@/lib/server-me";
@@ -19,15 +18,10 @@ import { ME_QUERY_KEY } from "@/services/auth";
 export async function DashboardLayout({
   nav,
   portalName,
-  search,
-  notifications,
   children,
 }: {
   nav: NavItem[];
   portalName: string;
-  /** The portal's own search box and bell; without them the shared placeholders show. */
-  search?: ReactNode;
-  notifications?: ReactNode;
   children: ReactNode;
 }) {
   const queryClient = new QueryClient();
@@ -47,13 +41,7 @@ export async function DashboardLayout({
       <div className="flex flex-1">
         <Sidebar items={items} portalName={portalName} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Header
-            nav={nav.map(({ key, href }) => ({ key, href }))}
-            portalName={portalName}
-            menu={<MobileNav items={items} portalName={portalName} />}
-            search={search}
-            notifications={notifications}
-          />
+          <Header items={items} portalName={portalName} />
           <main className="flex-1 p-(--space-4) md:p-(--space-6)">{children}</main>
         </div>
       </div>

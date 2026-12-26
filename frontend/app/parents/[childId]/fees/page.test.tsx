@@ -1,0 +1,90 @@
+import { describe, expect, it, vi } from "vitest";
+
+import en from "@/messages/en.json";
+import my from "@/messages/my.json";
+
+import { type Language, renderIn } from "../../_lib/test-intl";
+
+import FeesPage from "./page";
+import ReceiptPage from "./receipts/[receiptId]/page";
+
+vi.mock("next-intl/server", async () => (await import("../../_lib/test-intl")).intlServer);
+
+const fees = (childId: string, language: Language = "en") =>
+  renderIn(language, () => FeesPage({ params: Promise.resolve({ childId }), searchParams: Promise.resolve({}) }));
+
+const receipt = (childId: string, receiptId: string, language: Language = "en") =>
+  renderIn(language, () =>
+    ReceiptPage({ params: Promise.resolve({ childId, receiptId }), searchParams: Promise.resolve({}) }),
+  );
+
+const row = (host: HTMLElement, text: string) =>
+  [...host.querySelectorAll("li")].find((item) => item.textContent?.includes(text))!;
+
+describe("fees page", () => {
+  it("shows the balance, the overdue amount and who checks payments", async () => {
+    const text = (await fees("s-1001")).textContent;
+    expect(text).toContain("610,000 MMK");
+    expect(text).toContain("500,000 MMK");
+    expect(text).toContain(en.parents.fees.note);
+    // Part of the balance is already overdue, so this date is only the next one.
+    expect(text).toContain("Next payment due 8 Jan 2027");
+  });
+
+  it("shows everything about an invoice that is partly paid and overdue", async () => {
+    const item = row(await fees("s-1001"), "Term 2 tuition");
+    for (const text of ["INV-2026-0874", "1,200,000 MMK", "700,000 MMK", "500,000 MMK", "15 Dec 2026"]) {
+      expect(item.textContent).toContain(text);
+    }
+    const badges = [...item.querySelectorAll("[data-slot=badge]")].map((badge) => badge.textContent);
+    expect(badges).toEqual(["Partly paid", "Overdue"]);
+  });
+
+  it("links every payment to its own receipt", async () => {
+    const host = await fees("s-1001");
+    const links = [...host.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
+    expect(links).toEqual([
+      ["Receipt RCT-2026-0845", "/parents/s-1001/fees/receipts/p-4"],
+      ["Receipt RCT-2026-0790", "/parents/s-1001/fees/receipts/p-3"],
+      ["Receipt RCT-2026-0298", "/parents/s-1001/fees/receipts/p-2"],
+      ["Receipt RCT-2026-0141", "/parents/s-1001/fees/receipts/p-1"],
+    ]);
+    const payment = row(host, "RCT-2026-0790").textContent;
+    expect(payment).toContain("10 Dec 2026");
+    expect(payment).toContain("Mobile wallet");
+  });
+
+  it("is view-only: nothing to pay with or upload", async () => {
+    const host = await fees("s-1001");
+    expect(host.querySelector("form, input, button, select, textarea")).toBeNull();
+  });
+
+  it("is translated into Burmese", async () => {
+    const host = await fees("s-1001", "my");
+    expect(host.querySelector("h1")?.textContent).toBe(my.parents.fees.title);
+    expect(host.textContent).toContain(my.parents.fees.note);
+    expect(host.textContent).toContain(my.parents.fees.status.partlyPaid);
+  });
+});
+
+describe("receipt page", () => {
+  it("shows the whole receipt inside the printed area", async () => {
+    const area = (await receipt("s-1001", "p-3")).querySelector("[data-print-area]")!;
+    for (const text of ["RCT-2026-0790", "Aung Myat", "INV-2026-0874", "10 Dec 2026", "Mobile wallet", "700,000 MMK"]) {
+      expect(area.textContent).toContain(text);
+    }
+    expect(area.querySelector("a, button")).toBeNull();
+    // So a printed demo receipt can't pass for a real one.
+    expect(area.textContent).toContain(en.parents.sampleData);
+  });
+
+  it("is translated into Burmese", async () => {
+    expect((await receipt("s-1001", "p-3", "my")).textContent).toContain(my.parents.receipt.title);
+  });
+
+  it("refuses another child's receipt", async () => {
+    for (const [childId, receiptId] of [["s-1002", "p-3"], ["s-1001", "p-10"], ["s-1003", "p-10"]]) {
+      await expect(receipt(childId, receiptId)).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+    }
+  });
+});

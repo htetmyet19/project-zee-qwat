@@ -20,8 +20,11 @@ export function readError(error: unknown): FacultyError {
   if (data && typeof data === "object" && typeof data.code === "string") {
     return { code: data.code, params: data.params ?? {}, fields: data.fields ?? {} };
   }
-  if (error.status === 401 || error.status === 403) {
+  if (error.status === 401) {
     return plain("signed_out");
+  }
+  if (error.status === 403) {
+    return plain("not_allowed");
   }
   return plain(error.status >= 500 ? "server" : "generic");
 }

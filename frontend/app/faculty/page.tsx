@@ -10,6 +10,7 @@ import { clockParts } from "@/lib/faculty/dates";
 import { useFacultyQuery } from "@/services/faculty";
 import type { Dashboard, DashboardLesson, TeacherContext } from "@/types/faculty";
 
+import { FacultySearch } from "./_components/FacultySearch";
 import { attendanceHref, LessonRow } from "./_components/lesson";
 import { NoticeRow } from "./_components/NoticeRow";
 import { Card, EmptyState, QueryState, Rows } from "./_components/ui";
@@ -23,6 +24,10 @@ export default function FacultyHomePage() {
   return (
     <>
       <h1 className="sr-only">{portal("title", { portal: portal("names.faculty") })}</h1>
+      {/* Moves to the top bar once the shared header can take a portal's own search box. */}
+      <div className="mb-(--space-6)">
+        <FacultySearch />
+      </div>
       <QueryState query={query}>
         {(data) => (
           <div className="flex flex-col gap-(--space-6)">

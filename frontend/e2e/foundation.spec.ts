@@ -1,5 +1,6 @@
 // Part 1 (foundation) end to end: login, route protection, role portals,
-// logout, the admin sidebar, the shared top bar and switching to Burmese.
+// logout, the admin sidebar, the shared top bar, switching to Burmese, the
+// phone-sized shell and the global return to login when the session expires.
 // Needs both dev servers running and the seed_demo accounts loaded (see the
 // root README, "Run locally").
 //
@@ -55,8 +56,7 @@ test("admin logs in and sees the dashboard", async ({ page }) => {
 const ROLE_PORTALS = [
   { email: "finance@demo.zeeqwat.test", portal: "/finance", title: "Finance portal" },
   { email: "teacher1@demo.zeeqwat.test", portal: "/faculty", title: "Faculty portal" },
-  { email: "student1@demo.zeeqwat.test", portal: "/students", title: "Students portal" },
-  { email: "parent1@demo.zeeqwat.test", portal: "/parents", title: "Parents portal" },
+  { email: "student1@demo.zeeqwat.test", portal: "/students", title: "Hello, Aung Myat" },
 ];
 
 test.describe("each role lands on its portal", () => {
@@ -67,10 +67,21 @@ test.describe("each role lands on its portal", () => {
       await expect(page).toHaveURL(atPath(portal));
       await expect(page.getByRole("heading", { name: title })).toBeVisible();
       // Every portal renders inside the shared layout: sidebar with its home item.
-      const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home", exact: true });
+      const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home" });
       await expect(home).toHaveAttribute("aria-current", "page");
     });
   }
+});
+
+test("parent1@demo.zeeqwat.test lands on their first child's dashboard", async ({ page }) => {
+  await signIn(page, "parent1@demo.zeeqwat.test");
+
+  // /parents opens the first linked child: /parents/<childId>.
+  await expect(page).toHaveURL((url) => /^\/parents\/[^/]+$/.test(url.pathname));
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  const links = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link");
+  await expect(links).toHaveText(["Dashboard", "Attendance", "Fees"]);
+  await expect(links.first()).toHaveAttribute("aria-current", "page");
 });
 
 test("faculty opening /admin is sent to /faculty", async ({ page }) => {
@@ -215,4 +226,70 @@ test("profile menu switches language for signed-in users", async ({ page, contex
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expectBreadcrumb(page, "Admin", "Dashboard");
   await context.clearCookies({ name: "NEXT_LOCALE" });
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("portal shell works on a phone-sized screen", async ({ page }) => {
+    await signIn(page, ADMIN_EMAIL);
+    await expect(page).toHaveURL(atPath("/admin"));
+    const banner = page.getByRole("banner");
+
+    // No horizontal page scroll.
+    const fitsWidth = () =>
+      page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(await fitsWidth()).toBe(true);
+
+    // The sidebar is hidden; the menu button opens the same nav in a sheet.
+    const mainNav = page.getByRole("navigation", { name: "Main navigation" });
+    await expect(mainNav).toBeHidden();
+    const menuButton = banner.getByRole("button", { name: "Open menu" });
+    await expect(menuButton).toHaveCSS("height", "40px");
+    await menuButton.click();
+    const sheet = page.getByRole("dialog", { name: "Admin" });
+    await expect(sheet.getByText("ZeeQwat")).toBeVisible();
+    await expect(mainNav.getByRole("link")).toHaveCount(14);
+
+    // Navigating from the sheet goes there and closes the sheet.
+    await mainNav.getByRole("link", { name: "Users" }).click();
+    await expect(page).toHaveURL(atPath("/admin/users"));
+    await expect(sheet).toBeHidden();
+    await expect(banner.locator('[aria-current="page"]')).toHaveText("Users");
+    expect(await fitsWidth()).toBe(true);
+
+    // The sheet closes from its translated close button too.
+    await menuButton.click();
+    await sheet.getByRole("button", { name: "Close menu" }).click();
+    await expect(sheet).toBeHidden();
+
+    // Bell and profile menu stay reachable.
+    await banner.getByRole("button", { name: "Notifications" }).click();
+    await expect(page.getByRole("dialog", { name: "Notifications" }).getByText("No notifications yet")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await banner.getByRole("button", { name: /^Account menu for / }).click();
+    await expect(page.getByRole("menu").getByRole("menuitem", { name: "Log out" })).toBeVisible();
+    await page.keyboard.press("Escape");
+  });
+});
+
+test("expired session returns to login", async ({ page, context }) => {
+  await signIn(page, ADMIN_EMAIL);
+  await expect(page).toHaveURL(atPath("/admin"));
+  // Wait until the client has hydrated and its own ["me"] fetch has finished,
+  // so the refetch below isn't merged into a request sent while signed in.
+  await expect(page.getByRole("button", { name: /^Account menu for / })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // The session ends behind the app's back (expired, or ended elsewhere).
+  await context.clearCookies({ name: "sessionid" });
+
+  // Returning to the tab makes TanStack Query refetch the (stale) ["me"] query
+  // in the browser. It now gets 401, and the global handler sends the user to
+  // login, remembering where they were.
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await expect(page).toHaveURL(
+    (url) => url.pathname === "/login" && url.searchParams.get("next") === "/admin",
+  );
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });

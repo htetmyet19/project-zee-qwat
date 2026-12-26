@@ -10,8 +10,6 @@ export interface NavItem {
   icon: LucideIcon;
   /** `false` shows a "Soon" tag and the page renders Coming soon. */
   built: boolean;
-  /** Optional heading above the first item of a group: `layout.navGroups.<group>`. */
-  group?: string;
 }
 
 /**

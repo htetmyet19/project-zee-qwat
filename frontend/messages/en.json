@@ -67,6 +67,7 @@
     "reports": "Reports",
     "settings": "Settings",
     "events": "Events",
+    "fees": "Fees",
     "profile": "My profile",
     "classes": "My classes",
     "assignments": "Homework",
@@ -78,6 +79,10 @@
     "messages": "Messages"
   },
   "layout": {
+    "menu": {
+      "open": "Open menu",
+      "close": "Close menu"
+    },
     "mainNav": "Main navigation",
     "soon": "Soon",
     "breadcrumb": "Breadcrumb",
@@ -94,14 +99,6 @@
     "profile": {
       "trigger": "Account menu",
       "triggerFor": "Account menu for {name}"
-    },
-    "openMenu": "Open menu",
-    "closeMenu": "Close menu",
-    "navGroups": {
-      "daily": "Every day",
-      "students": "My students",
-      "school": "School",
-      "me": "Me"
     }
   },
   "comingSoon": {
@@ -112,6 +109,146 @@
     "portalName": "Admin",
     "dashboard": {
       "welcome": "Welcome, {name}"
+    }
+  },
+  "parents": {
+    "sampleData": "Sample data",
+    "childSelector": {
+      "label": "Child",
+      "class": "{grade}, section {section}"
+    },
+    "money": "{amount} MMK",
+    "attendanceStatus": {
+      "present": "Present",
+      "late": "Late",
+      "absent": "Absent",
+      "excused": "Excused"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "attendance": {
+        "title": "Attendance this school year",
+        "rate": "{rate}%",
+        "noRate": "–",
+        "caption": "{attended} of {total} school days",
+        "month": "This month: {rate}",
+        "today": "Today",
+        "notRecorded": "Not recorded yet",
+        "view": "View attendance"
+      },
+      "homework": {
+        "title": "Pending homework",
+        "listTitle": "Homework to hand in",
+        "overdueCount": "{count} overdue",
+        "next": "Next due {date}",
+        "due": "Due {date}",
+        "overdue": "Overdue",
+        "empty": "No homework to hand in."
+      },
+      "exams": {
+        "title": "Upcoming exams",
+        "next": "First on {date}",
+        "when": "{date}, {time}",
+        "empty": "No exams scheduled."
+      },
+      "fees": {
+        "title": "Fee balance",
+        "overdue": "{amount} overdue",
+        "nextDue": "Due {date}",
+        "clear": "Nothing to pay",
+        "view": "View fees"
+      },
+      "timetable": {
+        "title": "Today's timetable",
+        "detail": "{teacher}, {room}",
+        "empty": "No lessons today."
+      },
+      "notices": {
+        "title": "Notices",
+        "empty": "No notices."
+      },
+      "results": {
+        "title": "Latest results",
+        "marks": "{marks} / {outOf}",
+        "grade": "Grade {grade}",
+        "empty": "No results published yet."
+      },
+      "details": {
+        "title": "Academic details",
+        "studentId": "Student ID",
+        "grade": "Grade",
+        "section": "Section",
+        "rollNumber": "Roll number",
+        "classTeacher": "Class teacher",
+        "academicYear": "Academic year"
+      }
+    },
+    "attendance": {
+      "title": "Attendance",
+      "yearSoFar": "School year so far",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "summary": "Monthly summary",
+      "minimum": "School minimum: {rate}%",
+      "belowMinimum": "Below the school minimum",
+      "lateCounts": "Late days count as attended.",
+      "lateDoesNotCount": "Late days don't count as attended.",
+      "excusedCounts": "Excused days count as attended.",
+      "excusedDoesNotCount": "Excused days don't count as attended.",
+      "records": "Daily records",
+      "date": "Date",
+      "status": "Status",
+      "empty": "There are no attendance records for {month}."
+    },
+    "fees": {
+      "title": "Fees",
+      "note": "Payments are made through the school and checked by Finance.",
+      "balance": "Balance to pay",
+      "nextDue": "Next payment due {date}",
+      "overdueTotal": "Overdue amount",
+      "nothingOverdue": "Nothing overdue",
+      "invoices": "Invoices",
+      "noInvoices": "No invoices yet.",
+      "due": "Due {date}",
+      "wasDue": "Was due {date}",
+      "amount": "Amount",
+      "paid": "Paid",
+      "remaining": "Remaining",
+      "status": {
+        "paid": "Paid",
+        "partlyPaid": "Partly paid",
+        "unpaid": "Unpaid",
+        "overdue": "Overdue"
+      },
+      "payments": "Payment history",
+      "noPayments": "No payments yet.",
+      "paidOn": "{date}, {method}",
+      "method": {
+        "cash": "Cash",
+        "bank": "Bank transfer",
+        "wallet": "Mobile wallet"
+      },
+      "receipt": "Receipt {number}"
+    },
+    "receipt": {
+      "title": "Payment receipt",
+      "number": "Receipt number",
+      "child": "Student",
+      "invoice": "Invoice",
+      "date": "Payment date",
+      "method": "Payment method",
+      "amount": "Amount paid",
+      "print": "Print receipt",
+      "back": "Back to fees"
+    },
+    "notFound": {
+      "title": "Page not found",
+      "description": "This page doesn't exist, or it isn't linked to your account. If a child is missing from your account, contact the school office.",
+      "back": "Go to my children"
+    },
+    "noChildren": {
+      "title": "No children linked yet",
+      "description": "Your account isn't linked to a child. Please contact the school office."
     }
   },
   "faculty": {
@@ -638,6 +775,7 @@
       "network": "No connection. Your work is still on this page. Try again when you are online.",
       "server": "The server has a problem. Nothing was saved. Please try again.",
       "signed_out": "You are signed out. Sign in again to continue.",
+      "not_allowed": "You don't have access to this. Sign in again or ask the school office.",
       "check_fields": "Check the fields marked above.",
       "validation_failed": "Some information is missing or wrong.",
       "invalid_request": "Something on this page is out of date. Reload and try again.",

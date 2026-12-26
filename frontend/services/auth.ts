@@ -22,7 +22,7 @@ export async function logout(): Promise<void> {
   await apiFetch<void>("/api/auth/logout/", { method: "POST" });
 }
 
-/** The signed-in user. Errors with `ApiError` 403 when signed out. */
+/** The signed-in user. Errors with `ApiError` 401 when signed out (handled globally in app/providers.tsx). */
 export function useMe() {
   return useQuery({
     queryKey: ME_QUERY_KEY,
