@@ -1,6 +1,7 @@
 // Part 1 (foundation) end to end: login, route protection, role portals,
-// logout, the admin sidebar and the shared top bar. Needs both dev servers running and the
-// seed_demo accounts loaded (see the root README, "Run locally").
+// logout, the admin sidebar, the shared top bar and switching to Burmese.
+// Needs both dev servers running and the seed_demo accounts loaded (see the
+// root README, "Run locally").
 //
 // Every sign-in below uses the correct password on the first try. The one
 // wrong-password test uses a fresh, non-existent email each run, so repeated
@@ -9,12 +10,24 @@
 
 import { expect, type Page, test } from "@playwright/test";
 
+import my from "../messages/my.json";
+
 const PASSWORD = "Demo-pass-2026";
 const ADMIN_EMAIL = "admin@demo.zeeqwat.test";
 
 /** Passes when the page is at `pathname`, ignoring any query string. */
 function atPath(pathname: string) {
   return (url: URL) => url.pathname === pathname;
+}
+
+/** Checks the breadcrumb's crumb texts (ignoring the aria-hidden "/" separators). */
+async function expectBreadcrumb(page: Page, portal: string, current: string) {
+  // The breadcrumb is the only navigation landmark in the top bar.
+  const breadcrumb = page.getByRole("banner").getByRole("navigation");
+  const crumbs = breadcrumb.getByRole("listitem");
+  await expect(crumbs).toHaveCount(2);
+  await expect(crumbs.first()).toHaveText(portal);
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(current);
 }
 
 async function signIn(page: Page, email: string, password = PASSWORD) {
@@ -129,12 +142,11 @@ test("top bar shows breadcrumb, disabled search, empty notifications and profile
   const banner = page.getByRole("banner");
 
   // Breadcrumb: portal name, then the active section; the last item is the current page.
-  const crumbs = banner.getByRole("navigation", { name: "Breadcrumb" }).getByRole("listitem");
-  await expect(crumbs).toHaveText(["Admin", "/Dashboard"]);
-  await expect(crumbs.last().getByText("Dashboard")).toHaveAttribute("aria-current", "page");
+  await expect(banner.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
+  await expectBreadcrumb(page, "Admin", "Dashboard");
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Users" }).click();
   await expect(page).toHaveURL(atPath("/admin/users"));
-  await expect(crumbs).toHaveText(["Admin", "/Users"]);
+  await expectBreadcrumb(page, "Admin", "Users");
 
   // Search is visible but disabled, and says why.
   const search = banner.getByRole("searchbox", { name: "Search" });
@@ -159,9 +171,48 @@ test("top bar shows breadcrumb, disabled search, empty notifications and profile
   await expect(menu.getByText("School admin")).toBeVisible();
   await expect(menu.getByText("Demo Private School")).toBeVisible();
   await expect(menu.getByRole("menuitemradio", { name: "English" })).toHaveAttribute("aria-checked", "true");
-  await expect(menu.getByRole("menuitemradio", { name: /မြန်မာ/ })).toHaveAttribute("aria-disabled", "true");
+  await expect(menu.getByRole("group", { name: "Language" })).toBeVisible();
+  await expect(menu.getByRole("menuitemradio", { name: "မြန်မာ" })).toHaveAttribute("aria-checked", "false");
   await expect(menu.getByRole("menuitem", { name: "Log out" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(profile).toBeFocused();
+});
+
+test("login page can switch to Burmese", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+  await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "မြန်မာ" }).click();
+
+  await expect(page.getByRole("heading", { name: my.login.title })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "my");
+  const burmese = page.getByRole("group", { name: my.language.label }).getByRole("button", { name: "မြန်မာ" });
+  await expect(burmese).toHaveAttribute("aria-pressed", "true");
+  // The choice is remembered across a reload.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: my.login.title })).toBeVisible();
+});
+
+test("profile menu switches language for signed-in users", async ({ page, context }) => {
+  await signIn(page, ADMIN_EMAIL);
+  await expect(page).toHaveURL(atPath("/admin"));
+
+  await page.getByRole("button", { name: /^Account menu for / }).click();
+  await page.getByRole("menuitemradio", { name: "မြန်မာ" }).click();
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "my");
+  await expectBreadcrumb(page, my.admin.portalName, my.nav.dashboard);
+  const nav = page.getByRole("navigation", { name: my.layout.mainNav });
+  await expect(nav.getByRole("link").nth(1)).toHaveAccessibleName(my.nav.users);
+
+  // Back to English from the (now Burmese) menu.
+  await page.getByRole("button", { name: new RegExp(`^${my.layout.profile.triggerFor.replace("{name}", ".+")}$`) }).click();
+  const english = page.getByRole("menuitemradio", { name: "English" });
+  await expect(page.getByRole("menuitemradio", { name: "မြန်မာ" })).toHaveAttribute("aria-checked", "true");
+  await english.click();
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expectBreadcrumb(page, "Admin", "Dashboard");
+  await context.clearCookies({ name: "NEXT_LOCALE" });
 });

@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 
-// No locale in the URL: the locale comes from the NEXT_LOCALE cookie.
-// Add "my" here once messages/my.json exists.
-export const SUPPORTED_LOCALES = ["en"] as const;
+import { LOCALE_COOKIE } from "@/lib/locale";
+
+// No locale in the URL: the locale comes from the NEXT_LOCALE cookie
+// (written by lib/locale.ts). Each locale has a messages/<locale>.json.
+export const SUPPORTED_LOCALES = ["en", "my"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 
@@ -12,7 +14,7 @@ function isSupportedLocale(value: string | undefined): value is Locale {
 }
 
 export default getRequestConfig(async () => {
-  const requested = (await cookies()).get("NEXT_LOCALE")?.value;
+  const requested = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale = isSupportedLocale(requested) ? requested : DEFAULT_LOCALE;
 
   return {

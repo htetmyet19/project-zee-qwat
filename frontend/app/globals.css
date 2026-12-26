@@ -73,4 +73,10 @@
     font-family: var(--font-family);
     font-size: var(--font-size-body);
   }
+  /* Burmese stacks marks above and below the letters, so it needs taller
+     lines than Latin text. The font stack already includes Noto Sans Myanmar. */
+  body:lang(my) {
+    font-family: var(--font-family);
+    line-height: 1.8;
+  }
 }

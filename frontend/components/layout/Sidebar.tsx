@@ -44,7 +44,10 @@ export function Sidebar({ items, portalName }: { items: SidebarItem[]; portalNam
                   )}
                 >
                   {item.icon}
-                  <span className="flex-1 truncate">{t(`nav.${item.key}`)}</span>
+                  {/* Long (e.g. Burmese) labels truncate; the title shows the full text. */}
+                  <span className="flex-1 truncate" title={t(`nav.${item.key}`)}>
+                    {t(`nav.${item.key}`)}
+                  </span>
                   {!item.built && (
                     <Badge variant="secondary" className="bg-(--neutral-bg) font-normal text-(--neutral)">
                       {t("layout.soon")}

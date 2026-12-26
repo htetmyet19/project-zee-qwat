@@ -1,17 +1,17 @@
 "use client";
 
 // Avatar button with the signed-in user's details, the language choice and
-// Log out. Burmese is listed but disabled until messages/my.json exists.
+// Log out. Choosing a language switches the whole UI at once.
 
 import { ChevronDown, LogOut } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useId } from "react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -19,13 +19,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useChangeLocale } from "@/hooks/use-change-locale";
 import { useLogout } from "@/hooks/use-logout";
 import { initials } from "@/lib/initials";
+import { LANGUAGES } from "@/lib/locale";
 import { useMe } from "@/services/auth";
 
 export function ProfileMenu() {
   const t = useTranslations();
   const locale = useLocale();
+  const changeLocale = useChangeLocale();
+  const languageLabelId = useId();
   const { data: me } = useMe();
   const { logout, loggingOut, failed } = useLogout();
 
@@ -66,21 +70,26 @@ export function ProfileMenu() {
               <DropdownMenuSeparator />
             </>
           )}
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="px-(--space-2)">{t("layout.profile.language")}</DropdownMenuLabel>
-            {/* Only English exists for now; choosing changes nothing. */}
-            <DropdownMenuRadioGroup value={locale} aria-label={t("layout.profile.language")}>
-              <DropdownMenuRadioItem value="en" className="px-(--space-2) py-(--space-2)">
-                {t("layout.profile.english")}
+          <DropdownMenuLabel id={languageLabelId} className="px-(--space-2)">
+            {t("language.label")}
+          </DropdownMenuLabel>
+          {/* Named by the visible label above, so screen readers say "Language" once. */}
+          <DropdownMenuRadioGroup
+            value={locale}
+            onValueChange={(value) => {
+              const choice = LANGUAGES.find((language) => language.locale === value);
+              if (choice) {
+                changeLocale(choice.locale);
+              }
+            }}
+            aria-labelledby={languageLabelId}
+          >
+            {LANGUAGES.map(({ locale: value, label }) => (
+              <DropdownMenuRadioItem key={value} value={value} lang={value} className="px-(--space-2) py-(--space-2)">
+                {t(`language.${label}`)}
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="my" disabled className="gap-(--space-2) px-(--space-2) py-(--space-2)">
-                <span lang="my">{t("layout.profile.burmese")}</span>
-                <span className="text-(length:--font-size-caption) text-muted-foreground">
-                  {t("layout.profile.comingSoon")}
-                </span>
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuGroup>
+            ))}
+          </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={logout} disabled={loggingOut} className="px-(--space-2) py-(--space-2)">
             <LogOut aria-hidden />

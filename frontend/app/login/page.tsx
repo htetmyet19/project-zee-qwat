@@ -3,28 +3,33 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { use, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Brand } from "@/components/brand/Brand";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, ensureCsrf, getCookie } from "@/lib/api";
+import { LOCALE_COOKIE, setLocaleCookie } from "@/lib/locale";
 import { safeNext } from "@/lib/roles";
 import { login, ME_QUERY_KEY } from "@/services/auth";
 
-// The backend's own message for bad credentials (400) and lockout (429).
-function serverDetail(error: unknown): string | null {
-  if (error instanceof ApiError && (error.status === 400 || error.status === 429)) {
-    const data = error.data as { detail?: unknown } | null;
-    if (typeof data?.detail === "string") {
-      return data.detail;
+// Which login.errors message to show. Mapped by status rather than showing
+// the backend's English `detail`, so the error follows the UI language.
+function errorKey(error: unknown): "invalid" | "locked" | "generic" {
+  if (error instanceof ApiError) {
+    if (error.status === 400) {
+      return "invalid";
+    }
+    if (error.status === 429) {
+      return "locked";
     }
   }
-  return null;
+  return "generic";
 }
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -32,6 +37,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   const nextPath = typeof next === "string" ? next : null;
 
   const t = useTranslations("login");
+  const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [formError, setFormError] = useState<string | null>(null);
@@ -74,19 +80,29 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       const me = await login(email, password);
       queryClient.setQueryData(ME_QUERY_KEY, me);
       const target = safeNext(nextPath, me.role);
-      if (me.role === "super_admin") {
-        // Django admin is on another origin, outside the Next router.
+      // First sign-in on this browser: use the language from the user's profile.
+      // A choice made with the switch on this page (the cookie) wins.
+      let languageChanged = false;
+      if (!getCookie(LOCALE_COOKIE)) {
+        setLocaleCookie(me.preferred_language);
+        languageChanged = me.preferred_language !== locale;
+      }
+      if (me.role === "super_admin" || languageChanged) {
+        // Django admin is on another origin, outside the Next router. A new
+        // language needs a full load too: client navigation keeps the root
+        // layout, so <html lang> and the messages would stay in the old one.
         window.location.assign(target);
       } else {
         router.replace(target);
       }
     } catch (error) {
-      setFormError(serverDetail(error) ?? t("errors.generic"));
+      setFormError(t(`errors.${errorKey(error)}`));
     }
   }
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-(--space-6) p-(--space-6)">
+    <main className="relative flex flex-1 flex-col items-center justify-center gap-(--space-6) p-(--space-6)">
+      <LanguageSwitch className="absolute top-(--space-4) right-(--space-4)" />
       <Brand markHeight={48} textClassName="text-(length:--font-size-page)" />
       <div className="w-full max-w-sm rounded-(--card-radius) border bg-card p-(--card-padding) shadow-sm">
         <h1 className="text-(length:--font-size-page) font-semibold">{t("title")}</h1>

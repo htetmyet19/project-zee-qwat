@@ -26,6 +26,7 @@ export function Breadcrumb({ nav, portalName }: { nav: Pick<NavItem, "key" | "hr
               )}
               <span
                 aria-current={last ? "page" : undefined}
+                title={crumb}
                 className={cn("truncate", last ? "font-semibold" : "text-muted-foreground")}
               >
                 {crumb}

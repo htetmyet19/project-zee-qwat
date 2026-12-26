@@ -6,6 +6,11 @@
     "name": "ZeeQwat",
     "logoAlt": "ZeeQwat logo"
   },
+  "language": {
+    "label": "Language",
+    "english": "English",
+    "burmese": "မြန်မာ"
+  },
   "login": {
     "title": "Sign in",
     "subtitle": "Use the email and password from your school.",
@@ -17,6 +22,8 @@
       "emailRequired": "Enter your email address.",
       "emailInvalid": "Enter a valid email address.",
       "passwordRequired": "Enter your password.",
+      "invalid": "Invalid email or password.",
+      "locked": "Too many failed attempts. Try again in 15 minutes.",
       "generic": "We couldn't sign you in. Please try again."
     }
   },
@@ -77,11 +84,7 @@
     },
     "profile": {
       "trigger": "Account menu",
-      "triggerFor": "Account menu for {name}",
-      "language": "Language",
-      "english": "English",
-      "burmese": "မြန်မာ",
-      "comingSoon": "Coming soon"
+      "triggerFor": "Account menu for {name}"
     }
   },
   "comingSoon": {
