@@ -2,6 +2,7 @@ from datetime import timedelta
 
 import pytest
 from django.utils import timezone
+from django.utils.http import urlsafe_base64_encode
 from freezegun import freeze_time
 from helpers import link_parts
 from rest_framework.test import APIClient
@@ -72,3 +73,19 @@ def test_activate_requires_csrf_token(make_user):
 def test_activate_rejects_malformed_uid(api_client, db, uid):
     r = api_client.post("/api/auth/activate/", {"uid": uid, "token": "x-y", "password": "Brand-new-pass-77"}, format="json")
     assert r.status_code == 400 and r.data == {"detail": "This link is invalid or has expired."}
+
+
+def test_activate_unknown_user_id_looks_like_bad_token(api_client, make_user):
+    uid = urlsafe_base64_encode(b"999999")  # decodes to a numeric pk that doesn't exist
+    with pytest.raises(InvalidActivationLink):
+        activate_account(uidb64=uid, token="x-y", password="Brand-new-pass-77")
+    r = api_client.post("/api/auth/activate/", {"uid": uid, "token": "x-y", "password": "Brand-new-pass-77"}, format="json")
+    assert r.status_code == 400 and r.data == {"detail": "This link is invalid or has expired."}
+
+
+def test_account_set_up_audit_has_no_password_data(make_user):
+    user = make_user(email="new@demo.test", password=None)
+    uid, token = link_parts(issue_activation_link(user))
+    activate_account(uidb64=uid, token=token, password="Brand-new-pass-77")
+    log = AuditLog.objects.get(action="user.account_set_up")
+    assert log.changes == {} and "Brand-new-pass-77" not in str(log.changes)
