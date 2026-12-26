@@ -31,3 +31,16 @@ def test_get_client_ip_trusts_forwarded_for_only_when_enabled(rf, settings):
 def test_get_user_agent_truncates_to_300_chars(rf):
     assert len(get_user_agent(rf.get("/", HTTP_USER_AGENT="x" * 500))) == 300
     assert get_user_agent(rf.get("/")) == ""
+
+
+def test_get_client_ip_falls_back_to_remote_addr_for_junk_forwarded_for(rf, settings):
+    settings.TRUST_X_FORWARDED_FOR = True
+    for junk in ("unknown", "1.2.3.4:5678", "not an ip"):
+        req = rf.get("/", HTTP_X_FORWARDED_FOR=junk, REMOTE_ADDR="127.0.0.1")
+        assert get_client_ip(req) == "127.0.0.1"
+
+
+def test_get_client_ip_returns_none_when_no_valid_ip(rf, settings):
+    settings.TRUST_X_FORWARDED_FOR = True
+    req = rf.get("/", HTTP_X_FORWARDED_FOR="unknown", REMOTE_ADDR="garbage")
+    assert get_client_ip(req) is None
