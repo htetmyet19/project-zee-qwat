@@ -8,12 +8,13 @@ USER_AGENT_MAX_LENGTH = 300
 def _valid_ip(value: str | None) -> str | None:
     if not value:
         return None
-    value = value.strip()
     try:
-        ipaddress.ip_address(value)
+        ip = ipaddress.ip_address(value.strip())
     except ValueError:
         return None
-    return value
+    if getattr(ip, "scope_id", None):
+        return None  # zoned IPv6 (fe80::1%eth0) does not fit the inet column
+    return str(ip)
 
 
 def get_client_ip(request) -> str | None:
