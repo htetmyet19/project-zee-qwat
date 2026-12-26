@@ -3,9 +3,11 @@
 // Shared metric card for dashboards: a label, a big number and an icon. The
 // label and value are a <dt>/<dd> pair, so screen readers read them together
 // ("Total students, 12"). Pass `value={undefined}` while the number loads; the
-// card keeps its size and shows a skeleton. Lay several out in a grid, e.g.
-// `grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-(--space-4)`,
-// which drops to one column on phones.
+// card keeps its size and shows a skeleton. Lay several out in a grid as the
+// admin dashboard does:
+// `grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-(--space-4)`,
+// which drops to one column on phones (min(100%, ...) stops a card
+// overflowing a screen narrower than 14rem).
 
 import type { LucideIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";

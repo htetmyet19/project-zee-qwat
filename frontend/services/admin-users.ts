@@ -21,9 +21,6 @@ import type {
 /** Root of every admin-users query. Invalidate it after any user change. */
 export const ADMIN_USERS_KEY = ["admin-users"] as const;
 
-/** DRF `PAGE_SIZE` in backend/config/settings.py; the list API doesn't send it. */
-export const ADMIN_USERS_PAGE_SIZE = 20;
-
 /** One user's query key; their login history lives under it. */
 function userKey(id: number) {
   return [...ADMIN_USERS_KEY, "detail", id] as const;

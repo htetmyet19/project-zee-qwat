@@ -19,9 +19,9 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { readPage, useUrlFilters } from "@/hooks/use-url-filters";
-import { ApiError } from "@/lib/api";
+import { ApiError, DRF_PAGE_SIZE } from "@/lib/api";
 import { SCHOOL_ROLES } from "@/lib/roles";
-import { ADMIN_USERS_PAGE_SIZE, useSchoolUsers } from "@/services/admin-users";
+import { useSchoolUsers } from "@/services/admin-users";
 import type { SchoolUser, UserStatus } from "@/types/api";
 
 import { CreateUserModal } from "./CreateUserModal";
@@ -248,7 +248,7 @@ function UsersPageContent() {
           {users.data && (
             <Pagination
               page={page}
-              pageSize={ADMIN_USERS_PAGE_SIZE}
+              pageSize={DRF_PAGE_SIZE}
               total={users.data.count}
               onPageChange={(next) => setFilters({ page: next })}
               disabled={users.isPlaceholderData}

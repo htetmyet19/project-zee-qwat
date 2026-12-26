@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export interface PaginationProps {
   /** 1-based current page. */
   page: number;
-  /** Rows per page (DRF `PAGE_SIZE`). */
+  /** Rows per page: `DRF_PAGE_SIZE` from lib/api.ts for the Django list APIs. */
   pageSize: number;
   /** Total rows (`count` from the API). */
   total: number;

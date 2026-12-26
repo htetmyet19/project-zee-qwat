@@ -12,7 +12,8 @@ import { EmptyState } from "@/components/EmptyState";
 import { Pagination } from "@/components/Pagination";
 import { ToneBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { ADMIN_USERS_PAGE_SIZE, useLoginHistory } from "@/services/admin-users";
+import { DRF_PAGE_SIZE } from "@/lib/api";
+import { useLoginHistory } from "@/services/admin-users";
 import type { LoginEvent } from "@/types/api";
 
 export function LoginHistoryTab({ userId }: { userId: number }) {
@@ -85,7 +86,7 @@ export function LoginHistoryTab({ userId }: { userId: number }) {
       {history.data && (
         <Pagination
           page={page}
-          pageSize={ADMIN_USERS_PAGE_SIZE}
+          pageSize={DRF_PAGE_SIZE}
           total={history.data.count}
           onPageChange={setPage}
           disabled={history.isPlaceholderData}
