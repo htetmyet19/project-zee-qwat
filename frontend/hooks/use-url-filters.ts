@@ -30,6 +30,17 @@ export function filtersQueryString(filters: UrlFilters): string {
   return text ? `?${text}` : "";
 }
 
+/** Whether the browser is still on `pathname` (window.location's copy may be percent-encoded). */
+function isCurrentPath(pathname: string): boolean {
+  const here = window.location.pathname;
+  if (here === pathname) return true;
+  try {
+    return decodeURIComponent(here) === pathname;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The current filters, read (and validated) by `read`, and a setter. Changing
  * any filter but `page` goes back to page 1.
@@ -38,6 +49,10 @@ export function filtersQueryString(filters: UrlFilters): string {
  * round trip or a new history entry per keystroke. It starts from
  * window.location, which replaceState updates at once, so two quick changes
  * (a debounced search, then a role) don't overwrite each other.
+ *
+ * Once the browser has left this page (a link was followed while a debounced
+ * search was still pending), the setter does nothing: writing this page's
+ * path back would cancel the navigation.
  */
 export function useUrlFilters<F extends UrlFilters>(read: (params: URLSearchParams) => F) {
   const pathname = usePathname();
@@ -46,6 +61,9 @@ export function useUrlFilters<F extends UrlFilters>(read: (params: URLSearchPara
 
   const setFilters = useCallback(
     (changes: Partial<F>) => {
+      if (!isCurrentPath(pathname)) {
+        return;
+      }
       const merged = { ...read(new URLSearchParams(window.location.search)), ...changes };
       const next = "page" in changes ? merged : { ...merged, page: 1 };
       window.history.replaceState(null, "", `${pathname}${filtersQueryString(next)}`);

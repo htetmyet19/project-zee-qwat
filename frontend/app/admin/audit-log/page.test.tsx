@@ -58,6 +58,8 @@ let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
   search = "";
+  // The browser is on this page (useUrlFilters writes only while it is).
+  window.history.replaceState(null, "", "/admin/audit-log");
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);

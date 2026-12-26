@@ -1,8 +1,10 @@
 "use client";
 
 // Shared search box that reports what was typed after a pause (300 ms by
-// default), so a list isn't re-fetched on every keystroke. Enter applies the
-// text at once.
+// default), so a list isn't re-fetched on every keystroke. Enter, or leaving
+// the box, applies the text at once. Leaving matters: a click on a link blurs
+// the box first (on mousedown), so the report lands before the navigation
+// instead of 300 ms later, when it could overwrite the new page's URL.
 //
 // `value` is only the starting text. To clear the box from outside (e.g. a
 // "Clear filters" button), change its React `key` so it remounts.
@@ -15,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 export interface SearchBarProps {
   value: string;
-  /** Called with the text once typing pauses for `delay` ms, or on Enter. */
+  /** Called with the text once typing pauses for `delay` ms, on Enter, or when the box loses focus. */
   onChange: (value: string) => void;
   /** Accessible name (translated), e.g. "Search users". */
   label: string;
@@ -29,7 +31,7 @@ export function SearchBar({ value, onChange, label, placeholder, delay = 300, cl
   // The last value reported (or received), so the effect only reports changes.
   const reported = useRef(value);
   const onChangeRef = useRef(onChange);
-  // The pending pause timer, so Enter can cancel it.
+  // The pending pause timer, so Enter and blur can cancel it.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -53,9 +55,8 @@ export function SearchBar({ value, onChange, label, placeholder, delay = 300, cl
     };
   }, [text, delay]);
 
-  function submitNow(event: FormEvent) {
-    event.preventDefault();
-    // Enter reports now; the pause timer would otherwise report the same text again.
+  // Reports now; the pause timer would otherwise report the same text again.
+  function reportNow() {
     if (timer.current !== null) {
       clearTimeout(timer.current);
       timer.current = null;
@@ -64,6 +65,11 @@ export function SearchBar({ value, onChange, label, placeholder, delay = 300, cl
       reported.current = text;
       onChangeRef.current(text);
     }
+  }
+
+  function submitNow(event: FormEvent) {
+    event.preventDefault();
+    reportNow();
   }
 
   return (
@@ -76,6 +82,7 @@ export function SearchBar({ value, onChange, label, placeholder, delay = 300, cl
         type="search"
         value={text}
         onChange={(event) => setText(event.target.value)}
+        onBlur={reportNow}
         aria-label={label}
         placeholder={placeholder}
         className="h-(--button-height) rounded-(--button-radius) pl-9"

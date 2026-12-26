@@ -46,6 +46,8 @@ let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   search = "";
   push.mockReset();
+  // The browser is on this page (useUrlFilters writes only while it is).
+  window.history.replaceState(null, "", "/admin/users");
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -130,6 +132,52 @@ describe("Users page", () => {
     act(() => clear.click());
     expect(replaceState).toHaveBeenCalledWith(null, "", "/admin/users");
     expect(host.querySelector("input")!.value).toBe("");
+  });
+
+  describe("a search still waiting for the typing pause", () => {
+    function typeSearch(text: string) {
+      const input = host.querySelector<HTMLInputElement>('input[type="search"]')!;
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      act(() => input.focus());
+      act(() => {
+        setValue.call(input, text);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      return input;
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("doesn't overwrite a link navigation that happens before the pause ends", async () => {
+      vi.stubGlobal("fetch", respond(200, page([aye])));
+      await renderPage();
+      vi.useFakeTimers();
+
+      typeSearch("ay");
+      // A link (row, sidebar, Audit log) navigates: Next pushes the new URL.
+      window.history.pushState(null, "", "/admin/users/7");
+      act(() => vi.advanceTimersByTime(300));
+
+      expect(window.location.pathname + window.location.search).toBe("/admin/users/7");
+    });
+
+    it("puts the search in the URL at once when the user clicks away, before the link's click runs", async () => {
+      vi.stubGlobal("fetch", respond(200, page([aye])));
+      await renderPage();
+      vi.useFakeTimers();
+
+      const input = typeSearch("ay");
+      act(() => vi.advanceTimersByTime(100));
+      // mousedown on the link blurs the search box first.
+      act(() => input.blur());
+      expect(window.location.pathname + window.location.search).toBe("/admin/users?search=ay");
+
+      window.history.pushState(null, "", "/admin/users/7");
+      act(() => vi.advanceTimersByTime(1000));
+      expect(window.location.pathname + window.location.search).toBe("/admin/users/7");
+    });
   });
 
   it("shows a no-access state for a signed-in user who isn't a school admin (403)", async () => {

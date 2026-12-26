@@ -165,6 +165,34 @@ describe("SearchBar", () => {
       vi.useRealTimers();
     }
   });
+
+  it("reports at once when the box loses focus, e.g. the user clicks a link while typing", () => {
+    vi.useFakeTimers();
+    try {
+      const onChange = vi.fn();
+      render(<SearchBar value="" onChange={onChange} label="Search users" />);
+      const input = host.querySelector("input")!;
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      act(() => input.focus());
+      act(() => {
+        setValue.call(input, "aye");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      act(() => vi.advanceTimersByTime(100));
+      // A mousedown on a link blurs the box before the click navigates.
+      act(() => input.blur());
+      expect(onChange).toHaveBeenCalledExactlyOnceWith("aye");
+      act(() => vi.advanceTimersByTime(1000));
+      expect(onChange).toHaveBeenCalledExactlyOnceWith("aye");
+
+      // Nothing new typed: leaving the box again reports nothing.
+      act(() => input.focus());
+      act(() => input.blur());
+      expect(onChange).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("StatCard", () => {
