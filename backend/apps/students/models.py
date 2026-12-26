@@ -13,7 +13,7 @@ class Guardian(Named):
 
 class Student(Named):
     school = models.ForeignKey("schools.School", models.PROTECT, related_name="+")
-    branch = models.ForeignKey("schools.Branch", models.PROTECT, related_name="+")
+    branch = models.ForeignKey("academics.Branch", models.PROTECT, related_name="+")
     grade = models.ForeignKey("academics.Grade", models.PROTECT, related_name="students")
     guardian = models.ForeignKey(Guardian, models.PROTECT, related_name="students")
     # Admission fees are only charged in the year the student joined.

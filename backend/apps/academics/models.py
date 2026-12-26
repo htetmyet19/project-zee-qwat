@@ -10,6 +10,10 @@ class AcademicYear(Named):
     end = models.DateField()
 
 
+class Branch(Named):
+    school = models.ForeignKey("schools.School", models.PROTECT, related_name="branches")
+
+
 class Grade(Named):
     school = models.ForeignKey("schools.School", models.PROTECT, related_name="+")
     order = models.PositiveSmallIntegerField()

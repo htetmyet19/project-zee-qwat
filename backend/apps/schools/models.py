@@ -1,13 +1,11 @@
 from django.db import models
 
-from apps.common.models import Named
 
+class School(models.Model):
+    name = models.CharField(max_length=200)
+    code = models.SlugField(unique=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
-class School(Named):
-    address_en = models.CharField(max_length=250, blank=True)
-    address_my = models.CharField(max_length=250, blank=True)
-    phone = models.CharField(max_length=60, blank=True)
-
-
-class Branch(Named):
-    school = models.ForeignKey(School, models.PROTECT, related_name="branches")
+    def __str__(self):
+        return self.name

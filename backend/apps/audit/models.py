@@ -1,36 +1,41 @@
 from django.conf import settings
 from django.db import models
 
-from apps.common.models import Permanent
+
+class AuditAction(models.TextChoices):
+    USER_CREATED = "user.created", "User created"
+    USER_UPDATED = "user.updated", "User updated"
+    USER_ROLE_CHANGED = "user.role_changed", "User role changed"
+    USER_ACTIVATED = "user.activated", "User activated"
+    USER_DEACTIVATED = "user.deactivated", "User deactivated"
+    USER_PASSWORD_RESET = "user.password_reset", "User password reset"
+    ACCOUNT_SET_UP = "user.account_set_up", "Account set up"
 
 
-class AuditLog(Permanent):
-    school = models.ForeignKey("schools.School", models.PROTECT, related_name="+")
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT, related_name="+", null=True)
-    at = models.DateTimeField(auto_now_add=True)
-    action = models.CharField(max_length=30)
-    object_type = models.CharField(max_length=40)
-    object_id = models.PositiveBigIntegerField()
-    label = models.CharField(max_length=200)
-    detail = models.JSONField(default=dict)
+class AuditLog(models.Model):
+    school = models.ForeignKey(
+        "schools.School",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="audit_logs",
+    )
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    action = models.CharField(max_length=50)
+    target_type = models.CharField(max_length=50)
+    target_id = models.CharField(max_length=64)
+    changes = models.JSONField(default=dict, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
-        ordering = ["-id"]
-        indexes = [models.Index(fields=["school", "-id"])]
+        ordering = ["-created_at"]
 
-    def save(self, *args, **kwargs):
-        if self.pk:
-            raise RuntimeError("Audit entries cannot be changed.")
-        super().save(*args, **kwargs)
-
-
-def audit(user, action, obj, **detail):
-    AuditLog.objects.create(
-        school=obj.school,
-        user=user,
-        action=action,
-        object_type=obj._meta.model_name,
-        object_id=obj.pk,
-        label=str(obj)[:200],
-        detail={k: str(v) for k, v in detail.items() if v not in (None, "")},
-    )
+    def __str__(self):
+        return f"{self.action} {self.target_type}:{self.target_id}"

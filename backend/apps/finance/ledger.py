@@ -6,10 +6,10 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
-from apps.audit.models import audit
 from apps.common.errors import fail
 from apps.schools.models import School
 
+from .history import audit
 from .models import (
     ZERO, Account, ExpenseCategory, FeeCategory, FinanceSettings, FiscalPeriod, JournalEntry, JournalLine, MoneyAccount,
     Reconciliation, Sequence,
@@ -82,7 +82,7 @@ def add_money_account(school, user, **data):
     used = set(Account.objects.filter(school=school, code__gte="1000", code__lt="1100").values_list("code", flat=True))
     code = next((str(c) for c in range(1000, 1100) if str(c) not in used), None)
     if code is None:
-        fail("There are too many money accounts.", "ငွေစာရင်း အရေအတွက် များလွန်းပါတယ်။")
+        fail("There are too many money accounts.", "ငွေစာရင်း အရေအတွက် များလွန်းပါသည်။")
     ledger = Account.objects.create(
         school=school, code=code, name_en=data["name_en"], name_my=data["name_my"], type="asset", created_by=user
     )
@@ -215,12 +215,12 @@ def reverse_manual(entry, user, date):
     if entry.source_type != "manual":
         fail(
             "Correct this from the screen that created it (for example a refund or credit note).",
-            "ဒါကို မူလစာမျက်နှာကနေ ပြင်ပါ (ဥပမာ ငွေပြန်အမ်းခြင်း၊ ခရက်ဒစ်နုတ်)။",
+            "ဤအရာကို မူလစာမျက်နှာကနေ ပြင်ပါ (ဥပမာ ငွေပြန်အမ်းခြင်း၊ ခရက်ဒစ်နုတ်)။",
         )
     if entry.status != JournalEntry.POSTED or hasattr(entry, "reversed_by"):
-        fail("This entry cannot be reversed.", "ဒီစာရင်းသွင်းချက်ကို ပြောင်းပြန်လုပ်၍ မရပါ။")
+        fail("This entry cannot be reversed.", "ဤစာရင်းသွင်းချက်ကို ပြောင်းပြန်လုပ်၍ မရပါ။")
     if user.pk in (entry.created_by_id, None):
-        fail("A different person must reverse this entry.", "ဒီစာရင်းကို အခြားသူတစ်ဦးက ပြောင်းပြန်လုပ်ရပါမည်။")
+        fail("A different person must reverse this entry.", "ဤစာရင်းကို အခြားသူတစ်ဦးက ပြောင်းပြန်လုပ်ရပါမည်။")
     lines = [(l.account, l.credit, l.debit) for l in entry.lines.select_related("account")]
     result = post(entry.school, user, date, f"Reversal of {entry.number}", lines, "reversal", entry, reversal_of=entry)
     audit(user, "reverse", entry, by=result.number)

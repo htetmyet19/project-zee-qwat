@@ -1,6 +1,8 @@
-# Django admin is only a stand-in until the owning module has its own screens.
 from django.contrib import admin
 
-from .models import School, Branch
+from .models import School
 
-admin.site.register([School, Branch])
+
+@admin.register(School)
+class SchoolAdmin(admin.ModelAdmin):
+    list_display = ("name", "code", "is_active")

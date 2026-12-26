@@ -37,6 +37,41 @@ class Approvable(SchoolOwned):
 # ---------- Settings, periods and accounts ----------
 
 
+class FinanceMember(models.Model):
+    """What a finance user does. The admin sets it; without a row the user is a clerk (see access.py)."""
+
+    POSITIONS = [("manager", "Finance manager"), ("clerk", "School clerk"), ("cashier", "Cashier")]
+
+    school = models.ForeignKey("schools.School", models.PROTECT, related_name="+")
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, models.CASCADE, related_name="finance_member")
+    position = models.CharField(max_length=8, choices=POSITIONS, default="clerk")
+
+    def __str__(self):
+        return f"{self.user} ({self.position})"
+
+
+class Letterhead(models.Model):
+    """What stands at the top of bills and receipts. The shared School record only has one name."""
+
+    school = models.OneToOneField("schools.School", models.PROTECT, related_name="letterhead")
+    name_my = models.CharField(max_length=200, blank=True)
+    address_en = models.CharField(max_length=250, blank=True)
+    address_my = models.CharField(max_length=250, blank=True)
+    phone = models.CharField(max_length=60, blank=True)
+
+    def __str__(self):
+        return str(self.school)
+
+
+def letterhead(school):
+    head = Letterhead.objects.filter(school=school).first() or Letterhead(school=school)
+    return {
+        "name": {"en": school.name, "my": head.name_my or school.name},
+        "address": {"en": head.address_en, "my": head.address_my or head.address_en},
+        "phone": head.phone,
+    }
+
+
 class FinanceSettings(Approvable):
     """Settings are versioned: the newest approved row whose effective date has arrived is in force."""
 
@@ -106,6 +141,8 @@ class MoneyAccount(Named, SchoolOwned):
     CASH, BANK, WALLET = "cash", "bank", "wallet"
     kind = models.CharField(max_length=8, choices=[(CASH, "Cash"), (BANK, "Bank"), (WALLET, "Wallet")])
     number = models.CharField(max_length=60, blank=True)
+    # The picture that families scan to pay, such as the KBZPay or MMQR code of the school.
+    qr = models.FileField(upload_to="qr/%Y/%m", blank=True)
     ledger = models.OneToOneField(Account, models.PROTECT, related_name="money_account", editable=False)
     is_active = models.BooleanField(default=True)
 
@@ -177,7 +214,7 @@ class FeeStructure(Approvable):
     PUBLISHED = "published"
     academic_year = models.ForeignKey("academics.AcademicYear", models.PROTECT, related_name="+")
     grade = models.ForeignKey("academics.Grade", models.PROTECT, related_name="+")
-    branch = models.ForeignKey("schools.Branch", models.PROTECT, related_name="+", null=True, blank=True)
+    branch = models.ForeignKey("academics.Branch", models.PROTECT, related_name="+", null=True, blank=True)
     effective_from = models.DateField()
     late_fee = money()
     grace_days = models.PositiveSmallIntegerField(default=7)

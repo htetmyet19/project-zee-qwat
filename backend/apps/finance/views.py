@@ -1,45 +1,37 @@
 import datetime
 
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Prefetch
 from django.http import FileResponse, Http404, HttpResponse
 from django.utils import timezone
 from rest_framework import serializers as drf
-from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.permissions import BasePermission
+from rest_framework.decorators import action, api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 
-from apps.audit.models import AuditLog, audit
+from apps.audit.models import AuditLog
 from apps.common.api import SchoolViewSet
-from apps.common.errors import fail
+from apps.common.errors import fail, handler
 from apps.students.models import Student
 
 from . import approvals, billing, ledger, operations, reports, sheets
 from . import serializers as s
+from .access import DECIDERS, EVERYONE, OFFICE, FinanceAction, FinanceUser, IsParent, OfficeUser, position
+from .history import PREFIX, audit
 from .models import (
     ZERO, Account, Allocation, Budget, Concession, Correction, Expense, ExpenseCategory, Extension, FeeCategory, FeeStructure,
     FinanceSettings, FiscalPeriod, FollowUp, Invoice, JournalEntry, JournalLine, MoneyAccount, Notification, Payment,
-    PayrollItem, PayrollRun, Reconciliation, SalaryAdvance, SalaryProfile, StatementLine, StudentFeeOption, Supplier,
+    PayrollItem, PayrollRun, Reconciliation, SalaryAdvance, SalaryProfile, StatementLine, StudentFeeOption, Supplier, letterhead,
 )
-
-DECIDERS = ("admin", "manager")
-OFFICE = DECIDERS + ("accountant",)
-EVERYONE = OFFICE + ("cashier",)
-
-
-class FinanceUser(BasePermission):
-    def has_permission(self, request, view):
-        user = request.user
-        return bool(user.is_authenticated and user.school_id and user.role in EVERYONE)
-
-
-class OfficeUser(FinanceUser):
-    def has_permission(self, request, view):
-        return super().has_permission(request, view) and request.user.role in OFFICE
 
 
 class BaseView(SchoolViewSet):
+    permission_classes = [FinanceAction]
     read_roles = OFFICE
+    write_roles = {}
 
     def valid(self, serializer_class, data=None):
         serializer = serializer_class(data=self.request.data if data is None else data, context=self.get_serializer_context())
@@ -126,7 +118,7 @@ class FeeStructureView(CreateView):
     def publish(self, request, pk=None):
         item = ledger.lock(self.get_object())
         if item.status != "approved":
-            fail("Only an approved fee structure can be published.", "ခွင့်ပြုပြီးသော ကြေးနှုန်းဇယားကိုသာ ထုတ်ပြန်နိုင်ပါတယ်။")
+            fail("Only an approved fee structure can be published.", "ခွင့်ပြုပြီးသော ကြေးနှုန်းဇယားကိုသာ ထုတ်ပြန်နိုင်ပါသည်။")
         item.status = FeeStructure.PUBLISHED
         item.save()
         audit(request.user, "publish", item)
@@ -367,7 +359,7 @@ class ReconciliationView(CreateView):
 
     def perform_save(self, serializer):
         account = serializer.validated_data["account"]
-        if self.request.user.role == "cashier" and account.kind != "cash":
+        if position(self.request.user) == "cashier" and account.kind != "cash":
             self.permission_denied(self.request)
         return operations.create_reconciliation(self.request.user.school, self.request.user, **serializer.validated_data)
 
@@ -483,13 +475,35 @@ class SettingsView(CreateView):
 class MoneyAccountView(CreateView):
     queryset = MoneyAccount.objects.select_related("ledger")
     serializer_class = s.MoneyAccountSerializer
-    write_roles = {"create": DECIDERS, "toggle": DECIDERS}
+    write_roles = {"create": DECIDERS, "edit": DECIDERS, "toggle": DECIDERS}
     pagination_class = None
 
     def perform_save(self, serializer):
         item = ledger.add_money_account(self.request.user.school, self.request.user, **serializer.validated_data)
         audit(self.request.user, "create", item)
         return item
+
+    @action(detail=True, methods=["patch"])
+    @transaction.atomic
+    def edit(self, request, pk=None):
+        """Change the names, number or QR picture. The kind stays, because the books depend on it."""
+        item = ledger.lock(self.get_object())
+        serializer = self.get_serializer(item, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        new = {k: v for k, v in serializer.validated_data.items() if k in ("name_en", "name_my", "number", "qr")}
+        if "qr" not in new and str(request.data.get("remove_qr", "")).lower() == "true":
+            new["qr"] = ""
+        # The old picture stays in storage, so a wrong change can still be looked into.
+        detail = {"number": f"{item.number} → {new['number']}"} if new.get("number", item.number) != item.number else {}
+        if "qr" in new:
+            detail["qr"] = "changed" if new["qr"] else "removed"
+        for field, value in new.items():
+            setattr(item, field, value)
+        item.save(update_fields=list(new))
+        item.ledger.name_en, item.ledger.name_my = item.name_en, item.name_my
+        item.ledger.save(update_fields=["name_en", "name_my"])
+        audit(request.user, "edit", item, **detail)
+        return self.reply(item)
 
     @action(detail=True, methods=["post"])
     @transaction.atomic
@@ -502,20 +516,43 @@ class MoneyAccountView(CreateView):
 
 
 class AuditSerializer(s.SchoolSerializer):
+    at = drf.DateTimeField(source="created_at")
+    user = s.SchoolRef(source="actor", read_only=True)
+    action = drf.SerializerMethodField()
+    label = drf.SerializerMethodField()
+    detail = drf.SerializerMethodField()
+
     class Meta:
         model = AuditLog
-        fields = ("id", "at", "user", "action", "object_type", "object_id", "label", "detail")
+        fields = ("id", "at", "user", "action", "target_type", "label", "detail")
+
+    def get_action(self, item):
+        return item.action.removeprefix(PREFIX)
+
+    def get_label(self, item):
+        return item.changes.get("label", "")
+
+    def get_detail(self, item):
+        return {k: v for k, v in item.changes.items() if k != "label"}
 
 
 class AuditView(BaseView):
-    queryset = AuditLog.objects.select_related("user")
+    """The finance part of the shared audit log."""
+
+    queryset = AuditLog.objects.filter(action__startswith=PREFIX).select_related("actor")
     serializer_class = AuditSerializer
     read_roles = DECIDERS
-    search = ("label", "user__name_en", "user__name_my")
-    filters = ("action", "object_type")
+    search = ("changes__label", "actor__full_name")
+    filters = ("action", "target_type")
 
 
 # ---------- Function views ----------
+
+
+def own_errors(view):
+    """Finance answers errors in both languages; the shared settings keep DRF's own format for the other modules."""
+    view.cls.get_exception_handler = lambda self: handler
+    return view
 
 
 def _int(request, name):
@@ -538,17 +575,65 @@ def _date(request, name, default):
         raise drf.ValidationError({name: "Invalid date."})
 
 
+@own_errors
+@api_view(["GET"])
+@permission_classes([FinanceUser])
+def me(request):
+    """What the shared /api/auth/me/ does not know: the person's position in Finance and the school's letterhead."""
+    return Response({"position": position(request.user), "school": letterhead(request.user.school)})
+
+
+WEAK = {
+    "password_too_short": ("The new password needs at least 8 letters or numbers.", "စကားဝှက်အသစ်မှာ အနည်းဆုံး စာလုံး ၈ လုံး ပါရပါမည်။"),
+    "password_too_common": ("This password is too easy to guess. Choose another one.", "ဤစကားဝှက်က ခန့်မှန်းရ လွယ်လွန်းပါသည်။ အခြားတစ်ခု ရွေးပါ။"),
+    "password_too_similar": ("The new password is too close to your name.", "စကားဝှက်အသစ်က သင့်အမည်နှင့် ဆင်တူလွန်းပါသည်။"),
+    "password_entirely_numeric": ("The new password needs some letters too.", "စကားဝှက်အသစ်မှာ အက္ခရာများလည်း ပါရပါမည်။"),
+}
+
+
+class PasswordRate(UserRateThrottle):
+    """Stops guessing on a computer that was left open."""
+
+    scope = "finance-password"
+    rate = "10/min"
+
+
+@own_errors
+@api_view(["POST"])
+@permission_classes([FinanceUser])
+@throttle_classes([PasswordRate])
+def password(request):
+    """The signed-in person changes their own password. This computer stays signed in; every other one is signed out."""
+    user, new = request.user, str(request.data.get("new", ""))
+    if not user.check_password(str(request.data.get("current", ""))):
+        fail("The present password is not correct.", "လက်ရှိ စကားဝှက် မမှန်ပါ။")
+    if user.check_password(new):
+        fail("The new password is the same as the present one.", "စကားဝှက်အသစ်က လက်ရှိစကားဝှက်နှင့် တူနေပါသည်။")
+    try:
+        validate_password(new, user)
+    except ValidationError as error:
+        fail(*WEAK[error.error_list[0].code])
+    with transaction.atomic():
+        user.set_password(new)
+        user.save(update_fields=["password"])
+        audit(user, "password", user, label=user.full_name)
+    update_session_auth_hash(request, user)
+    return Response({"changed": True})
+
+
+@own_errors
 @api_view(["GET"])
 @permission_classes([FinanceUser])
 def lookups(request):
     return Response(s.lookups(request.user))
 
 
+@own_errors
 @api_view(["GET"])
 @permission_classes([FinanceUser])
 def dashboard(request):
     data = reports.dashboard(request.user.school)
-    if request.user.role == "cashier":
+    if position(request.user) == "cashier":
         # Costs include salaries, so a cashier only sees collections.
         for month in data["trend"]:
             month["spent"] = None
@@ -556,18 +641,21 @@ def dashboard(request):
     return Response(data)
 
 
+@own_errors
 @api_view(["GET"])
 @permission_classes([FinanceUser])
 def calendar(request):
     return Response(reports.calendar(request.user.school, _date(request, "month", timezone.localdate())))
 
 
+@own_errors
 @api_view(["GET"])
 @permission_classes([OfficeUser])
 def approval_list(request):
     return Response(approvals.waiting(request.user))
 
 
+@own_errors
 @api_view(["POST"])
 @permission_classes([OfficeUser])
 def approval_decide(request, kind, pk, decision):
@@ -579,10 +667,11 @@ def approval_decide(request, kind, pk, decision):
     return Response({"id": item.pk, "status": item.status})
 
 
+@own_errors
 @api_view(["GET"])
 @permission_classes([FinanceUser])
 def report(request, name):
-    allowed = ("collections", "outstanding") if request.user.role == "cashier" else reports.REPORTS
+    allowed = ("collections", "outstanding") if position(request.user) == "cashier" else reports.REPORTS
     if name not in reports.REPORTS or name not in allowed:
         raise Http404
     today = timezone.localdate()
@@ -591,7 +680,7 @@ def report(request, name):
         "grade": _int(request, "grade"), "branch": _int(request, "branch"),
     }
     if filters["start"] > filters["end"]:
-        fail("The end date is before the start date.", "ကုန်ဆုံးရက်က စတင်ရက်ထက် စောနေပါတယ်။")
+        fail("The end date is before the start date.", "ကုန်ဆုံးရက်က စတင်ရက်ထက် စောနေပါသည်။")
     data = reports.REPORTS[name](request.user.school, filters)
     if request.query_params.get("file") != "xlsx":
         return Response(data)
@@ -631,24 +720,26 @@ EXPORT_VIEWS = {
 }
 
 
+@own_errors
 @api_view(["GET"])
 @permission_classes([FinanceUser])
 def export(request):
     """Several lists in one Excel file. Each user gets only the lists they may open on screen."""
-    allowed = [n for n, view in EXPORT_VIEWS.items() if request.user.role in view.read_roles]
+    allowed = [n for n, view in EXPORT_VIEWS.items() if position(request.user) in view.read_roles]
     only = request.query_params.get("only")
     if only and only not in allowed:
         raise Http404
     today = timezone.localdate()
     start, end = _date(request, "start", today.replace(month=1, day=1)), _date(request, "end", today)
     if start > end:
-        fail("The end date is before the start date.", "ကုန်ဆုံးရက်က စတင်ရက်ထက် စောနေပါတယ်။")
+        fail("The end date is before the start date.", "ကုန်ဆုံးရက်က စတင်ရက်ထက် စောနေပါသည်။")
     parts = [
         (n, sheets.between(n, EXPORT_VIEWS[n].queryset.filter(school=request.user.school_id), start, end)) for n in ([only] if only else allowed)
     ]
     return _excel(request, parts, only or "all", f"{start} – {end}")
 
 
+@own_errors
 @api_view(["GET", "POST"])
 @permission_classes([OfficeUser])
 def excel_import(request, kind):
@@ -664,29 +755,34 @@ def excel_import(request, kind):
 
 FILES = {
     "payment": (Payment, EVERYONE), "expense": (Expense, EVERYONE), "correction": (Correction, EVERYONE), "concession": (Concession, OFFICE),
+    "qr": (MoneyAccount, EVERYONE),
 }
 
 
+@own_errors
 @api_view(["GET"])
 @permission_classes([FinanceUser])
 def evidence(request, kind, pk):
     model, roles = FILES.get(kind, (None, ()))
-    if request.user.role not in roles:
+    if position(request.user) not in roles:
         raise Http404
     item = model._base_manager.filter(school=request.user.school_id, pk=pk).first()
-    if item is None or not item.evidence:
+    file = item and (item.qr if kind == "qr" else item.evidence)
+    if not file:
         raise Http404
-    response = FileResponse(item.evidence.open("rb"))
+    response = FileResponse(file.open("rb"))
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"
     return response
 
 
+@own_errors
 @api_view(["GET"])
+@permission_classes([IsParent])
 def my_children(request):
     """For the Parents module: balances and messages of the signed-in guardian's own children only."""
     guardian = getattr(request.user, "guardian", None)
-    if guardian is None or request.user.role != "parent" or guardian.school_id != request.user.school_id:
+    if guardian is None or guardian.school_id != request.user.school_id:
         raise Http404
     children = []
     for student in guardian.students.filter(is_active=True):

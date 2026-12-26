@@ -14,17 +14,17 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
-from apps.audit.models import AuditLog, audit
 from apps.common.errors import BizError, fail
 from apps.faculty.models import Staff
 from apps.students.models import Student
 
 from . import billing, operations
+from .history import audit
 from .ledger import money_transaction
-from .models import ZERO, FeeCategory, Invoice, MoneyAccount, Payment, SalaryProfile, Supplier
+from .models import ZERO, FeeCategory, Invoice, MoneyAccount, Payment, SalaryProfile, Supplier, letterhead
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-BRAND = PatternFill("solid", fgColor="35693A")  # --brand-primary in frontend/app/globals.css
+BRAND = PatternFill("solid", fgColor="35693A")  # --brand-primary in frontend/styles/theme.css
 WORDS = {
     "draft": ("Not sent yet", "မတင်ရသေး"), "submitted": ("Waiting for approval", "ခွင့်ပြုချက်စောင့်"), "approved": ("Approved", "ခွင့်ပြုပြီး"),
     "rejected": ("Not approved", "ခွင့်မပြုပါ"), "pending": ("To be checked", "စစ်ဆေးရန်"), "posted": ("Recorded", "စာရင်းဝင်ပြီး"),
@@ -45,7 +45,7 @@ class L:
         self.i = 0 if lang == "en" else 1
 
     def name(self, item):
-        return (getattr(item, f"name_{self.lang}") or str(item)) if item else ""
+        return (getattr(item, f"name_{self.lang}", None) or getattr(item, "full_name", None) or str(item)) if item else ""
 
     def word(self, key):
         return WORDS.get(key, (key, key))[self.i]
@@ -217,7 +217,7 @@ def export(parts, school, lang, period=""):
         counts.append((title[l.i], line - 1, EXPORTS[name][1]))
     about = book.create_sheet(("About", "ဖိုင်အကြောင်း")[l.i])
     facts = [
-        (("School", "ကျောင်း"), l.name(school)),
+        (("School", "ကျောင်း"), letterhead(school)["name"][lang]),
         (("Made on", "ထုတ်သည့်ရက်"), str(timezone.localdate())), (("Money is in kyat (MMK)", "ငွေပမာဏများသည် ကျပ်ဖြစ်ပါသည်"), ""), (("", ""), ""),
         (("Sheet", "စာမျက်နှာ"), ("Rows", "အတန်းရေ")[l.i]),
     ]
@@ -239,7 +239,7 @@ def between(name, queryset, start, end):
 
 
 def log(user, action, en, **detail):
-    AuditLog.objects.create(school=user.school, user=user, action=action, object_type="excel", object_id=0, label=en, detail={k: str(v) for k, v in detail.items()})
+    audit(user, action, user.school, label=en, school=user.school, **detail)
 
 
 # ---------- Imports ----------
@@ -261,7 +261,7 @@ class Field:
         text = "" if value is None else str(value).strip()
         if not text:
             if self.required:
-                fail(f"{en} is empty.", f"{my} ဗလာဖြစ်နေပါတယ်။")
+                fail(f"{en} is empty.", f"{my} ဗလာဖြစ်နေပါသည်။")
             return None if self.kind != T or self.find else ""
         if self.find:
             found = lists[self.find].get(text.translate(DIGITS).casefold()) or lists[self.find].get(text.casefold())
@@ -279,7 +279,7 @@ class Field:
         except (ValueError, InvalidOperation):
             fail(f"{en} “{text[:60]}” is not correct.", f"{my} “{text[:60]}” မမှန်ပါ။")
         if len(text) > self.length:
-            fail(f"{en} is too long.", f"{my} စာလုံးရေ များလွန်းပါတယ်။")
+            fail(f"{en} is too long.", f"{my} စာလုံးရေ များလွန်းပါသည်။")
         return text
 
 
@@ -322,7 +322,7 @@ def _payment(user, d, seen):
     known = seen((student.pk, account.pk, d["date"], d["amount"], reference.casefold()), same)
     if not known:
         if d["date"] > timezone.localdate():
-            fail("The date is in the future.", "ရက်စွဲက အနာဂတ်ဖြစ်နေပါတယ်။")
+            fail("The date is in the future.", "ရက်စွဲက အနာဂတ်ဖြစ်နေပါသည်။")
         billing.record_payment(student, user, account, d["date"], d["amount"], uuid.uuid4(), reference)
     return "same" if known else "new", _pupil(student), d["amount"]
 
@@ -335,7 +335,7 @@ def _charge(user, d, seen):
     known = seen((student.pk, fee.pk, d["date"], d["amount"], text), same)
     if not known:
         if d["date"] > timezone.localdate():
-            fail("The date is in the future.", "ရက်စွဲက အနာဂတ်ဖြစ်နေပါတယ်။")
+            fail("The date is in the future.", "ရက်စွဲက အနာဂတ်ဖြစ်နေပါသည်။")
         billing.charge_once(student, user, d["date"], d["due"], fee, d["amount"], text)
     return "same" if known else "new", _pupil(student), d["amount"]
 
@@ -343,7 +343,7 @@ def _charge(user, d, seen):
 def _salary(user, d, seen):
     staff = d["staff"]
     if seen(staff.pk, SalaryProfile.objects.none()) or seen.here[staff.pk] > 1:
-        fail("This person is in the file twice.", "ဒီဝန်ထမ်းက ဖိုင်ထဲမှာ နှစ်ခါ ပါနေပါတယ်။")
+        fail("This person is in the file twice.", "ဤဝန်ထမ်းက ဖိုင်ထဲတွင် နှစ်ကြိမ် ပါနေပါသည်။")
     values = {k: d[k] or ZERO for k in ("base", "allowance", "deduction")}
     item = SalaryProfile.objects.filter(staff=staff).first()
     state = "new" if item is None else "same" if all(getattr(item, k) == v for k, v in values.items()) else "changed"
@@ -434,11 +434,11 @@ def _rows(kind, file):
     if missing:
         fail(
             "These columns are missing: " + ", ".join(f.titles[0] for f in missing) + ". Use the template.",
-            "ဒီကော်လံများ မပါပါ - " + "၊ ".join(f.titles[1] for f in missing) + "။ ပုံစံဖိုင်ကို သုံးပါ။",
+            "ဤကော်လံများ မပါပါ - " + "၊ ".join(f.titles[1] for f in missing) + "။ ပုံစံဖိုင်ကို သုံးပါ။",
         )
     rows = [(n, r) for n, r in enumerate(table[1:], 2) if any(str(c).strip() for c in r if c is not None)]
     if not rows:
-        fail("The file has no rows to add.", "ဖိုင်ထဲမှာ ထည့်ရန် အတန်း မရှိပါ။")
+        fail("The file has no rows to add.", "ဖိုင်ထဲတွင် ထည့်ရန် အတန်း မရှိပါ။")
     if len(table) > MAX_ROWS + 1:
         fail(f"Use at most {MAX_ROWS} rows in one file.", f"ဖိုင်တစ်ခုလျှင် အများဆုံး {MAX_ROWS} တန်းသာ ထည့်ပါ။")
     return [(n, {f.key: r[where[f.key]] if where[f.key] is not None and where[f.key] < len(r) else None for f in fields}) for n, r in rows]

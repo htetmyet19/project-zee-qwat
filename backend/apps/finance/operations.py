@@ -8,10 +8,10 @@ from django.db.models import F, Q, Sum
 from django.utils import timezone
 from openpyxl import load_workbook
 
-from apps.audit.models import audit
 from apps.common.errors import fail
 
 from . import ledger
+from .history import audit
 from .billing import check_funds
 from .ledger import lock, money_transaction, next_number, post, posted_lines, rounded, settings_for
 from .models import (
@@ -77,9 +77,9 @@ def approve_expense(expense, user):
 def pay_expense(expense, user, account, date, reference=""):
     expense = lock(expense)
     if expense.status != Expense.APPROVED:
-        fail("Only approved expenses can be paid.", "ခွင့်ပြုပြီးသော စရိတ်ကိုသာ ပေးချေနိုင်ပါတယ်။")
+        fail("Only approved expenses can be paid.", "ခွင့်ပြုပြီးသော စရိတ်ကိုသာ ပေးချေနိုင်ပါသည်။")
     if date < expense.date:
-        fail("The payment date is before the expense date.", "ပေးချေရက်က စရိတ်ရက်ထက် စောနေပါတယ်။")
+        fail("The payment date is before the expense date.", "ပေးချေရက်က စရိတ်ရက်ထက် စောနေပါသည်။")
     check_funds(account, expense.amount, date)
     expense.voucher = next_number(expense.school, "PV", date)
     lines = [(ledger.PAYABLE, expense.amount, 0), (account.ledger, 0, expense.amount)]
@@ -103,7 +103,7 @@ def approve_budget(budget, user):
     ).exists():
         fail(
             "An approved budget already covers these dates. Revise that one instead.",
-            "ဒီကာလအတွက် ခွင့်ပြုပြီး ဘတ်ဂျက် ရှိပြီးသားပါ။ အဲဒါကို ပြင်ဆင်ပါ။",
+            "ဤကာလအတွက် ခွင့်ပြုပြီး ဘတ်ဂျက် ရှိပြီးသားပါ။ အဲဤအရာကို ပြင်ဆင်ပါ။",
         )
 
 
@@ -133,7 +133,7 @@ def _advances(staff):
 def _need_draft(run):
     run = lock(run)
     if run.status != PayrollRun.DRAFT:
-        fail("This payroll can no longer be changed.", "ဒီလစာစာရင်းကို ပြင်၍ မရတော့ပါ။")
+        fail("This payroll can no longer be changed.", "ဤလစာစာရင်းကို ပြင်၍ မရတော့ပါ။")
     return run
 
 
@@ -164,7 +164,7 @@ def create_payroll(school, user, month):
     if month > timezone.localdate():
         fail("Payroll cannot be made for a future month.", "နောင်လအတွက် လစာစာရင်း မလုပ်နိုင်သေးပါ။")
     if PayrollRun.objects.filter(school=school, month=month).exclude(status="rejected").exists():
-        fail("Payroll for this month already exists.", "ဒီလအတွက် လစာစာရင်း ရှိပြီးသားပါ။")
+        fail("Payroll for this month already exists.", "ဤလအတွက် လစာစာရင်း ရှိပြီးသားပါ။")
     run = PayrollRun.objects.create(school=school, created_by=user, month=month, status=PayrollRun.DRAFT)
     _fill(run)
     audit(user, "create", run)
@@ -184,10 +184,10 @@ def edit_payroll_item(item, user, **data):
     for name, value in data.items():
         setattr(item, name, value)
     if item.advance_cut > sum((a.remaining for a in _advances(item.staff)), ZERO):
-        fail("This is more than the advance still owed.", "ကျန်ရှိသော ကြိုတင်လစာထက် များနေပါတယ်။")
+        fail("This is more than the advance still owed.", "ကျန်ရှိသော ကြိုတင်လစာထက် များနေပါသည်။")
     _calculate(item, settings_for(run.school).rounding)
     if item.net < 0:
-        fail("The deductions are more than the salary.", "ဖြတ်တောက်ငွေက လစာထက် များနေပါတယ်။")
+        fail("The deductions are more than the salary.", "ဖြတ်တောက်ငွေက လစာထက် များနေပါသည်။")
     item.save()
     _total(run)
     audit(user, "edit", run, staff=item.staff, **data)
@@ -204,7 +204,7 @@ def submit_payroll(run, user):
             "အတည်ပြုပြီး တက်ရောက်မှုစာရင်း မရှိသူများ - " + "၊ ".join(s.name_my for s in missing),
         )
     if run.items.filter(net__lt=0).exists():
-        fail("The deductions are more than the salary.", "ဖြတ်တောက်ငွေက လစာထက် များနေပါတယ်။")
+        fail("The deductions are more than the salary.", "ဖြတ်တောက်ငွေက လစာထက် များနေပါသည်။")
     run.status, run.submitted_by = PayrollRun.SUBMITTED, user
     run.save()
     audit(user, "submit", run, net=run.net)
@@ -215,9 +215,9 @@ def submit_payroll(run, user):
 def pay_payroll(run, user, account, date):
     run = lock(run)
     if run.status != PayrollRun.APPROVED:
-        fail("Only approved payroll can be paid.", "ခွင့်ပြုပြီးသော လစာစာရင်းကိုသာ ပေးချေနိုင်ပါတယ်။")
+        fail("Only approved payroll can be paid.", "ခွင့်ပြုပြီးသော လစာစာရင်းကိုသာ ပေးချေနိုင်ပါသည်။")
     if date < run.month:
-        fail("The payment date is before the payroll month.", "ပေးချေရက်က လစာလထက် စောနေပါတယ်။")
+        fail("The payment date is before the payroll month.", "ပေးချေရက်က လစာလထက် စောနေပါသည်။")
     check_funds(account, run.net, date)
     recovered = deducted = ZERO
     for item in run.items.select_related("staff"):
@@ -246,7 +246,7 @@ def pay_payroll(run, user, account, date):
 def pay_advance(advance, user, account, date):
     advance = lock(advance)
     if advance.status != SalaryAdvance.APPROVED:
-        fail("Only approved advances can be paid.", "ခွင့်ပြုပြီးသော ကြိုတင်လစာကိုသာ ပေးချေနိုင်ပါတယ်။")
+        fail("Only approved advances can be paid.", "ခွင့်ပြုပြီးသော ကြိုတင်လစာကိုသာ ပေးချေနိုင်ပါသည်။")
     check_funds(account, advance.amount, date)
     lines = [(ledger.STAFF_ADVANCES, advance.amount, 0), (account.ledger, 0, advance.amount)]
     post(advance.school, user, date, f"Salary advance: {advance.staff}", lines, "advance", advance)
@@ -276,7 +276,7 @@ def _bad_file(row=None):
 def read_table(file, limit, first=False):
     """All cells of an Excel or CSV file. `first` reads the first sheet, whatever sheet was open when it was saved."""
     if file.size > 5 * 1024 * 1024:
-        fail("The file is larger than 5 MB.", "ဖိုင်က 5 MB ထက် ကြီးနေပါတယ်။")
+        fail("The file is larger than 5 MB.", "ဖိုင်က 5 MB ထက် ကြီးနေပါသည်။")
     try:
         if file.name.lower().endswith(".xlsx"):
             book = load_workbook(file, read_only=True, data_only=True)
@@ -284,7 +284,7 @@ def read_table(file, limit, first=False):
             return [list(r) for r in sheet.iter_rows(values_only=True, max_row=limit, max_col=20)]
         return list(csv.reader(io.StringIO(file.read().decode("utf-8-sig"))))[:limit]
     except Exception:  # openpyxl and zipfile raise many different errors for a broken file
-        fail("This file could not be read. Use an Excel (.xlsx) or CSV file up to 5 MB.", "ဒီဖိုင်ကို ဖတ်၍မရပါ။ 5 MB အတွင်းရှိ Excel (.xlsx) သို့မဟုတ် CSV ဖိုင်ကို သုံးပါ။")
+        fail("This file could not be read. Use an Excel (.xlsx) or CSV file up to 5 MB.", "ဤဖိုင်ကို ဖတ်၍မရပါ။ 5 MB အတွင်းရှိ Excel (.xlsx) သို့မဟုတ် CSV ဖိုင်ကို သုံးပါ။")
 
 
 def _read_rows(file):
@@ -378,7 +378,7 @@ def match_line(line, journal_line_id):
     else:
         line.match = candidates(line).filter(pk=journal_line_id).first()
         if line.match is None:
-            fail("This entry does not fit the statement line.", "ဒီစာရင်းသွင်းချက်က ဘဏ်စာရင်းနဲ့ မကိုက်ညီပါ။")
+            fail("This entry does not fit the statement line.", "ဤစာရင်းသွင်းချက်က ဘဏ်စာရင်းနဲ့ မကိုက်ညီပါ။")
     line.save(update_fields=["match"])
     return line
 
@@ -389,12 +389,12 @@ def create_reconciliation(school, user, account, date, counted, note=""):
     if date > timezone.localdate():
         fail("The date cannot be in the future.", "အနာဂတ်ရက်စွဲ မဖြစ်ရပါ။")
     if account.reconciliations.filter(status="submitted").exists():
-        fail("A closing for this account is already waiting for approval.", "ဒီငွေစာရင်း ပိတ်ရန် တောင်းဆိုချက် စောင့်ဆိုင်းနေဆဲပါ။")
+        fail("A closing for this account is already waiting for approval.", "ဤငွေစာရင်း ပိတ်ရန် တောင်းဆိုချက် စောင့်ဆိုင်းနေဆဲပါ။")
     expected = ledger.ledger_balance(account.ledger, date)
     if counted != expected and not note:
         fail(
             f"The difference is {counted - expected:,.0f} Ks. Write the reason.",
-            f"{counted - expected:,.0f} ကျပ် ကွာနေပါတယ်။ အကြောင်းရင်း ရေးပါ။",
+            f"{counted - expected:,.0f} ကျပ် ကွာနေပါသည်။ အကြောင်းရင်း ရေးပါ။",
         )
     item = Reconciliation.objects.create(
         school=school, created_by=user, account=account, date=date, counted=counted, expected=expected,
@@ -407,11 +407,11 @@ def create_reconciliation(school, user, account, date, counted, note=""):
 def approve_reconciliation(item, user):
     account = lock(item.account)
     if Payment.objects.filter(account=account, status="pending", date__lte=item.date).exists():
-        fail("Check the waiting transfers for this account first.", "ဒီငွေစာရင်းရဲ့ မစစ်ရသေးသော ငွေလွှဲများကို အရင်စစ်ပါ။")
+        fail("Check the waiting transfers for this account first.", "ဤငွေစာရင်း၏ မစစ်ရသေးသော ငွေလွှဲများကို အရင်စစ်ပါ။")
     if ledger.ledger_balance(account.ledger, item.date) != item.expected:
         fail(
             "New entries were posted after this count. Reject it and count again.",
-            "ဒီရေတွက်မှုပြီးနောက် စာရင်းအသစ်များ ဝင်ထားပါတယ်။ ပယ်ချပြီး ပြန်ရေတွက်ပါ။",
+            "ဤရေတွက်မှုပြီးနောက် စာရင်းအသစ်များ ဝင်ထားပါသည်။ ပယ်ချပြီး ပြန်ရေတွက်ပါ။",
         )
     if item.difference and account.kind == MoneyAccount.CASH:
         # The books follow the counted cash. Bank differences stay open until their own entries are made.
@@ -438,7 +438,7 @@ def closing_blocks(period):
     if waiting:
         blocks.append({
             "en": f"{waiting} payments, expenses or journals are still waiting for a decision.",
-            "my": f"ဆုံးဖြတ်ချက်စောင့်နေသော ငွေပေးချေမှု၊ စရိတ် သို့မဟုတ် စာရင်း {waiting} ခု ရှိနေပါတယ်။",
+            "my": f"ဆုံးဖြတ်ချက်စောင့်နေသော ငွေပေးချေမှု၊ စရိတ် သို့မဟုတ် စာရင်း {waiting} ခု ရှိနေပါသည်။",
         })
     for account in MoneyAccount.objects.filter(school=school):
         used = posted_lines(school, end=end).filter(account=account.ledger).exists()
@@ -453,7 +453,7 @@ def closing_blocks(period):
 def close_period(period, user):
     period = lock(period)
     if period.status == "closed":
-        fail("This period is already closed.", "ဒီကာလကို ပိတ်ပြီးသားပါ။")
+        fail("This period is already closed.", "ဤကာလကို ပိတ်ပြီးသားပါ။")
     blocks = closing_blocks(period)
     if blocks:
         fail(" ".join(b["en"] for b in blocks), " ".join(b["my"] for b in blocks))
@@ -482,7 +482,7 @@ def add_fiscal_year(school, user, start):
     start = start.replace(day=1)
     months = [datetime.date(start.year + (start.month - 1 + i) // 12, (start.month - 1 + i) % 12 + 1, 1) for i in range(13)]
     if FiscalPeriod.objects.filter(school=school, start__lt=months[12], end__gte=start).exists():
-        fail("Some of these months already exist.", "ဒီလများထဲက အချို့ ရှိပြီးသားပါ။")
+        fail("Some of these months already exist.", "ဤလများထဲက အချို့ ရှိပြီးသားပါ။")
     last = FiscalPeriod.objects.filter(school=school).order_by("-end").first()
     if last and last.end + datetime.timedelta(days=1) != start:
         fail(

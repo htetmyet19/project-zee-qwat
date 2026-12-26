@@ -1,7 +1,7 @@
 import { Banknote, Landmark, Smartphone } from "lucide-react";
-import type { Option } from "@/components/ui";
-import type { MoneyAccount } from "@/lib/api";
-import type { Ref } from "@/lib/i18n";
+import type { Option } from "@/components/finance/ui";
+import type { MoneyAccount } from "@/lib/finance/api";
+import type { Ref } from "@/lib/finance/i18n";
 
 export const ACCOUNT_ICONS = { cash: Banknote, bank: Landmark, wallet: Smartphone };
 /** Cash, bank and wallet as large buttons with a picture. */

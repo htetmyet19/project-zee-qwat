@@ -13,6 +13,7 @@ from apps.common.errors import fail
 from apps.students.models import Student
 
 from . import approvals
+from .access import CASHIER, OFFICE, position
 from .ledger import settings_for
 from .models import (
     ZERO, Account, Budget, BudgetLine, Concession, Correction, Expense, ExpenseCategory, Extension, FeeCategory, FeeItem,
@@ -34,7 +35,7 @@ class EvidenceField(serializers.FileField):
         if not start.startswith(SIGNATURES.get(extension, (b"\0\0never",))):
             fail("Attach a PDF, JPG or PNG file.", "PDF၊ JPG သို့မဟုတ် PNG ဖိုင်ကို တွဲပါ။")
         if file.size > django_settings.MAX_UPLOAD_BYTES:
-            fail("The file is larger than 5 MB.", "ဖိုင်က 5 MB ထက် ကြီးနေပါတယ်။")
+            fail("The file is larger than 5 MB.", "ဖိုင်က 5 MB ထက် ကြီးနေပါသည်။")
         file.name = f"{uuid.uuid4().hex}.{extension}"
         return file
 
@@ -77,7 +78,7 @@ class ApprovableSerializer(SchoolSerializer):
         request = self.context["request"]
         if not hasattr(request, "_limits"):
             request._limits = settings_for(request.user.school)
-        person = lambda u: u and {"en": u.name_en or u.username, "my": u.name_my or u.username}  # noqa: E731
+        person = lambda u: u and {"en": u.full_name, "my": u.full_name}  # noqa: E731
         return {
             "kind": approvals.KIND_OF[type(item)],
             "by": person(item.created_by), "at": item.created_at, "decided_by": person(item.decided_by),
@@ -107,7 +108,7 @@ class SettingsSerializer(ApprovableSerializer):
 
     def validate(self, data):
         if data["effective_from"] < timezone.localdate():
-            fail("Choose today or a later date.", "ဒီနေ့ သို့မဟုတ် နောက်ပိုင်းရက်ကို ရွေးပါ။")
+            fail("Choose today or a later date.", "ယနေ့ သို့မဟုတ် နောက်ပိုင်းရက်ကို ရွေးပါ။")
         if data.get("invoice_prefix", "INV") == data.get("receipt_prefix", "REC"):
             fail("Invoices and receipts need different prefixes.", "ငွေတောင်းခံလွှာနှင့် ပြေစာ ရှေ့စာလုံး မတူရပါ။")
         for name in ("invoice_prefix", "receipt_prefix"):
@@ -132,16 +133,21 @@ class AccountSerializer(SchoolSerializer):
         if not (value.isdigit() and len(value) == 4):
             fail("The code must be 4 digits.", "ကုဒ်က ဂဏန်း ၄ လုံး ဖြစ်ရပါမည်။")
         if value.startswith("10"):
-            fail("Codes from 1000 to 1099 are kept for cash and bank accounts.", "ကုဒ် ၁၀၀၀ မှ ၁၀၉၉ ကို ငွေသား/ဘဏ်စာရင်းများအတွက် သီးသန့်ထားပါတယ်။")
+            fail("Codes from 1000 to 1099 are kept for cash and bank accounts.", "ကုဒ် ၁၀၀၀ မှ ၁၀၉၉ ကို ငွေသား/ဘဏ်စာရင်းများအတွက် သီးသန့်ထားပါသည်။")
         if Account.objects.filter(school=self.context["request"].user.school, code=value).exists():
-            fail("This code is already used.", "ဒီကုဒ်ကို သုံးပြီးသားပါ။")
+            fail("This code is already used.", "ဤကုဒ်ကို သုံးပြီးသားပါ။")
         return value
 
 
 class MoneyAccountSerializer(SchoolSerializer):
     class Meta:
         model = MoneyAccount
-        fields = ("id", "name_en", "name_my", "kind", "number", "is_active")
+        fields = ("id", "name_en", "name_my", "kind", "number", "qr", "is_active")
+
+    def validate_qr(self, value):
+        if value and value.name.endswith(".pdf"):
+            fail("Choose a JPG or PNG picture.", "JPG သို့မဟုတ် PNG ပုံကို ရွေးပါ။")
+        return value
 
 
 class FeeCategorySerializer(SchoolSerializer):
@@ -190,7 +196,7 @@ class FeeStructureSerializer(ApprovableSerializer):
         if dates != sorted(set(dates)):
             fail("Put the installments in date order.", "အရစ်ကျများကို ရက်စွဲအစဉ်လိုက် ထည့်ပါ။")
         if len({i["category"] for i in data["items"]}) != len(data["items"]):
-            fail("Each fee can be added once.", "ကြေးတစ်မျိုးကို တစ်ကြိမ်သာ ထည့်နိုင်ပါတယ်။")
+            fail("Each fee can be added once.", "ကြေးတစ်မျိုးကို တစ်ကြိမ်သာ ထည့်နိုင်ပါသည်။")
         return data
 
     def create(self, data):
@@ -284,7 +290,7 @@ class PaymentSerializer(SchoolSerializer):
 
     def get_can_verify(self, payment):
         user = self.context["request"].user
-        return payment.status == "pending" and payment.created_by_id != user.pk and user.role in ("admin", "manager", "accountant")
+        return payment.status == "pending" and payment.created_by_id != user.pk and position(user) in OFFICE
 
 
 class AllocationInput(serializers.Serializer):
@@ -349,11 +355,11 @@ class ExtensionSerializer(ApprovableSerializer):
     def validate(self, data):
         invoice = data["invoice"]
         if not invoice.balance:
-            fail("This invoice is already paid.", "ဒီငွေတောင်းခံလွှာကို ပေးချေပြီးပါပြီ။")
+            fail("This invoice is already paid.", "ဤငွေတောင်းခံလွှာကို ပေးချေပြီးပါပြီ။")
         if data["new_due_date"] <= max(invoice.due_date, timezone.localdate()):
-            fail("The new date must be later than today and the current due date.", "ရက်အသစ်က ဒီနေ့နှင့် လက်ရှိနောက်ဆုံးရက်ထက် နောက်ကျရပါမည်။")
+            fail("The new date must be later than today and the current due date.", "ရက်အသစ်က ယနေ့နှင့် လက်ရှိနောက်ဆုံးရက်ထက် နောက်ကျရပါမည်။")
         if invoice.extensions.filter(status="submitted").exists():
-            fail("An extension for this invoice is already waiting.", "ဒီငွေတောင်းခံလွှာအတွက် ရက်တိုးတောင်းခံမှု စောင့်ဆိုင်းနေဆဲပါ။")
+            fail("An extension for this invoice is already waiting.", "ဤငွေတောင်းခံလွှာအတွက် ရက်တိုးတောင်းခံမှု စောင့်ဆိုင်းနေဆဲပါ။")
         return data
 
 
@@ -371,9 +377,9 @@ class ConcessionSerializer(ApprovableSerializer):
         if (data.get("percent") is None) == (data.get("amount") is None):
             fail("Enter a percentage or an amount, not both.", "ရာခိုင်နှုန်း သို့မဟုတ် ပမာဏ တစ်ခုသာ ထည့်ပါ။")
         if data["ends"] < data["starts"]:
-            fail("The end date is before the start date.", "ကုန်ဆုံးရက်က စတင်ရက်ထက် စောနေပါတယ်။")
+            fail("The end date is before the start date.", "ကုန်ဆုံးရက်က စတင်ရက်ထက် စောနေပါသည်။")
         if data.get("invoice") and data["invoice"].student_id != data["student"].pk:
-            fail("An invoice belongs to another student.", "ငွေတောင်းခံလွှာက အခြားကျောင်းသားရဲ့ ဖြစ်နေပါတယ်။")
+            fail("An invoice belongs to another student.", "ငွေတောင်းခံလွှာက အခြားကျောင်းသား၏ ဖြစ်နေပါသည်။")
         return data
 
 
@@ -459,7 +465,7 @@ class SalaryAdvanceSerializer(ApprovableSerializer):
 
     def validate(self, data):
         if data["monthly"] > data["amount"]:
-            fail("The monthly recovery is more than the advance.", "လစဉ်ဖြတ်ငွေက ကြိုတင်လစာထက် များနေပါတယ်။")
+            fail("The monthly recovery is more than the advance.", "လစဉ်ဖြတ်ငွေက ကြိုတင်လစာထက် များနေပါသည်။")
         return data
 
 
@@ -516,12 +522,12 @@ class BudgetSerializer(ApprovableSerializer):
 
     def validate(self, data):
         if data["end"] < data["start"]:
-            fail("The end date is before the start date.", "ကုန်ဆုံးရက်က စတင်ရက်ထက် စောနေပါတယ်။")
+            fail("The end date is before the start date.", "ကုန်ဆုံးရက်က စတင်ရက်ထက် စောနေပါသည်။")
         if len({l["category"] for l in data["lines"]}) != len(data["lines"]):
-            fail("Each category can be added once.", "အမျိုးအစားတစ်ခုကို တစ်ကြိမ်သာ ထည့်နိုင်ပါတယ်။")
+            fail("Each category can be added once.", "အမျိုးအစားတစ်ခုကို တစ်ကြိမ်သာ ထည့်နိုင်ပါသည်။")
         old = data.get("revises")
         if old and (old.status != "approved" or old.kind != data["kind"]):
-            fail("Only an approved budget of the same type can be revised.", "အမျိုးအစားတူ ခွင့်ပြုပြီး ဘတ်ဂျက်ကိုသာ ပြင်ဆင်နိုင်ပါတယ်။")
+            fail("Only an approved budget of the same type can be revised.", "အမျိုးအစားတူ ခွင့်ပြုပြီး ဘတ်ဂျက်ကိုသာ ပြင်ဆင်နိုင်ပါသည်။")
         return data
 
     def create(self, data):
@@ -593,14 +599,14 @@ def lookups(user):
             {**RefSerializer(c).data, "kind": c.kind, "one_time": c.one_time, "optional": c.optional}
             for c in FeeCategory.objects.filter(school=school)
         ],
-        "money_accounts": [{**RefSerializer(a).data, "kind": a.kind, "is_active": a.is_active, "number": a.number} for a in accounts],
+        "money_accounts": [{**RefSerializer(a).data, "kind": a.kind, "is_active": a.is_active, "number": a.number, "qr": bool(a.qr)} for a in accounts],
         "expense_categories": refs(ExpenseCategory.objects.filter(school=school)),
         "suppliers": refs(Supplier.objects.filter(school=school)),
         "event_budgets": refs(Budget.objects.filter(school=school, kind="event", status="approved")),
         "accounts": [],
         "staff": [],
     }
-    if user.role != "cashier":
+    if position(user) != CASHIER:
         from apps.faculty.models import Staff
 
         out["accounts"] = [

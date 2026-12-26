@@ -1,17 +1,17 @@
 """One place for every approval rule: who may decide, what they decide on, and what happens next."""
 from django.utils import timezone
 
-from apps.audit.models import audit
 from apps.common.errors import fail
 
 from . import billing, ledger, operations
+from .access import ADMIN, MANAGER, position
+from .history import audit
 from .ledger import lock, money_transaction, settings_for
 from .models import (
     Budget, Concession, Correction, Expense, Extension, FeeStructure, FinanceSettings, JournalEntry, PayrollRun,
     Reconciliation, SalaryAdvance,
 )
 
-MANAGER, ADMIN = "manager", "admin"
 
 
 def _none(item, user):
@@ -65,7 +65,7 @@ def is_own(item, user):
 def can_decide(item, user, limits=None):
     if item.status != "submitted" or is_own(item, user):
         return False
-    return user.role == ADMIN or (user.role == MANAGER and needed_role(item, limits) == MANAGER)
+    return position(user) == ADMIN or (position(user) == MANAGER and needed_role(item, limits) == MANAGER)
 
 
 @money_transaction
@@ -76,11 +76,11 @@ def decide(user, kind, pk, accept, note=""):
         fail("Not found.", "ရှာမတွေ့ပါ။")
     item = lock(item)
     if item.status != "submitted":
-        fail("This was already decided.", "ဒါကို ဆုံးဖြတ်ပြီးသား ဖြစ်ပါတယ်။")
+        fail("This was already decided.", "ဤအရာကို ဆုံးဖြတ်ပြီးသား ဖြစ်ပါသည်။")
     if is_own(item, user):
         fail("You cannot approve your own request.", "ကိုယ်တိုင်တင်ထားတာကို ကိုယ်တိုင် ခွင့်မပြုနိုင်ပါ။")
     if not can_decide(item, user):
-        fail("This needs the school admin's approval.", "ဒါကို ကျောင်းအုပ်ချုပ်သူကသာ ခွင့်ပြုနိုင်ပါတယ်။")
+        fail("This needs the school admin's approval.", "ဤအရာကို ကျောင်းစီမံခန့်ခွဲသူကသာ ခွင့်ပြုနိုင်ပါသည်။")
     if not accept and not note:
         fail("Write the reason.", "အကြောင်းရင်း ရေးပါ။")
     if accept:
@@ -115,7 +115,7 @@ def waiting(user):
                 "kind": kind, "id": item.pk, "page": page, "title": {"en": en, "my": my},
                 "subject": {"en": getattr(named, "name_en", str(named)), "my": getattr(named, "name_my", str(named))},
                 "amount": amount, "percent": getattr(item, "percent", None), "at": item.created_at, "needs": needed_role(item, limits),
-                "by": item.created_by and {"en": item.created_by.name_en, "my": item.created_by.name_my},
+                "by": item.created_by and {"en": item.created_by.full_name, "my": item.created_by.full_name},
                 "can_decide": can_decide(item, user, limits),
             })
     return sorted(rows, key=lambda r: r["at"], reverse=True)

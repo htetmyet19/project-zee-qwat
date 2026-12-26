@@ -1,5 +1,9 @@
 from django.core.exceptions import FieldDoesNotExist
-from rest_framework import mixins, pagination, permissions, serializers, viewsets
+from rest_framework import mixins, pagination, serializers, viewsets
+
+from apps.schools.tenancy import SchoolScopedMixin
+
+from .errors import handler
 
 
 class Pages(pagination.PageNumberPagination):
@@ -26,7 +30,7 @@ class SchoolRef(serializers.PrimaryKeyRelatedField):
 
     def to_representation(self, value):
         text = str(value)
-        out = {"id": value.pk, "en": getattr(value, "name_en", None) or text, "my": getattr(value, "name_my", None) or text}
+        out = {"id": value.pk, "en": getattr(value, "name_en", None) or getattr(value, "full_name", None) or text, "my": getattr(value, "name_my", None) or getattr(value, "full_name", None) or text}
         if getattr(value, "code", None):
             out["code"] = value.code
         return out
@@ -36,32 +40,18 @@ class SchoolSerializer(serializers.ModelSerializer):
     serializer_related_field = SchoolRef
 
 
-class RolePermission(permissions.BasePermission):
-    """Each view declares which roles may read and which roles may run each action."""
-
-    def has_permission(self, request, view):
-        user = request.user
-        if not (user.is_authenticated and user.school_id):
-            return False
-        roles = view.write_roles.get(view.action)
-        if roles is None:
-            # An undeclared write is refused, so a new action is closed until someone opens it.
-            roles = view.read_roles if request.method in permissions.SAFE_METHODS else ()
-        return user.role in roles
-
-
-class SchoolViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    permission_classes = [RolePermission]
+class SchoolViewSet(SchoolScopedMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     pagination_class = Pages
-    read_roles = ()
-    write_roles = {}
     search = ()
     filters = ()
+
+    def get_exception_handler(self):
+        return handler
 
     def get_queryset(self):
         from django.db.models import Q
 
-        queryset = super().get_queryset().filter(school_id=self.request.user.school_id)
+        queryset = super().get_queryset()
         if self.action != "list":
             return queryset
         params = self.request.query_params

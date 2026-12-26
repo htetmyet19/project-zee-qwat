@@ -5,11 +5,11 @@ from decimal import Decimal
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.audit.models import audit
 from apps.common.errors import fail
 from apps.students.models import Student
 
 from . import ledger
+from .history import audit
 from .ledger import lock, money_transaction, next_number, post, rounded, settings_for
 from .models import (
     ZERO, Allocation, Concession, CreditNote, FollowUp, Invoice, InvoiceLine, MoneyAccount, Notification, Payment,
@@ -113,7 +113,7 @@ def bill_installment(installment, user, date, student_ids=None, preview=False):
     structure = installment.structure
     school = structure.school
     if structure.status != structure.PUBLISHED or structure.effective_from > date:
-        fail("Publish this fee structure before billing.", "ငွေမတောင်းခံမီ ဒီကြေးနှုန်းဇယားကို ထုတ်ပြန်ပါ။")
+        fail("Publish this fee structure before billing.", "ငွေမတောင်းခံမီ ဤကြေးနှုန်းဇယားကို ထုတ်ပြန်ပါ။")
     step = settings_for(school, date).rounding
     students = Student.objects.filter(school=school, grade=structure.grade, is_active=True)
     if structure.branch_id:
@@ -155,7 +155,7 @@ def bill_installment(installment, user, date, student_ids=None, preview=False):
 def charge_once(student, user, date, due, category, amount, text):
     student = lock(student)
     if due < date:
-        fail("The due date is before the invoice date.", "နောက်ဆုံးရက်က တောင်းခံသည့်ရက်ထက် စောနေပါတယ်။")
+        fail("The due date is before the invoice date.", "နောက်ဆုံးရက်က တောင်းခံသည့်ရက်ထက် စောနေပါသည်။")
     charges = [(category, text or category.name_en, text or category.name_my, amount)]
     discounts = _concession_lines(student, [(category, amount)], date, settings_for(student.school, date).rounding)
     return _create_invoice(student, user, date, due, charges, discounts)
@@ -237,18 +237,18 @@ def record_payment(student, user, account, date, amount, request_key, reference=
     ledger.check_date(school, date)
     ledger.check_register(school, [account.ledger_id], date)
     if not account.is_active:
-        fail("This payment method is switched off.", "ဒီငွေပေးချေနည်းကို ပိတ်ထားပါတယ်။")
+        fail("This payment method is switched off.", "ဤငွေပေးချေနည်းကို ပိတ်ထားပါသည်။")
     reference = reference.strip()
     if account.kind != MoneyAccount.CASH:
         if not reference:
             fail("Enter the transfer reference number.", "ငွေလွှဲအမှတ်စဉ်ကို ထည့်ပါ။")
         if Payment.objects.filter(account=account, reference__iexact=reference, status__in=["pending", "posted"]).exists():
-            fail("This transfer was already recorded.", "ဒီငွေလွှဲကို စာရင်းသွင်းပြီးသား ဖြစ်ပါတယ်။")
+            fail("This transfer was already recorded.", "ဤငွေလွှဲကို စာရင်းသွင်းပြီးသား ဖြစ်ပါသည်။")
     chosen = [{"invoice": r["invoice"].pk, "amount": str(r["amount"])} for r in requested or []]
     if any(r["invoice"].student_id != student.pk for r in requested or []):
-        fail("An invoice belongs to another student.", "ငွေတောင်းခံလွှာက အခြားကျောင်းသားရဲ့ ဖြစ်နေပါတယ်။")
+        fail("An invoice belongs to another student.", "ငွေတောင်းခံလွှာက အခြားကျောင်းသား၏ ဖြစ်နေပါသည်။")
     if sum((r["amount"] for r in requested or []), ZERO) > amount:
-        fail("The invoice amounts are more than the payment.", "ခွဲဝေငွေက ပေးငွေထက် များနေပါတယ်။")
+        fail("The invoice amounts are more than the payment.", "ခွဲဝေငွေက ပေးငွေထက် များနေပါသည်။")
     payment = Payment.objects.create(
         school=school, student=student, account=account, date=date, amount=amount, reference=reference,
         evidence=evidence or "", requested=chosen, request_key=request_key, created_by=user,
@@ -285,9 +285,9 @@ def verify_payment(payment, user, accept, note=""):
     lock(payment.student)
     payment = lock(payment)
     if payment.status != Payment.PENDING:
-        fail("This payment was already checked.", "ဒီငွေပေးချေမှုကို စစ်ဆေးပြီးပါပြီ။")
+        fail("This payment was already checked.", "ဤငွေပေးချေမှုကို စစ်ဆေးပြီးပါပြီ။")
     if payment.created_by_id == user.pk:
-        fail("A different person must check this transfer.", "ဒီငွေလွှဲကို အခြားသူတစ်ဦးက စစ်ဆေးရပါမည်။")
+        fail("A different person must check this transfer.", "ဤငွေလွှဲကို အခြားသူတစ်ဦးက စစ်ဆေးရပါမည်။")
     if not accept and not note:
         fail("Write the reason.", "အကြောင်းရင်း ရေးပါ။")
     payment.verified_by, payment.verified_at, payment.note = user, timezone.now(), note
@@ -312,7 +312,7 @@ def credit_invoice(invoice, user, date, amount, reason):
     lock(invoice.student)
     invoice = lock(invoice)
     if amount > invoice.total - invoice.credited:
-        fail("The credit is more than the invoice.", "လျှော့ငွေက ငွေတောင်းခံလွှာထက် များနေပါတယ်။")
+        fail("The credit is more than the invoice.", "လျှော့ငွေက ငွေတောင်းခံလွှာထက် များနေပါသည်။")
     release = max(amount - invoice.balance, ZERO)
     left = release
     for row in invoice.allocations.select_related("payment").order_by("-id"):
@@ -350,7 +350,7 @@ def reverse_payment(payment, user, date, reason):
     lock(payment.student)
     payment = lock(payment)
     if payment.status != Payment.POSTED or payment.refunded:
-        fail("This receipt cannot be reversed.", "ဒီပြေစာကို ပယ်ဖျက်၍ မရပါ။")
+        fail("This receipt cannot be reversed.", "ဤပြေစာကို ပယ်ဖျက်၍ မရပါ။")
     used = ZERO
     for row in payment.allocations.all():
         invoice = lock(row.invoice)
@@ -377,20 +377,20 @@ def check_correction(data):
         if not invoice:
             fail("Choose an invoice.", "ငွေတောင်းခံလွှာကို ရွေးပါ။")
         if not amount or amount > invoice.total - invoice.credited:
-            fail("The credit is more than the invoice.", "လျှော့ငွေက ငွေတောင်းခံလွှာထက် များနေပါတယ်။")
+            fail("The credit is more than the invoice.", "လျှော့ငွေက ငွေတောင်းခံလွှာထက် များနေပါသည်။")
         return {**data, "payment": None}
     if not payment or payment.status != Payment.POSTED:
         fail("Choose a posted receipt.", "အတည်ပြုပြီး ပြေစာတစ်ခုကို ရွေးပါ။")
     if payment.corrections.filter(kind=kind, status="submitted").exists():
-        fail("A request for this receipt is already waiting.", "ဒီပြေစာအတွက် တောင်းဆိုချက် စောင့်ဆိုင်းနေဆဲပါ။")
+        fail("A request for this receipt is already waiting.", "ဤပြေစာအတွက် တောင်းဆိုချက် စောင့်ဆိုင်းနေဆဲပါ။")
     if kind == "reversal":
         if payment.refunded:
-            fail("This receipt cannot be reversed.", "ဒီပြေစာကို ပယ်ဖျက်၍ မရပါ။")
+            fail("This receipt cannot be reversed.", "ဤပြေစာကို ပယ်ဖျက်၍ မရပါ။")
         return {**data, "invoice": None, "amount": payment.amount}
     if not amount or amount > payment.unallocated:
         fail(
             f"Only {ks(payment.unallocated)} Ks can be refunded. To refund a paid fee, first make a credit note for its invoice.",
-            f"{ks(payment.unallocated)} ကျပ်သာ ပြန်အမ်းနိုင်ပါတယ်။ ပေးပြီးသားကြေးကို ပြန်အမ်းရန် ခရက်ဒစ်နုတ် အရင်လုပ်ပါ။",
+            f"{ks(payment.unallocated)} ကျပ်သာ ပြန်အမ်းနိုင်ပါသည်။ ပေးပြီးသားကြေးကို ပြန်အမ်းရန် ခရက်ဒစ်နုတ် အရင်လုပ်ပါ။",
         )
     return {**data, "invoice": None}
 
@@ -417,18 +417,18 @@ def approve_correction(item, user):
 
 def check_funds(account, amount, date):
     if not account.is_active:
-        fail("This payment method is switched off.", "ဒီငွေပေးချေနည်းကို ပိတ်ထားပါတယ်။")
+        fail("This payment method is switched off.", "ဤငွေပေးချေနည်းကို ပိတ်ထားပါသည်။")
     # Lock so two payouts at the same moment cannot both spend the last money.
     account = lock(account)
     if min(ledger.ledger_balance(account.ledger, date), ledger.ledger_balance(account.ledger)) < amount:
-        fail("There is not enough money in this account.", "ဒီငွေစာရင်းမှာ ငွေမလုံလောက်ပါ။")
+        fail("There is not enough money in this account.", "ဤငွေစာရင်းမှာ ငွေမလုံလောက်ပါ။")
 
 
 @money_transaction
 def pay_refund(item, user, account, date, reference="", evidence=None):
     item = lock(item)
     if item.kind != item.REFUND or item.status != item.APPROVED:
-        fail("This refund is not ready to be paid.", "ဒီငွေပြန်အမ်းမှုကို ပေးချေရန် အသင့်မဖြစ်သေးပါ။")
+        fail("This refund is not ready to be paid.", "ဤငွေပြန်အမ်းမှုကို ပေးချေရန် အသင့်မဖြစ်သေးပါ။")
     check_funds(account, item.amount, date)
     lines = [(ledger.REFUNDS_PAYABLE, item.amount, 0), (account.ledger, 0, item.amount)]
     post(item.school, user, date, f"Refund paid for {item.payment.number}", lines, "refund_paid", item)
@@ -458,7 +458,7 @@ def approve_concession(item, user):
     amount = item.amount if item.percent is None else rounded(base * item.percent / 100, settings_for(item.school).rounding)
     amount = min(amount, base)
     if amount <= 0:
-        fail("Nothing on this invoice can be reduced.", "ဒီငွေတောင်းခံလွှာမှာ လျှော့ပေးစရာ မရှိပါ။")
+        fail("Nothing on this invoice can be reduced.", "ဤငွေတောင်းခံလွှာမှာ လျှော့ပေးစရာ မရှိပါ။")
     credit_invoice(invoice, user, timezone.localdate(), amount, item.reason)
 
 
@@ -478,7 +478,7 @@ def remind(user, invoices):
             continue
         student = invoice.student
         en = f"Reminder: {ks(invoice.balance)} Ks is due for {student.name_en} by {invoice.due_date} ({invoice.number})."
-        my = f"သတိပေးချက် - {student.name_my} အတွက် {ks(invoice.balance)} ကျပ် ပေးရန်ရှိပါတယ်။ {invoice.due_date} နောက်ဆုံး ({invoice.number})။"
+        my = f"သတိပေးချက် - {student.name_my} အတွက် {ks(invoice.balance)} ကျပ် ပေးရန်ရှိပါသည်။ {invoice.due_date} နောက်ဆုံး ({invoice.number})။"
         notify(student, user, en, my)
         FollowUp.objects.create(school=invoice.school, invoice=invoice, created_by=user, kind="reminder", note=en)
         count += 1

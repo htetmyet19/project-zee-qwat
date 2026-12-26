@@ -1,13 +1,44 @@
+import path from "node:path";
+
+import { loadEnvConfig } from "@next/env";
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
-const api = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000/api").replace(/\/$/, "");
+// One .env for the whole repo: load the repo-root file, not frontend/.env.
+// forceReload is required: Next has already loaded (and cached) the env for
+// frontend/ by the time this file runs, so a plain call would be a no-op.
+const isDev = process.env.NODE_ENV !== "production";
+loadEnvConfig(path.resolve(process.cwd(), ".."), isDev, console, true);
 
-const config: NextConfig = {
-  turbopack: { root: __dirname },
-  // Checking a full Excel file can take longer than the usual 30 seconds on a slow computer.
-  experimental: { proxyTimeout: 120_000 },
-  // The browser only talks to this site, so the session cookie stays same-origin.
-  rewrites: async () => [{ source: "/api/:path*", destination: `${api}/:path*` }],
+const BACKEND_URL = process.env.BACKEND_URL;
+if (!BACKEND_URL) {
+  throw new Error("BACKEND_URL is not set. Copy .env.example to .env in the repo root.");
+}
+
+const withNextIntl = createNextIntlPlugin();
+
+const nextConfig: NextConfig = {
+  // Cache Components (on in the create-next-app template) is off: every page
+  // reads the NEXT_LOCALE cookie in the root layout to set <html lang>, so all
+  // routes are per-request anyway, and Cache Components rejects that pattern.
+  cacheComponents: false,
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+  // Django URLs end in "/". Without this, Next would 308-redirect
+  // "/api/auth/login/" to "/api/auth/login" before the rewrite runs.
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+    return [
+      { source: "/api/:path*/", destination: `${BACKEND_URL}/api/:path*/` },
+      { source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*` },
+    ];
+  },
 };
 
-export default config;
+export default withNextIntl(nextConfig);

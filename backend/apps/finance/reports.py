@@ -11,7 +11,7 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from .ledger import ledger_balance, posted_lines
-from .models import ZERO, Budget, Expense, Invoice, MoneyAccount, Payment, PayrollRun
+from .models import ZERO, Budget, Expense, Invoice, MoneyAccount, Payment, PayrollRun, letterhead
 from .operations import budget_usage
 
 
@@ -36,13 +36,16 @@ def collections(school, f):
     payments = Payment.objects.filter(school=school, status="posted", date__range=(f["start"], f["end"]))
     payments = _by_student(payments, f)
     days = {}
-    for row in payments.order_by().values("date", "account__kind").annotate(s=Sum("amount")):
-        day = days.setdefault(row["date"], {"date": row["date"], "cash": ZERO, "bank": ZERO, "wallet": ZERO})
-        day[row["account__kind"]] = row["s"]
-    rows = [{**d, "total": d["cash"] + d["bank"] + d["wallet"]} for _, d in sorted(days.items(), reverse=True)]
+    # One column for each way of paying, so KBZPay and AYA Pay can each be compared with their own app.
+    accounts = MoneyAccount.objects.filter(school=school, pk__in=payments.order_by().values("account"))
+    keys = {a.pk: f"account_{a.pk}" for a in accounts}
+    for row in payments.order_by().values("date", "account").annotate(s=Sum("amount")):
+        day = days.setdefault(row["date"], {"date": row["date"], **dict.fromkeys(keys.values(), ZERO), "total": ZERO})
+        day[keys[row["account"]]] = row["s"]
+        day["total"] += row["s"]
+    rows = [d for _, d in sorted(days.items(), reverse=True)]
     columns = [
-        col("date", "Date", "ရက်စွဲ", "date"), col("cash", "Cash", "ငွေသား"), col("bank", "Bank", "ဘဏ်"),
-        col("wallet", "Mobile wallet", "မိုဘိုင်းငွေ"), col("total", "Total", "စုစုပေါင်း"),
+        col("date", "Date", "ရက်စွဲ", "date"), *(col(keys[a.pk], a.name_en, a.name_my) for a in accounts), col("total", "Total", "စုစုပေါင်း"),
     ]
     return _report(("Daily collections", "နေ့စဉ်ကောက်ခံငွေ"), columns, rows)
 
@@ -95,7 +98,7 @@ def income(school, f):
         col("income", "Income", "ဝင်ငွေ"), col("expense", "Expense", "စရိတ်"),
     ]
     result = _report(("Income and expense", "ဝင်ငွေနှင့် စရိတ်"), columns, rows)
-    result["summary"] = {"en": "Surplus for these dates", "my": "ဒီကာလ ပိုငွေ", "amount": surplus}
+    result["summary"] = {"en": "Surplus for these dates", "my": "ဤကာလ ပိုငွေ", "amount": surplus}
     return result
 
 
@@ -181,7 +184,7 @@ def to_excel(report, school, lang, period):
         for key, item in style.items():
             setattr(cell, key, item)
 
-    put(1, 1, getattr(school, "name_" + lang), font=Font(bold=True, size=14))
+    put(1, 1, letterhead(school)["name"][lang], font=Font(bold=True, size=14))
     put(2, 1, report["title"][lang], font=Font(bold=True, size=12))
     put(3, 1, period)
     columns = report["columns"]
