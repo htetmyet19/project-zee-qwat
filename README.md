@@ -61,6 +61,20 @@ Open http://localhost:3000. The browser talks only to Next.js, which forwards `/
 
 The backend app split is a **proposal**: the team should confirm it before building. Git and repository control: Htet Myet.
 
+## Students module (work in progress)
+
+> The Students module is **not finished**. Most pages show labelled sample data; Leave & Requests uses the real database. See the [progress document](docs/modules/students/progress.md).
+
+1. Follow [Run locally](#run-locally). After `seed_demo`, also run this from `backend/`:
+
+   ```bash
+   .venv/Scripts/python manage.py seed_student_demo
+   ```
+
+2. Sign in as `student1@demo.zeeqwat.test`. Switch to Burmese in the account menu at the top right.
+
+To run only the Students tests: `.venv/Scripts/python -m pytest tests/student_portal` in `backend/`, and `npx vitest run app/students` in `frontend/`.
+
 ## Technology
 
 | Layer | Choice |
