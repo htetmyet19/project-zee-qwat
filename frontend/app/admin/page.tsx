@@ -27,8 +27,9 @@ export default function AdminDashboardPage() {
         <EmptyState icon={ShieldAlert} title={t("forbidden.title")} description={t("forbidden.description")} role="alert" />
       </section>
     );
-  } else if (summary.isError && errorStatus !== 401) {
-    // (Signed out: app/providers.tsx is already redirecting to /login.)
+  } else if (summary.isError && !summary.data && errorStatus !== 401) {
+    // Only when there's nothing to show: a failed background refresh keeps the
+    // last counts. (Signed out: app/providers.tsx is already redirecting to /login.)
     stats = (
       <section className="rounded-(--card-radius) border bg-card">
         <EmptyState

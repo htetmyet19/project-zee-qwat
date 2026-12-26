@@ -58,7 +58,11 @@ async function renderPage({ settle = true } = {}) {
       </QueryClientProvider>,
     );
   });
-  if (!settle) return;
+  if (settle) await flush();
+  return queryClient;
+}
+
+async function flush() {
   for (let i = 0; i < 5; i++) {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -113,5 +117,18 @@ describe("Admin dashboard", () => {
 
     expect(host.querySelector('[role="alert"]')!.textContent).toContain("We couldn't load the school summary");
     expect(host.textContent).toContain("Try again");
+  });
+
+  it("keeps showing the counts when a background refresh fails", async () => {
+    mockApi(200, summary);
+    const queryClient = await renderPage();
+    mockApi(500, "Server Error");
+    await act(async () => {
+      await queryClient.refetchQueries();
+    });
+    await flush();
+
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(cards()[0]).toEqual(["Total students", "12"]);
   });
 });
