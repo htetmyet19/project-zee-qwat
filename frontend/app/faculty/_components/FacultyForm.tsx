@@ -100,7 +100,7 @@ export function FacultyForm({
   children?: ReactNode;
   resetOnSuccess?: boolean;
 }) {
-  const { t, errorText, date, dateTime } = useFacultyFormat();
+  const { t, common, errorText, date, dateTime } = useFacultyFormat();
   const formId = useId();
   const [failure, setFailure] = useState<FacultyError | null>(null);
   const [done, setDone] = useState(false);
@@ -186,7 +186,7 @@ export function FacultyForm({
             <Label htmlFor={id} className="block leading-normal">
               {field.label}
               {field.required === false && (
-                <span className="ml-(--space-1) font-normal text-muted-foreground">{t("form.optional")}</span>
+                <span className="ml-(--space-1) font-normal text-muted-foreground">{common("optional")}</span>
               )}
             </Label>
             {field.type === "textarea" ? (

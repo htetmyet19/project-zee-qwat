@@ -22,7 +22,7 @@ import {
   QueryState,
   Row,
   Rows,
-  StatusBadge,
+  ToneBadge,
 } from "../_components/ui";
 
 const TABS = ["notices", "mine", "events", "history"] as const;
@@ -76,7 +76,7 @@ export default function AnnouncementsPage() {
               {(data) => {
                 const items = tab === "mine" ? data.mine : data.published;
                 return items.length === 0 ? (
-                  <EmptyState>{t(tab === "mine" ? "announcements.noneMine" : "announcements.none")}</EmptyState>
+                  <EmptyState title={t(tab === "mine" ? "announcements.noneMine" : "announcements.none")} />
                 ) : (
                   <Rows>
                     {items.map((notice) =>
@@ -164,7 +164,7 @@ function Events() {
       <QueryState query={query}>
         {(events) =>
           events.length === 0 ? (
-            <EmptyState>{t("announcements.noEvents")}</EmptyState>
+            <EmptyState title={t("announcements.noEvents")} />
           ) : (
             <Rows>
               {events.map((event) => (
@@ -176,9 +176,9 @@ function Events() {
                     </p>
                   </div>
                   {event.duties.map((duty) => (
-                    <StatusBadge key={duty.en} tone="warning">
+                    <ToneBadge key={duty.en} tone="warning">
                       {t("announcements.duty", { duty: name(duty) })}
-                    </StatusBadge>
+                    </ToneBadge>
                   ))}
                 </Row>
               ))}
@@ -216,7 +216,7 @@ function History() {
       <QueryState query={query}>
         {(items) =>
           items.length === 0 ? (
-            <EmptyState>{t("announcements.noHistory")}</EmptyState>
+            <EmptyState title={t("announcements.noHistory")} />
           ) : (
             <Rows>
               {items.map((item) => (
@@ -236,7 +236,7 @@ function History() {
                       {dateTime(item.created_at)}
                     </p>
                   </div>
-                  {!item.read && <StatusBadge tone="info">{t("announcements.unread")}</StatusBadge>}
+                  {!item.read && <ToneBadge tone="info">{t("announcements.unread")}</ToneBadge>}
                 </Row>
               ))}
             </Rows>

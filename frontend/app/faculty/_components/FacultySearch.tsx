@@ -1,19 +1,12 @@
 "use client";
 
-import { ChevronRight, Search, X } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+import { Modal } from "@/components/Modal";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
 import { FACULTY_TASKS, type SearchItem, searchItems } from "@/app/faculty/_lib/search";
 import { useFacultyQuery } from "@/app/faculty/_lib/api";
@@ -23,33 +16,39 @@ import { ErrorMessage, TextInput } from "./ui";
 
 const SHOWN = 6;
 
-/** The search box in the top bar. It opens a window that also lists everything a teacher can do. */
+/** The search box. It opens a window that also lists everything a teacher can do. */
 export function FacultySearch() {
   const { t } = useFacultyFormat();
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="h-11 w-full min-w-0 justify-start gap-(--space-2) border-input bg-card px-(--space-3) font-normal text-muted-foreground md:h-(--button-height) lg:w-72"
-        >
-          <Search aria-hidden className="size-4 shrink-0" />
-          <span className="truncate">{t("search.open")}</span>
-        </Button>
-      </DialogTrigger>
-      <DialogContent
-        showCloseButton={false}
-        className="top-0 flex h-svh max-w-none translate-y-0 flex-col gap-(--space-3) rounded-none p-(--space-4) sm:top-(--space-6) sm:h-auto sm:max-h-[85svh] sm:max-w-xl sm:rounded-(--card-radius)"
+    <>
+      <Button
+        ref={button}
+        variant="outline"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="h-11 w-full min-w-0 justify-start gap-(--space-2) border-input bg-card px-(--space-3) font-normal text-muted-foreground md:h-(--button-height) lg:w-72"
+      >
+        <Search aria-hidden className="size-4 shrink-0" />
+        <span className="truncate">{t("search.open")}</span>
+      </Button>
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        title={t("search.title")}
+        description={t("search.hint")}
+        returnFocusTo={button}
+        className="top-0 h-svh max-h-none max-w-none translate-y-0 gap-(--space-3) rounded-none p-(--space-4) sm:top-(--space-6) sm:h-auto sm:max-h-[85svh] sm:max-w-xl sm:rounded-(--card-radius)"
       >
         <SearchWindow close={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+      </Modal>
+    </>
   );
 }
 
 function SearchWindow({ close }: { close: () => void }) {
-  const { t, name, className } = useFacultyFormat();
+  const { t, common, name, className } = useFacultyFormat();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const classes = useFacultyQuery<(ClassRef & { students: StudentRef[] })[]>("students/");
@@ -98,7 +97,6 @@ function SearchWindow({ close }: { close: () => void }) {
 
   return (
     <>
-      <DialogTitle className="sr-only">{t("search.title")}</DialogTitle>
       <form
         role="search"
         onSubmit={(event) => {
@@ -109,10 +107,10 @@ function SearchWindow({ close }: { close: () => void }) {
             router.push(first.href);
           }
         }}
-        className="flex items-center gap-(--space-2)"
       >
         <TextInput
           type="search"
+          autoFocus
           enterKeyHint="search"
           autoComplete="off"
           aria-label={t("search.title")}
@@ -121,23 +119,11 @@ function SearchWindow({ close }: { close: () => void }) {
           onChange={(event) => setQuery(event.target.value)}
           className="h-12 md:h-12 md:text-base [&::-webkit-search-cancel-button]:hidden"
         />
-        <DialogClose asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("actions.close")}
-            className="size-11 shrink-0"
-          >
-            <X aria-hidden className="size-5" />
-          </Button>
-        </DialogClose>
       </form>
-      <DialogDescription>{t("search.hint")}</DialogDescription>
       <div className="min-h-0 flex-1 overflow-y-auto" aria-live="polite">
         {typed && failed && <ErrorMessage error={failed.error} />}
         {typed && groups.length === 0 && !failed && (
-          <p className="py-(--space-4) text-muted-foreground">{loading ? t("state.loading") : t("search.none")}</p>
+          <p className="py-(--space-4) text-muted-foreground">{loading ? common("loading") : t("search.none")}</p>
         )}
         {groups.map(({ key, items }) => (
           <section key={key} className="mb-(--space-4)">

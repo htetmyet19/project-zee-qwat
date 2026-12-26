@@ -1,23 +1,16 @@
-import { usePathname, useSearchParams } from "next/navigation";
+import { type UrlFilters, useUrlFilters } from "@/hooks/use-url-filters";
+
+const readAll = (params: URLSearchParams): UrlFilters => ({ ...Object.fromEntries(params), page: 1 });
 
 /**
  * Keeps a page's choices (which student, which day) in the address, so reload,
- * Back and links from Search all open the same thing. replaceState updates
- * useSearchParams without asking the server again.
+ * Back and links from Search all open the same thing. Faculty pages show whole
+ * lists, so this is the shared useUrlFilters without its page number.
  */
 export function useUrlValues() {
-  const params = useSearchParams();
-  const pathname = usePathname();
-  function set(changes: Record<string, string>) {
-    const next = new URLSearchParams(params);
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) {
-        next.set(key, value);
-      } else {
-        next.delete(key);
-      }
-    }
-    window.history.replaceState(null, "", next.size > 0 ? `${pathname}?${next}` : pathname);
-  }
-  return [(key: string) => params.get(key) ?? "", set] as const;
+  const { filters, setFilters } = useUrlFilters(readAll);
+  return [
+    (key: string) => String(filters[key] ?? ""),
+    (changes: Record<string, string>) => setFilters(changes as Partial<UrlFilters>),
+  ] as const;
 }

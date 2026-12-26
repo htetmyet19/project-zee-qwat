@@ -1,8 +1,7 @@
 "use client";
 
-// Small building blocks used by every Faculty page. StatusBadge, EmptyState
-// and QueryState are named in the team guide but not shared yet; move them to
-// components/ when another portal needs them.
+// Small building blocks used by every Faculty page. EmptyState, Loading and
+// ToneBadge are the shared components, passed on so pages have one import.
 
 import type { UseQueryResult } from "@tanstack/react-query";
 import { cn } from "cn";
@@ -10,11 +9,16 @@ import { ChevronRight, CircleAlert, CircleCheck, Paperclip } from "lucide-react"
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
+import { EmptyState } from "@/components/EmptyState";
+import { Loading } from "@/components/Loading";
+import { type StatusTone, ToneBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
 import { readError } from "@/app/faculty/_lib/errors";
 import { fileUrl } from "@/app/faculty/_lib/api";
 import type { FileRef } from "@/app/faculty/_lib/types";
+
+export { EmptyState, Loading, ToneBadge };
 
 export function PageHeader({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
@@ -77,10 +81,9 @@ const TONES = {
   error: "bg-(--error-bg) text-(--error)",
   info: "bg-(--info-bg) text-(--info)",
   neutral: "bg-(--neutral-bg) text-(--neutral)",
-} as const;
-export type Tone = keyof typeof TONES;
+} as const satisfies Record<StatusTone, string>;
 
-const STATUS_TONES: Record<string, Tone> = {
+const STATUS_TONES: Record<string, StatusTone> = {
   present: "success",
   late: "warning",
   absent: "error",
@@ -100,23 +103,9 @@ const STATUS_TONES: Record<string, Tone> = {
   inactive: "neutral",
 };
 
-/** Colour is never the only signal: the badge always shows its text. */
-export function StatusBadge({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex w-fit shrink-0 items-center rounded-full px-(--space-3) py-(--space-1) text-(length:--font-size-caption) font-semibold",
-        TONES[tone],
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
 export function Status({ value }: { value: string }) {
   const { t } = useFacultyFormat();
-  return <StatusBadge tone={STATUS_TONES[value] ?? "neutral"}>{t(`status.${value}`)}</StatusBadge>;
+  return <ToneBadge tone={STATUS_TONES[value] ?? "neutral"}>{t(`status.${value}`)}</ToneBadge>;
 }
 
 export function Message({ tone, children }: { tone: "success" | "error" | "info" | "warning"; children: ReactNode }) {
@@ -149,24 +138,9 @@ export function ErrorMessage({ error }: { error: unknown }) {
   );
 }
 
-export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="py-(--space-4) text-center text-muted-foreground">{children}</p>;
-}
-
-export function Loading() {
-  const { t } = useFacultyFormat();
-  return (
-    <div role="status" className="flex flex-col gap-(--space-3)">
-      <span className="sr-only">{t("state.loading")}</span>
-      <div className="h-24 animate-pulse rounded-(--card-radius) bg-(--neutral-bg)" />
-      <div className="h-40 animate-pulse rounded-(--card-radius) bg-(--neutral-bg)" />
-    </div>
-  );
-}
-
 /** Loading, error with retry, or the data. Stale data stays visible if a refresh fails. */
 export function QueryState<T>({ query, children }: { query: UseQueryResult<T>; children: (data: T) => ReactNode }) {
-  const { t } = useFacultyFormat();
+  const { common } = useFacultyFormat();
   if (query.data !== undefined) {
     return (
       <>
@@ -184,7 +158,7 @@ export function QueryState<T>({ query, children }: { query: UseQueryResult<T>; c
       <div className="flex flex-col items-start gap-(--space-3)">
         <ErrorMessage error={query.error} />
         <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching}>
-          {t("actions.retry")}
+          {common("retry")}
         </Button>
       </div>
     );

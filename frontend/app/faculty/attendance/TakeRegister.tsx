@@ -27,7 +27,7 @@ export function TakeRegister({ page }: { page: RegisterPage }) {
   useUnsavedWarning(Object.keys(marks).length > 0);
 
   if (ids.length === 0) {
-    return <EmptyState>{t("attendance.noStudents")}</EmptyState>;
+    return <EmptyState title={t("attendance.noStudents")} />;
   }
 
   function send() {

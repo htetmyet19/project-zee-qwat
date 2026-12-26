@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
 import type { Lesson } from "@/app/faculty/_lib/types";
 
-import { Row, StatusBadge } from "./ui";
+import { Row, ToneBadge } from "./ui";
 
 export function attendanceHref(lesson: Pick<Lesson, "class" | "date" | "slot_id">): string {
   return `/faculty/attendance?date=${lesson.date}&class=${lesson.class.id}&slot=${lesson.slot_id}`;
@@ -29,7 +29,7 @@ export function LessonRow({ lesson, children }: { lesson: Lesson; children?: Rea
           </span>
           {lesson.role !== "own" && lesson.other && (
             <span className="mt-(--space-1) flex flex-col gap-(--space-1)">
-              <StatusBadge tone="info">{t(`timetable.${lesson.role}`, { name: name(lesson.other) })}</StatusBadge>
+              <ToneBadge tone="info">{t(`timetable.${lesson.role}`, { name: name(lesson.other) })}</ToneBadge>
               {lesson.note && <span className="text-muted-foreground">{lesson.note}</span>}
             </span>
           )}

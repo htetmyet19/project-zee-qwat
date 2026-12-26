@@ -47,7 +47,7 @@ export default function FacultyHomePage() {
                 action={<TextLink href="/faculty/timetable?view=week">{t("home.week")}</TextLink>}
               >
                 {data.lessons.length === 0 ? (
-                  <EmptyState>{t("home.noClasses")}</EmptyState>
+                  <EmptyState title={t("home.noClasses")} />
                 ) : (
                   <Rows>
                     {data.lessons.map((lesson, index) => (
@@ -68,7 +68,7 @@ export default function FacultyHomePage() {
                 action={<TextLink href="/faculty/announcements">{t("home.allNotices")}</TextLink>}
               >
                 {data.notices.length === 0 ? (
-                  <EmptyState>{t("announcements.none")}</EmptyState>
+                  <EmptyState title={t("announcements.none")} />
                 ) : (
                   <Rows>
                     {data.notices.slice(0, 2).map((notice) => (

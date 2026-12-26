@@ -571,21 +571,16 @@
       "inactive": "Inactive"
     },
     "state": {
-      "loading": "Loading…",
       "saving": "Saving…"
     },
     "actions": {
-      "close": "Close",
       "signIn": "Sign in",
-      "retry": "Try again",
-      "cancel": "Cancel",
       "saveDraft": "Save draft",
       "publish": "Publish",
       "edit": "Edit",
       "send": "Send"
     },
     "form": {
-      "optional": "(optional)",
       "choose": "Choose…",
       "fileHint": "PDF, PNG, JPG, DOCX or PPTX, up to 5 MB.",
       "currentFile": "Attached now: {name}",

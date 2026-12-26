@@ -35,7 +35,7 @@ export function EnterMarks({ sheet }: { sheet: MarkSheetPage }) {
   const left = rows.filter((row) => !row.absent && row.mark.trim() === "").length;
 
   if (students.length === 0) {
-    return <EmptyState>{t("attendance.noStudents")}</EmptyState>;
+    return <EmptyState title={t("attendance.noStudents")} />;
   }
 
   function showErrors(found: Record<string, string>) {

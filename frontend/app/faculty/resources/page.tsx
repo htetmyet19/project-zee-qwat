@@ -60,7 +60,7 @@ export default function ResourcesPage() {
             {({ resources, approved_hosts }) => {
               const shown = resources.filter((item) => (item.status === "archived") === (view === "archived"));
               return shown.length === 0 ? (
-                <EmptyState>{t(view === "archived" ? "resources.noArchived" : "resources.none")}</EmptyState>
+                <EmptyState title={t(view === "archived" ? "resources.noArchived" : "resources.none")} />
               ) : (
                 <Rows>
                   {shown.map((item) => (

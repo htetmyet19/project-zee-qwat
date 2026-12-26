@@ -9,7 +9,7 @@ import type { ClassRef, StudentProgress, StudentRef } from "@/app/faculty/_lib/t
 
 import { RequestDialog, RequestRow } from "../_components/dialogs";
 import { FacultyForm } from "../_components/FacultyForm";
-import { Card, EmptyState, PageHeader, QueryState, Row, Rows, Select, StatusBadge, Written } from "../_components/ui";
+import { Card, EmptyState, PageHeader, QueryState, Row, Rows, Select, ToneBadge, Written } from "../_components/ui";
 
 type Section = ClassRef & { students: StudentRef[] };
 
@@ -25,7 +25,7 @@ export default function ProgressPage() {
         {(sections) =>
           sections.length === 0 ? (
             <Card>
-              <EmptyState>{t("classes.none")}</EmptyState>
+              <EmptyState title={t("classes.none")} />
             </Card>
           ) : (
             <div className="flex flex-col gap-(--space-6)">
@@ -82,7 +82,7 @@ function Progress({ id }: { id: string }) {
             </Card>
             <Card title={t("progress.marks")}>
               {student.marks.length === 0 ? (
-                <EmptyState>{t("progress.noMarks")}</EmptyState>
+                <EmptyState title={t("progress.noMarks")} />
               ) : (
                 <Rows>
                   {student.marks.map((row) => (
@@ -95,7 +95,7 @@ function Progress({ id }: { id: string }) {
                         {row.absent
                           ? t("status.absent")
                           : t("format.outOf", { value: number(row.mark ?? ""), max: number(row.max_mark) })}
-                        {!row.published && <StatusBadge tone="neutral">{t("progress.notPublished")}</StatusBadge>}
+                        {!row.published && <ToneBadge tone="neutral">{t("progress.notPublished")}</ToneBadge>}
                       </span>
                     </Row>
                   ))}
@@ -104,7 +104,7 @@ function Progress({ id }: { id: string }) {
             </Card>
             <Card title={t("progress.assignments")}>
               {student.assignments.length === 0 ? (
-                <EmptyState>{t("progress.noAssignments")}</EmptyState>
+                <EmptyState title={t("progress.noAssignments")} />
               ) : (
                 <Rows>
                   {student.assignments.map((row) => (
@@ -167,7 +167,7 @@ function Progress({ id }: { id: string }) {
             }
           >
             {student.referrals.length === 0 ? (
-              <EmptyState>{t("requests.none")}</EmptyState>
+              <EmptyState title={t("requests.none")} />
             ) : (
               <Rows>
                 {student.referrals.map((item) => (

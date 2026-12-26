@@ -64,7 +64,7 @@ export default function AttendancePage() {
                   onChange={(next) => setUrl({ date: next === data.today ? "" : next })}
                 />
                 {sessions.length === 0 ? (
-                  <EmptyState>{t("attendance.noClasses")}</EmptyState>
+                  <EmptyState title={t("attendance.noClasses")} />
                 ) : (
                   <section>
                     <h2 className="mb-(--space-2) font-semibold">{t("attendance.chooseClass")}</h2>

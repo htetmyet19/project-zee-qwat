@@ -15,7 +15,7 @@ import {
   Row,
   Rows,
   Status,
-  StatusBadge,
+  ToneBadge,
 } from "../_components/ui";
 
 const TO_DO = ["not_started", "draft", "returned"];
@@ -33,7 +33,7 @@ export default function MarksPage() {
           return (
             <div className="flex flex-col gap-(--space-6)">
               <Card title={t("marks.choose")}>
-                {todo.length === 0 ? <EmptyState>{t("marks.none")}</EmptyState> : <Papers papers={todo} />}
+                {todo.length === 0 ? <EmptyState title={t("marks.none")} /> : <Papers papers={todo} />}
               </Card>
               {others.length > 0 && (
                 <Card>
@@ -74,11 +74,11 @@ function Papers({ papers }: { papers: PaperProgress[] }) {
               </p>
             </div>
             {!paper.open ? (
-              <StatusBadge tone="neutral">{t("marks.notHeld")}</StatusBadge>
+              <ToneBadge tone="neutral">{t("marks.notHeld")}</ToneBadge>
             ) : TO_DO.includes(paper.status) && paper.students > paper.entered ? (
-              <StatusBadge tone="warning">
+              <ToneBadge tone="warning">
                 {t("marks.left", { count: number(paper.students - paper.entered) })}
-              </StatusBadge>
+              </ToneBadge>
             ) : (
               <Status value={paper.status} />
             )}

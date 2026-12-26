@@ -50,7 +50,7 @@ export default function ClassesPage() {
               </div>
               {data.classes.length === 0 ? (
                 <Card>
-                  <EmptyState>{t("classes.none")}</EmptyState>
+                  <EmptyState title={t("classes.none")} />
                 </Card>
               ) : (
                 data.classes.map((item) => (

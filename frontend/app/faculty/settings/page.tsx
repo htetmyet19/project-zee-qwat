@@ -15,7 +15,7 @@ import {
   Message,
   PageHeader,
   QueryState,
-  StatusBadge,
+  ToneBadge,
 } from "../_components/ui";
 
 export default function SettingsPage() {
@@ -29,7 +29,7 @@ export default function SettingsPage() {
         <QueryState query={query}>{(settings) => <Preferences settings={settings} />}</QueryState>
         <Card
           title={t("settings.account")}
-          action={<StatusBadge tone="neutral">{soon("badge")}</StatusBadge>}
+          action={<ToneBadge tone="neutral">{soon("badge")}</ToneBadge>}
         >
           <p className="text-muted-foreground">{t("settings.accountSoon")}</p>
         </Card>

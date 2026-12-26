@@ -21,7 +21,7 @@ import {
   Row,
   Rows,
   Status,
-  StatusBadge,
+  ToneBadge,
   Written,
 } from "../../_components/ui";
 import { AssignmentForm } from "../AssignmentForm";
@@ -109,7 +109,7 @@ function Submissions({ item }: { item: AssignmentDetail }) {
   return (
     <Card title={t("assignments.submissions")}>
       {item.students.length === 0 ? (
-        <EmptyState>{t("attendance.noStudents")}</EmptyState>
+        <EmptyState title={t("attendance.noStudents")} />
       ) : (
         <Rows>
           {item.students.map((student) => (
@@ -119,7 +119,7 @@ function Submissions({ item }: { item: AssignmentDetail }) {
               ) : (
                 <>
                   <span className="font-semibold">{name(student.name)}</span>
-                  <StatusBadge tone="neutral">{t("assignments.notHandedIn")}</StatusBadge>
+                  <ToneBadge tone="neutral">{t("assignments.notHandedIn")}</ToneBadge>
                 </>
               )}
             </Row>
@@ -151,10 +151,10 @@ function SubmissionRow({ studentName, submission, max }: { studentName: string; 
         {submission.feedback && <Written>{submission.feedback}</Written>}
       </div>
       <div className="flex flex-wrap items-center gap-(--space-2)">
-        {submission.late && <StatusBadge tone="warning">{t("assignments.late")}</StatusBadge>}
-        <StatusBadge tone={returned ? "success" : "warning"}>
+        {submission.late && <ToneBadge tone="warning">{t("assignments.late")}</ToneBadge>}
+        <ToneBadge tone={returned ? "success" : "warning"}>
           {returned ? t("assignments.returned") : t("assignments.waiting")}
-        </StatusBadge>
+        </ToneBadge>
         <FormDialog
           trigger={returned ? t("assignments.changeGrade") : t("assignments.grade")}
           title={t("assignments.gradeFor", { name: studentName })}

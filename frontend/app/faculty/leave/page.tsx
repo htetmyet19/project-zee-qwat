@@ -42,7 +42,7 @@ export default function LeaveRequestsPage() {
           <div className="flex flex-col gap-(--space-6)">
             <Card title={t("leave.requests")}>
               {data.requests.length === 0 ? (
-                <EmptyState>{t("requests.none")}</EmptyState>
+                <EmptyState title={t("requests.none")} />
               ) : (
                 <Rows>
                   {data.requests.map((item) => (
@@ -84,7 +84,7 @@ export default function LeaveRequestsPage() {
             <Card>
               <Disclosure label={t("leave.attendance")}>
                 {data.attendance.length === 0 ? (
-                  <EmptyState>{t("leave.noAttendance")}</EmptyState>
+                  <EmptyState title={t("leave.noAttendance")} />
                 ) : (
                   <Rows>
                     {data.attendance.map((day) => (

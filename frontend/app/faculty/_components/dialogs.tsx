@@ -1,16 +1,9 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
+import { Modal } from "@/components/Modal";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
 import { useFacultyQuery, useSend } from "@/app/faculty/_lib/api";
 import type { RequestItem } from "@/app/faculty/_lib/types";
@@ -18,9 +11,11 @@ import type { RequestItem } from "@/app/faculty/_lib/types";
 import { FacultyForm, type FieldSpec, type Payload } from "./FacultyForm";
 import { Card, FileLink, Message, QueryState, Row, Rows, Status, Written } from "./ui";
 
-const PANEL = "max-h-[90svh] gap-(--space-4) overflow-y-auto rounded-(--card-radius) p-(--card-padding) sm:max-w-lg";
-
-/** A button that opens a form in a dialog and closes it after a successful save. */
+/**
+ * A button that opens a form in a window and closes it after a successful save.
+ * Once something is typed, only Cancel closes it: a stray tap outside must not
+ * throw a teacher's work away.
+ */
 export function FormDialog({
   trigger,
   title,
@@ -34,31 +29,40 @@ export function FormDialog({
   variant?: "default" | "outline";
   children: (close: () => void) => ReactNode;
 }) {
-  const { t } = useFacultyFormat();
+  const { common } = useFacultyFormat();
   const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  function change(next: boolean) {
+    setOpen(next);
+    setTyped(false);
+  }
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant={variant} className="h-11 px-(--space-4) md:h-(--button-height)">
-          {trigger}
-        </Button>
-      </DialogTrigger>
-      <DialogContent
-        showCloseButton={false}
-        className={PANEL}
-        // A stray tap outside must not throw away what was typed.
-        onInteractOutside={(event) => event.preventDefault()}
+    <>
+      <Button
+        ref={button}
+        variant={variant}
+        onClick={() => change(true)}
+        className="h-11 px-(--space-4) md:h-(--button-height)"
       >
-        <DialogTitle className="text-(length:--font-size-section) leading-normal font-semibold">{title}</DialogTitle>
-        <DialogDescription className={description ? undefined : "sr-only"}>{description ?? title}</DialogDescription>
-        {children(() => setOpen(false))}
-        <DialogClose asChild>
-          <Button variant="ghost" className="h-11 justify-self-start md:h-(--button-height)">
-            {t("actions.cancel")}
-          </Button>
-        </DialogClose>
-      </DialogContent>
-    </Dialog>
+        {trigger}
+      </Button>
+      <Modal
+        open={open}
+        onOpenChange={(next) => !typed && change(next)}
+        title={title}
+        description={description}
+        hideCloseButton
+        returnFocusTo={button}
+      >
+        <div className="contents" onInput={() => setTyped(true)}>
+          {children(() => change(false))}
+        </div>
+        <Button variant="ghost" onClick={() => change(false)} className="h-11 self-start md:h-(--button-height)">
+          {common("cancel")}
+        </Button>
+      </Modal>
+    </>
   );
 }
 
@@ -82,28 +86,32 @@ export function ConfirmDialog({
   onClose: () => void;
   children?: ReactNode;
 }) {
-  const { t } = useFacultyFormat();
+  const { t, common } = useFacultyFormat();
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
-      <DialogContent showCloseButton={false} className={PANEL}>
-        <DialogTitle className="text-(length:--font-size-section) leading-normal font-semibold">{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
-        {children}
-        <div className="flex flex-wrap gap-(--space-3)">
-          <Button onClick={onConfirm} disabled={pending} className="h-11 px-(--space-4) md:h-(--button-height)">
-            {pending ? t("state.saving") : confirm}
-          </Button>
+    <Modal
+      open={open}
+      onOpenChange={(next) => !next && !pending && onClose()}
+      title={title}
+      description={description}
+      hideCloseButton
+      footer={
+        <>
           <Button
             variant="outline"
             onClick={onClose}
             disabled={pending}
             className="h-11 px-(--space-4) md:h-(--button-height)"
           >
-            {t("actions.cancel")}
+            {common("cancel")}
           </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+          <Button onClick={onConfirm} disabled={pending} className="h-11 px-(--space-4) md:h-(--button-height)">
+            {pending ? t("state.saving") : confirm}
+          </Button>
+        </>
+      }
+    >
+      {children}
+    </Modal>
   );
 }
 

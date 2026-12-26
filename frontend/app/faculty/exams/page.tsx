@@ -15,7 +15,7 @@ import {
   QueryState,
   Row,
   Rows,
-  StatusBadge,
+  ToneBadge,
   Written,
 } from "../_components/ui";
 
@@ -35,7 +35,7 @@ export default function ExamsPage() {
               <>
                 {coming.length === 0 && (
                   <Card>
-                    <EmptyState>{t("exams.none")}</EmptyState>
+                    <EmptyState title={t("exams.none")} />
                   </Card>
                 )}
                 {coming.map((exam) => (
@@ -102,7 +102,7 @@ function PaperRow({ paper }: { paper: Exams["exams"][number]["papers"][number] }
           {t("format.timeRoom", { from: time(paper.starts), to: time(paper.ends), room: number(paper.room) })}
         </p>
         {paper.duty && (
-          <StatusBadge tone="warning">{t("exams.duty", { role: t(`exams.duties.${paper.duty}`) })}</StatusBadge>
+          <ToneBadge tone="warning">{t("exams.duty", { role: t(`exams.duties.${paper.duty}`) })}</ToneBadge>
         )}
         {paper.question_paper && (
           <p className="mt-(--space-2)">

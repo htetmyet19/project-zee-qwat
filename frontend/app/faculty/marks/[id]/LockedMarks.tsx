@@ -10,7 +10,7 @@ import type { MarkSheetPage, MarkValue } from "@/app/faculty/_lib/types";
 
 import { FormDialog } from "../../_components/dialogs";
 import { FacultyForm } from "../../_components/FacultyForm";
-import { Message, Row, Rows, Status, StatusBadge, Written } from "../../_components/ui";
+import { Message, Row, Rows, Status, ToneBadge, Written } from "../../_components/ui";
 import { MarkField } from "./MarkField";
 
 export function LockedMarks({ sheet }: { sheet: MarkSheetPage }) {
@@ -25,7 +25,7 @@ export function LockedMarks({ sheet }: { sheet: MarkSheetPage }) {
           <Row key={student.id}>
             <span className="font-semibold">{name(student.name)}</span>
             {student.absent ? (
-              <StatusBadge tone="error">{t("status.absent")}</StatusBadge>
+              <ToneBadge tone="error">{t("status.absent")}</ToneBadge>
             ) : (
               <span className="tabular-nums">
                 {t("format.outOf", { value: number(student.mark ?? ""), max: number(sheet.paper.max_mark) })}{" "}

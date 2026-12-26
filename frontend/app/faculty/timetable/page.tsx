@@ -9,7 +9,7 @@ import type { TeacherContext, Timetable } from "@/app/faculty/_lib/types";
 import { DayStepper } from "../_components/DayStepper";
 import { RequestDialog, RequestHistory } from "../_components/dialogs";
 import { LessonRow } from "../_components/lesson";
-import { Card, Choice, EmptyState, PageHeader, QueryState, Rows, StatusBadge } from "../_components/ui";
+import { Card, Choice, EmptyState, PageHeader, QueryState, Rows, ToneBadge } from "../_components/ui";
 
 export default function TimetablePage() {
   const { t, date: showDate, className } = useFacultyFormat();
@@ -68,7 +68,7 @@ function Lessons({ today }: { today: string }) {
           view === "day" ? (
             <Card>
               {lessons.length === 0 ? (
-                <EmptyState>{t("timetable.none")}</EmptyState>
+                <EmptyState title={t("timetable.none")} />
               ) : (
                 <Rows>
                   {lessons.map((lesson) => (
@@ -95,10 +95,10 @@ function Lessons({ today }: { today: string }) {
                   <Card
                     key={day}
                     title={showDate(day)}
-                    action={day === today ? <StatusBadge tone="info">{t("timetable.today")}</StatusBadge> : undefined}
+                    action={day === today ? <ToneBadge tone="info">{t("timetable.today")}</ToneBadge> : undefined}
                   >
                     {items.length === 0 ? (
-                      <EmptyState>{t("timetable.none")}</EmptyState>
+                      <EmptyState title={t("timetable.none")} />
                     ) : (
                       <Rows>
                         {items.map((lesson) => (

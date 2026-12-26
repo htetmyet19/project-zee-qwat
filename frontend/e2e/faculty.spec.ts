@@ -67,7 +67,7 @@ for (const language of ["en", "my"] as const) {
       await expect(page).toHaveURL(new RegExp(`${href}$`));
       const main = page.getByRole("main");
       await expect(main.getByRole("heading", { level: 1 })).toHaveCount(1);
-      await expect(main.locator(".animate-pulse")).toHaveCount(0);
+      await expect(main.locator(".animate-spin")).toHaveCount(0);
       await expect(main.getByRole("alert"), key).toHaveCount(0);
       await expect(main).not.toContainText(/faculty\.\w+/); // an untranslated key
       await expect(main).toContainText((language === "en" ? en : my).faculty.sampleData);
@@ -273,7 +273,7 @@ test.describe("on a phone", () => {
       await expect(page).toHaveURL(new RegExp(`${href}$`));
       const main = page.getByRole("main");
       await expect(main.getByRole("heading", { level: 1 })).toHaveCount(1);
-      await expect(main.locator(".animate-pulse")).toHaveCount(0);
+      await expect(main.locator(".animate-spin")).toHaveCount(0);
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(sideways, key).toBeLessThanOrEqual(0);
       const small = await main

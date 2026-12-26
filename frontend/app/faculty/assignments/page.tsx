@@ -7,7 +7,7 @@ import { useFacultyQuery } from "@/app/faculty/_lib/api";
 import type { Assignment } from "@/app/faculty/_lib/types";
 
 import { FormDialog } from "../_components/dialogs";
-import { Card, EmptyState, PageHeader, QueryState, Row, Rows, Status, StatusBadge } from "../_components/ui";
+import { Card, EmptyState, PageHeader, QueryState, Row, Rows, Status, ToneBadge } from "../_components/ui";
 import { AssignmentForm } from "./AssignmentForm";
 
 export default function AssignmentsPage() {
@@ -33,7 +33,7 @@ export default function AssignmentsPage() {
         <QueryState query={query}>
           {(items) =>
             items.length === 0 ? (
-              <EmptyState>{t("assignments.none")}</EmptyState>
+              <EmptyState title={t("assignments.none")} />
             ) : (
               <Rows>
                 {items.map((item) => (
@@ -55,9 +55,9 @@ export default function AssignmentsPage() {
                         <span>{t("assignments.received", { count: number(item.received) })}</span>
                       )}
                       {item.pending > 0 && (
-                        <StatusBadge tone="warning">
+                        <ToneBadge tone="warning">
                           {t("assignments.toCheck", { count: number(item.pending) })}
-                        </StatusBadge>
+                        </ToneBadge>
                       )}
                       <Status value={item.status} />
                     </div>

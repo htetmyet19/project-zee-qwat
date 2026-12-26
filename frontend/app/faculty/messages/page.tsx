@@ -41,7 +41,7 @@ export default function MessagesPage() {
           <QueryState query={threads}>
             {(items) =>
               items.length === 0 ? (
-                <EmptyState>{t("messages.none")}</EmptyState>
+                <EmptyState title={t("messages.none")} />
               ) : (
                 <div className="divide-y">
                   {items.map((thread) => (

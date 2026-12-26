@@ -23,7 +23,7 @@ export function Summary() {
       <QueryState query={classes}>
         {(data) =>
           data.classes.length === 0 ? (
-            <EmptyState>{t("classes.none")}</EmptyState>
+            <EmptyState title={t("classes.none")} />
           ) : (
             <div className="flex flex-col gap-(--space-4)">
               <div className="flex max-w-xs flex-col gap-(--space-2)">

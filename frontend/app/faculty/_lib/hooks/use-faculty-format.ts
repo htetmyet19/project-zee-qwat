@@ -10,6 +10,8 @@ import type { Bilingual, ClassRef } from "@/app/faculty/_lib/types";
 export function useFacultyFormat() {
   const locale = useLocale();
   const t = useTranslations("faculty");
+  /** Words every portal shares, such as Cancel and Try again. */
+  const common = useTranslations("common");
 
   const number = (value: string | number) => localDigits(value, locale);
   const name = (value: Bilingual) => (locale === "my" ? value.my : value.en);
@@ -42,5 +44,5 @@ export function useFacultyFormat() {
     return errorText(code, params);
   };
 
-  return { t, locale, number, name, className, time, date, dateTime, range, error, errorText };
+  return { t, common, locale, number, name, className, time, date, dateTime, range, error, errorText };
 }
