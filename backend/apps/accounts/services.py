@@ -9,13 +9,22 @@ LOGIN_LOCK_WINDOW = timedelta(minutes=15)
 
 
 def is_login_locked(email: str, ip: str | None) -> bool:
-    """True when this email + IP pair has LOGIN_MAX_FAILURES failures inside the window."""
-    failures = LoginEvent.objects.filter(
+    """True when this email + IP pair has LOGIN_MAX_FAILURES failures inside the window.
+
+    Only failures after the pair's most recent successful login count, so a
+    correct sign-in resets the counter.
+    """
+    attempts = LoginEvent.objects.filter(
         email=email,
         ip_address=ip,  # None matches IS NULL, so unknown-IP attempts share one bucket
-        success=False,
         created_at__gte=timezone.now() - LOGIN_LOCK_WINDOW,
     )
+    last_success = (
+        attempts.filter(success=True).order_by("-created_at").values_list("created_at", flat=True).first()
+    )
+    failures = attempts.filter(success=False)
+    if last_success is not None:
+        failures = failures.filter(created_at__gt=last_success)
     return failures.count() >= LOGIN_MAX_FAILURES
 
 

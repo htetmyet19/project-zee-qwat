@@ -3,9 +3,11 @@ from datetime import timedelta
 import pytest
 from django.contrib.auth import authenticate
 from django.utils import timezone
-from rest_framework.test import APIClient
+from rest_framework.test import APIClient, APIRequestFactory, force_authenticate
+from rest_framework.views import APIView
 
-from apps.accounts.models import LoginEvent
+from apps.accounts.models import LoginEvent, Role
+from apps.accounts.permissions import IsSchoolAdmin
 
 
 def test_csrf_endpoint_sets_cookie(api_client):
@@ -70,13 +72,27 @@ def test_lockout_expires_after_15_minutes(api_client, make_user):
     assert api_client.post("/api/auth/login/", {"email": "faculty@demo.test", "password": "Str0ng-pass-123"}, format="json").status_code == 200
 
 
+def test_successful_login_resets_failure_count(api_client, make_user):
+    make_user(email="faculty@demo.test")
+    good = {"email": "faculty@demo.test", "password": "Str0ng-pass-123"}
+    bad = {"email": "faculty@demo.test", "password": "bad"}
+    for _ in range(4):
+        api_client.post("/api/auth/login/", bad, format="json")
+    assert api_client.post("/api/auth/login/", good, format="json").status_code == 200
+    api_client.post("/api/auth/logout/")
+    api_client.post("/api/auth/login/", bad, format="json")
+    assert api_client.post("/api/auth/login/", good, format="json").status_code == 200
+
+
 def test_me_requires_login(api_client, db):
-    assert api_client.get("/api/auth/me/").status_code == 403
+    r = api_client.get("/api/auth/me/")
+    assert r.status_code == 401  # 401 = signed out; 403 is reserved for "not allowed"
+    assert r["WWW-Authenticate"] == "Session"
 
 
 def test_logout_ends_session(admin_client):
     assert admin_client.post("/api/auth/logout/").status_code == 204
-    assert admin_client.get("/api/auth/me/").status_code == 403
+    assert admin_client.get("/api/auth/me/").status_code == 401
 
 
 # --- additions beyond the brief's test list ---
@@ -133,3 +149,18 @@ def test_login_succeeds_with_csrf_token_from_csrf_endpoint(make_user):
     token = c.get("/api/auth/csrf/").cookies["csrftoken"].value
     r = c.post("/api/auth/login/", {"email": "faculty@demo.test", "password": "Str0ng-pass-123"}, format="json", HTTP_X_CSRFTOKEN=token)
     assert r.status_code == 200
+
+
+def test_deactivated_user_session_gets_401(admin_client, school_admin):
+    school_admin.is_active = False
+    school_admin.save()
+    assert admin_client.get("/api/auth/me/").status_code == 401
+
+
+def test_signed_in_wrong_role_is_still_403(make_user):
+    class _AdminOnly(APIView):
+        permission_classes = [IsSchoolAdmin]
+
+    request = APIRequestFactory().get("/admin-only/")
+    force_authenticate(request, user=make_user(email="faculty@demo.test", role=Role.FACULTY))
+    assert _AdminOnly.as_view()(request).status_code == 403

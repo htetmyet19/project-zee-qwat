@@ -49,3 +49,9 @@ def test_django_admin_user_add_page_loads(client, db):
 
 def test_api_schema_available(admin_client):
     assert admin_client.get("/api/schema/").status_code == 200
+
+
+def test_api_schema_generates_without_warnings(db, tmp_path):
+    # Catches an auth class (e.g. SessionAuthentication401) with no OpenAPI extension.
+    from django.core.management import call_command
+    call_command("spectacular", "--fail-on-warn", "--file", str(tmp_path / "schema.yml"))
