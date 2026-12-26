@@ -2,6 +2,9 @@
   "app": {
     "name": "ZeeQwat"
   },
+  "brand": {
+    "logoAlt": "ZeeQwat logo"
+  },
   "login": {
     "title": "Sign in",
     "subtitle": "Use the email and password from your school.",

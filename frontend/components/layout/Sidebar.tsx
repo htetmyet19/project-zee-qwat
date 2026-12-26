@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { Logo } from "@/components/brand/Logo";
 import { Badge } from "@/components/ui/badge";
 import { activeNavHref, type NavItem } from "@/lib/nav";
 
@@ -16,13 +17,15 @@ export function Sidebar({ items, portalName }: { items: SidebarItem[]; portalNam
   const t = useTranslations();
   const activeHref = activeNavHref(items, usePathname());
 
+  // The logo stands alone (it already carries the name); the portal name
+  // labels the sidebar for screen readers.
   return (
-    <aside className="sticky top-0 flex h-svh w-(--sidebar-width) shrink-0 flex-col border-r bg-sidebar">
-      <div className="flex h-(--header-height) shrink-0 items-center border-b px-(--space-6)">
-        <p className="flex items-baseline gap-(--space-2)">
-          <span className="text-(length:--font-size-section) font-semibold text-primary">{t("app.name")}</span>
-          <span className="text-muted-foreground">{portalName}</span>
-        </p>
+    <aside
+      aria-label={portalName}
+      className="sticky top-0 flex h-svh w-(--sidebar-width) shrink-0 flex-col border-r bg-sidebar"
+    >
+      <div className="flex shrink-0 justify-center border-b px-(--space-6) py-(--space-4)">
+        <Logo size={112} className="rounded-(--card-radius)" />
       </div>
       <nav aria-label={t("layout.mainNav")} className="flex-1 overflow-y-auto p-(--space-3)">
         <ul className="flex flex-col gap-(--space-1)">

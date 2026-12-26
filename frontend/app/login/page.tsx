@@ -8,6 +8,7 @@ import { use, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -86,7 +87,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center p-(--space-6)">
+    <main className="flex flex-1 flex-col items-center justify-center gap-(--space-6) p-(--space-6)">
+      <Logo size={160} priority className="rounded-(--card-radius)" />
       <div className="w-full max-w-sm rounded-(--card-radius) border bg-card p-(--card-padding) shadow-sm">
         <p className="text-(length:--font-size-section) font-semibold text-primary">{tApp("name")}</p>
         <h1 className="mt-(--space-4) text-(length:--font-size-page) font-semibold">{t("title")}</h1>
