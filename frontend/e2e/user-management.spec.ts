@@ -171,7 +171,22 @@ test("admin search finds the user and the audit log shows the creation", async (
   const target = page.getByRole("link", { name: renamed, exact: true });
   const entry = main.getByRole("row").filter({ hasText: "User created" }).filter({ has: target });
   await expect(entry).toHaveCount(1);
-  await expect(entry).toContainText(`full_name: — → ${user.fullName}`);
+  await expect(entry).toContainText(`Full name: — → ${user.fullName}`);
+});
+
+test("clicking a link while a search is still pending still navigates", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/users");
+  const main = page.getByRole("main");
+
+  // Well inside the 300 ms typing pause: the late search must not write
+  // /admin/users back over the new page's URL.
+  await main.getByRole("searchbox", { name: "Search users" }).fill("teacher");
+  await main.getByRole("link", { name: "Audit log" }).click();
+  await expect(page).toHaveURL(atPath("/admin/audit-log"));
+  await expect(main.getByRole("heading", { name: "Audit log" })).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(page).toHaveURL(atPath("/admin/audit-log"));
 });
 
 test("dashboard shows the seeded counts", async ({ page }) => {
