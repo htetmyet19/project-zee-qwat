@@ -91,6 +91,8 @@ docs/             architecture, design system, module notes
 
 Read **[CONTRIBUTING.md](CONTRIBUTING.md)** before your first commit. In short: each developer works on their own `dev/<module>` branch, nobody pushes to `main`, and work reaches `main` through a reviewed pull request every few days.
 
+**New team members:** read **[docs/team-guide.md](docs/team-guide.md)** first. It covers the stack, folder layout, Padauk theme, shared layout, languages, security rules and Git workflow, and ends with an AI prompt to paste into your assistant.
+
 ## Design
 
 The team chose the **Padauk** theme (fresh greens with padauk-flower yellow). It replaces the earlier Thanaka theme. Tokens are in [`frontend/styles/theme.css`](frontend/styles/theme.css), and the rules are in [`docs/design/design-system.md`](docs/design/design-system.md).
