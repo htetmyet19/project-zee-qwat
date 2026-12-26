@@ -100,13 +100,31 @@ export interface Invoice {
   amount: number;
 }
 
+export type InvoiceStatus = "paid" | "partlyPaid" | "unpaid";
+
+/** An invoice with its payments applied. */
+export interface InvoiceView {
+  id: string;
+  number: string;
+  title: string;
+  dueDate: string;
+  amount: number;
+  paid: number;
+  remaining: number;
+  status: InvoiceStatus;
+  /** Separate from `status`: an invoice can be partly paid and overdue. */
+  overdue: boolean;
+}
+
+export type PaymentMethod = "cash" | "bank" | "wallet";
+
 export interface Payment {
   id: string;
   childId: string;
   invoiceId: string;
   receiptNumber: string;
   date: string;
-  method: "cash" | "bank" | "wallet";
+  method: PaymentMethod;
   amount: number;
 }
 
@@ -115,6 +133,24 @@ export interface FeeSummary {
   overdue: number;
   /** Earliest due date that has not passed yet and still has something to pay. */
   nextDueDate: string | null;
+}
+
+export interface FeesData {
+  summary: FeeSummary;
+  /** Still to pay first (soonest due first), then paid (newest first). */
+  invoices: InvoiceView[];
+  /** Newest first. */
+  payments: { id: string; receiptNumber: string; date: string; method: PaymentMethod; amount: number; invoiceTitle: string }[];
+}
+
+export interface Receipt {
+  schoolName: string;
+  receiptNumber: string;
+  date: string;
+  method: PaymentMethod;
+  amount: number;
+  child: Child;
+  invoice: { number: string; title: string };
 }
 
 export interface DashboardData {

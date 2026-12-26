@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { getAttendance, getChild, getChildren, getDashboard } from "./data";
+import { getAttendance, getChild, getChildren, getDashboard, getFees, getReceipt, toInvoiceView } from "./data";
 import { pathForChild } from "./nav";
-import { CHILDREN, EXAMS, HOMEWORK, INVOICES, LESSONS, LINKED_CHILD_IDS, RESULTS } from "./sample-data";
+import {
+  CHILDREN,
+  EXAMS,
+  HOMEWORK,
+  INVOICES,
+  LESSONS,
+  LINKED_CHILD_IDS,
+  PAYMENTS,
+  RESULTS,
+} from "./sample-data";
 
 const NOT_FOUND = "NEXT_HTTP_ERROR_FALLBACK;404";
 const BLOCKED = "s-1003";
@@ -21,6 +30,8 @@ describe("access to children", () => {
     await expect(getChild(childId)).rejects.toMatchObject({ digest: NOT_FOUND });
     await expect(getDashboard(childId)).rejects.toMatchObject({ digest: NOT_FOUND });
     await expect(getAttendance(childId, "2026-12")).rejects.toMatchObject({ digest: NOT_FOUND });
+    await expect(getFees(childId)).rejects.toMatchObject({ digest: NOT_FOUND });
+    await expect(getReceipt(childId, "p-10")).rejects.toMatchObject({ digest: NOT_FOUND });
   });
 });
 
@@ -145,6 +156,82 @@ describe("attendance", () => {
       expect((await getAttendance("s-1001", month)).month).toBe("2026-12");
     },
   );
+});
+
+describe("invoice status", () => {
+  const invoice = { ...INVOICES[0], amount: 1000, dueDate: "2026-12-15" };
+  const status = (paid: number, today: string) => {
+    const payments = paid > 0 ? [{ ...PAYMENTS[0], invoiceId: invoice.id, amount: paid }] : [];
+    const view = toInvoiceView(invoice, payments, today);
+    return [view.status, view.overdue, view.paid, view.remaining];
+  };
+
+  it("is paid, partly paid or unpaid, and separately overdue", () => {
+    expect(status(1000, "2026-12-30")).toEqual(["paid", false, 1000, 0]);
+    expect(status(400, "2026-12-10")).toEqual(["partlyPaid", false, 400, 600]);
+    expect(status(400, "2026-12-30")).toEqual(["partlyPaid", true, 400, 600]);
+    expect(status(0, "2026-12-10")).toEqual(["unpaid", false, 0, 1000]);
+    expect(status(0, "2026-12-30")).toEqual(["unpaid", true, 0, 1000]);
+  });
+
+  it("is not overdue on the due date itself", () => {
+    expect(status(0, "2026-12-15")).toEqual(["unpaid", false, 0, 1000]);
+  });
+});
+
+describe("fees", () => {
+  it("has the same totals as the dashboard, equal to what the invoices still owe", async () => {
+    const { summary, invoices } = await getFees("s-1001");
+    expect(summary).toEqual((await getDashboard("s-1001")).fees);
+    expect(invoices.reduce((sum, invoice) => sum + invoice.remaining, 0)).toBe(summary.balance);
+  });
+
+  it("lists unpaid invoices first, soonest due first, then paid ones", async () => {
+    const { invoices } = await getFees("s-1001");
+    expect(invoices.map((invoice) => [invoice.title, invoice.status, invoice.overdue])).toEqual([
+      ["Term 2 tuition", "partlyPaid", true],
+      ["Examination fee", "partlyPaid", false],
+      ["Science lab fee", "unpaid", false],
+      ["Term 1 tuition", "paid", false],
+      ["Admission fee", "paid", false],
+    ]);
+  });
+
+  it("lists only this child's payments, newest first", async () => {
+    expect((await getFees("s-1001")).payments.map((payment) => payment.id)).toEqual(["p-4", "p-3", "p-2", "p-1"]);
+  });
+
+  it("never takes more than an invoice's amount, and pays only the child's own invoices", () => {
+    for (const invoice of INVOICES) {
+      expect(toInvoiceView(invoice, PAYMENTS, "2026-12-30").remaining).toBeGreaterThanOrEqual(0);
+    }
+    for (const payment of PAYMENTS) {
+      expect(INVOICES.find((invoice) => invoice.id === payment.invoiceId)?.childId).toBe(payment.childId);
+    }
+  });
+});
+
+describe("receipts", () => {
+  it("opens for the child it belongs to", async () => {
+    expect(await getReceipt("s-1001", "p-3")).toMatchObject({
+      receiptNumber: "RCT-2026-0790",
+      date: "2026-12-10",
+      method: "wallet",
+      amount: 700000,
+      child: { name: "Aung Myat" },
+      invoice: { number: "INV-2026-0874", title: "Term 2 tuition" },
+    });
+  });
+
+  it.each([
+    ["a sibling's receipt", "s-1002", "p-3"],
+    ["a blocked child's receipt under a linked child", "s-1001", "p-10"],
+    ["a blocked child's own receipt", "s-1003", "p-10"],
+    ["an unknown receipt", "s-1001", "p-99"],
+    ["a receipt number instead of an ID", "s-1001", "RCT-2026-0790"],
+  ])("refuses %s", async (_, childId, receiptId) => {
+    await expect(getReceipt(childId, receiptId)).rejects.toMatchObject({ digest: NOT_FOUND });
+  });
 });
 
 describe("pathForChild", () => {

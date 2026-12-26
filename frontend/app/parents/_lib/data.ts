@@ -22,9 +22,20 @@ import {
   NOTICES,
   PAYMENTS,
   RESULTS,
+  SCHOOL_NAME,
   TODAY,
 } from "./sample-data";
-import type { AttendanceMonth, Child, DashboardData, FeeSummary } from "./types";
+import type {
+  AttendanceMonth,
+  Child,
+  DashboardData,
+  FeesData,
+  FeeSummary,
+  Invoice,
+  InvoiceView,
+  Payment,
+  Receipt,
+} from "./types";
 
 const DASHBOARD_NOTICES = 3;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -61,7 +72,7 @@ export async function getDashboard(childId: string): Promise<DashboardData> {
     exams: EXAMS.filter((exam) => mine(exam) && exam.date >= TODAY).sort((a, b) =>
       a.date.localeCompare(b.date),
     ),
-    fees: feeSummary(child.id),
+    fees: feeSummary(invoicesFor(child.id)),
     lessons: LESSONS.filter((lesson) => mine(lesson) && lesson.weekday === weekday).sort((a, b) =>
       a.startTime.localeCompare(b.startTime),
     ),
@@ -96,23 +107,84 @@ export async function getAttendance(childId: string, month?: string): Promise<At
   };
 }
 
-function feeSummary(childId: string): FeeSummary {
-  const unpaid = INVOICES.filter((invoice) => invoice.childId === childId)
-    .map((invoice) => ({ dueDate: invoice.dueDate, balance: invoice.amount - paidOn(invoice.id) }))
-    .filter((invoice) => invoice.balance > 0);
-  const total = (items: typeof unpaid) => items.reduce((sum, item) => sum + item.balance, 0);
-  const upcoming = unpaid.filter((invoice) => invoice.dueDate >= TODAY).map((invoice) => invoice.dueDate);
+export async function getFees(childId: string): Promise<FeesData> {
+  const child = await getChild(childId);
+  const invoices = invoicesFor(child.id);
+  const titles = new Map(invoices.map((invoice) => [invoice.id, invoice.title]));
 
   return {
-    balance: total(unpaid),
-    overdue: total(unpaid.filter((invoice) => invoice.dueDate < TODAY)),
-    nextDueDate: upcoming.sort()[0] ?? null,
+    summary: feeSummary(invoices),
+    invoices: [
+      ...invoices.filter((item) => item.remaining > 0).sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+      ...invoices.filter((item) => item.remaining === 0).sort((a, b) => b.dueDate.localeCompare(a.dueDate)),
+    ],
+    payments: PAYMENTS.filter((payment) => payment.childId === child.id)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map(({ id, receiptNumber, date, method, amount, invoiceId }) => ({
+        id,
+        receiptNumber,
+        date,
+        method,
+        amount,
+        invoiceTitle: titles.get(invoiceId) ?? "",
+      })),
   };
 }
 
-function paidOn(invoiceId: string): number {
-  return PAYMENTS.filter((payment) => payment.invoiceId === invoiceId).reduce(
-    (sum, payment) => sum + payment.amount,
-    0,
+/** A receipt opens only under the child it belongs to; anything else is the same 404. */
+export async function getReceipt(childId: string, receiptId: string): Promise<Receipt> {
+  const child = await getChild(childId);
+  const payment = PAYMENTS.find((item) => item.id === receiptId && item.childId === child.id);
+  const invoice = INVOICES.find((item) => item.id === payment?.invoiceId && item.childId === child.id);
+  if (!payment || !invoice) {
+    notFound();
+  }
+  const { receiptNumber, date, method, amount } = payment;
+  return {
+    schoolName: SCHOOL_NAME,
+    receiptNumber,
+    date,
+    method,
+    amount,
+    child,
+    invoice: { number: invoice.number, title: invoice.title },
+  };
+}
+
+function invoicesFor(childId: string): InvoiceView[] {
+  return INVOICES.filter((invoice) => invoice.childId === childId).map((invoice) =>
+    toInvoiceView(invoice, PAYMENTS, TODAY),
   );
+}
+
+/** Applies an invoice's own payments. It becomes overdue the day after its due date. */
+export function toInvoiceView(invoice: Invoice, payments: Payment[], today: string): InvoiceView {
+  const { id, number, title, dueDate, amount } = invoice;
+  const paid = payments
+    .filter((payment) => payment.invoiceId === id)
+    .reduce((sum, payment) => sum + payment.amount, 0);
+  const remaining = amount - paid;
+  return {
+    id,
+    number,
+    title,
+    dueDate,
+    amount,
+    paid,
+    remaining,
+    status: remaining <= 0 ? "paid" : paid > 0 ? "partlyPaid" : "unpaid",
+    overdue: remaining > 0 && dueDate < today,
+  };
+}
+
+function feeSummary(invoices: InvoiceView[]): FeeSummary {
+  const unpaid = invoices.filter((invoice) => invoice.remaining > 0);
+  const total = (items: InvoiceView[]) => items.reduce((sum, item) => sum + item.remaining, 0);
+  const upcoming = unpaid.filter((invoice) => !invoice.overdue).map((invoice) => invoice.dueDate);
+
+  return {
+    balance: total(unpaid),
+    overdue: total(unpaid.filter((invoice) => invoice.overdue)),
+    nextDueDate: upcoming.sort()[0] ?? null,
+  };
 }

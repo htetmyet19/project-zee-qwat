@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 
 import { useText } from "../_lib/format";
-import type { AttendanceStatus } from "../_lib/types";
+import type { AttendanceStatus, InvoiceStatus, InvoiceView } from "../_lib/types";
 
 export type Tone = "success" | "warning" | "error" | "info" | "neutral";
 
@@ -35,4 +35,22 @@ export function AttendanceBadge({ status }: { status: AttendanceStatus }) {
   const { t } = useText();
 
   return <StatusBadge tone={ATTENDANCE_TONES[status]}>{t(`attendanceStatus.${status}`)}</StatusBadge>;
+}
+
+const INVOICE_TONES: Record<InvoiceStatus, Tone> = {
+  paid: "success",
+  partlyPaid: "warning",
+  unpaid: "neutral",
+};
+
+/** How much is paid, plus a second badge when the rest is overdue. */
+export function InvoiceBadges({ invoice }: { invoice: Pick<InvoiceView, "status" | "overdue"> }) {
+  const { t } = useText();
+
+  return (
+    <span className="flex flex-wrap gap-(--space-1)">
+      <StatusBadge tone={INVOICE_TONES[invoice.status]}>{t(`fees.status.${invoice.status}`)}</StatusBadge>
+      {invoice.overdue && <StatusBadge tone="error">{t("fees.status.overdue")}</StatusBadge>}
+    </span>
+  );
 }

@@ -19,6 +19,8 @@ import type {
 /** The demo's fixed "today" (a Wednesday), so it looks the same on any day. */
 export const TODAY = "2026-12-30";
 
+export const SCHOOL_NAME = "Demo Private School";
+
 export const CHILDREN: Child[] = [
   {
     id: "s-1001",

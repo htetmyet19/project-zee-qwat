@@ -41,7 +41,8 @@
       "title": "Fee balance",
       "overdue": "{amount} overdue",
       "nextDue": "Due {date}",
-      "clear": "Nothing to pay"
+      "clear": "Nothing to pay",
+      "view": "View fees"
     },
     "timetable": {
       "title": "Today's timetable",
@@ -83,6 +84,47 @@
     "date": "Date",
     "status": "Status",
     "empty": "There are no attendance records for {month}."
+  },
+  "fees": {
+    "title": "Fees",
+    "note": "Payments are made through the school and checked by Finance.",
+    "balance": "Balance to pay",
+    "nextDue": "Next payment due {date}",
+    "overdueTotal": "Overdue amount",
+    "nothingOverdue": "Nothing overdue",
+    "invoices": "Invoices",
+    "noInvoices": "No invoices yet.",
+    "due": "Due {date}",
+    "wasDue": "Was due {date}",
+    "amount": "Amount",
+    "paid": "Paid",
+    "remaining": "Remaining",
+    "status": {
+      "paid": "Paid",
+      "partlyPaid": "Partly paid",
+      "unpaid": "Unpaid",
+      "overdue": "Overdue"
+    },
+    "payments": "Payment history",
+    "noPayments": "No payments yet.",
+    "paidOn": "{date}, {method}",
+    "method": {
+      "cash": "Cash",
+      "bank": "Bank transfer",
+      "wallet": "Mobile wallet"
+    },
+    "receipt": "Receipt {number}"
+  },
+  "receipt": {
+    "title": "Payment receipt",
+    "number": "Receipt number",
+    "child": "Student",
+    "invoice": "Invoice",
+    "date": "Payment date",
+    "method": "Payment method",
+    "amount": "Amount paid",
+    "print": "Print receipt",
+    "back": "Back to fees"
   },
   "notFound": {
     "title": "Page not found",

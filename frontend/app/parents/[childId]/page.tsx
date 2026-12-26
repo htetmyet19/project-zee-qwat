@@ -1,10 +1,10 @@
 import { BookOpen, CalendarCheck, ClipboardCheck, Wallet } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { AttendanceMinimum } from "../_components/AttendanceMinimum";
 import { Card, StatCard } from "../_components/Card";
 import { AttendanceBadge, StatusBadge } from "../_components/StatusBadge";
+import { TextLink } from "../_components/TextLink";
 import { getDashboard } from "../_lib/data";
 import { getText, useText } from "../_lib/format";
 import type { DashboardData } from "../_lib/types";
@@ -61,12 +61,9 @@ function Stats({ data }: { data: DashboardData }) {
             <StatusBadge tone="neutral">{t("dashboard.attendance.notRecorded")}</StatusBadge>
           )}
         </p>
-        <Link
-          href={`/parents/${data.child.id}/attendance`}
-          className="mt-(--space-2) inline-block font-medium text-primary underline-offset-4 hover:underline"
-        >
+        <TextLink href={`/parents/${data.child.id}/attendance`} className="mt-(--space-2)">
           {t("dashboard.attendance.view")}
-        </Link>
+        </TextLink>
       </StatCard>
 
       <StatCard icon={BookOpen} title={t("dashboard.homework.title")} value={String(homework.length)}>
@@ -97,6 +94,11 @@ function Stats({ data }: { data: DashboardData }) {
         ) : (
           t("dashboard.fees.clear")
         )}
+        <div>
+          <TextLink href={`/parents/${data.child.id}/fees`} className="mt-(--space-2)">
+            {t("dashboard.fees.view")}
+          </TextLink>
+        </div>
       </StatCard>
     </div>
   );
