@@ -227,6 +227,8 @@ function UsersPageContent() {
             isLoading={users.isPending || outOfRange}
             caption={t("table.caption")}
             onRowClick={(user) => router.push(`/admin/users/${user.id}`)}
+            // The name link is the keyboard way in; the row is for mouse users.
+            rowFocusable={false}
             className={users.isPlaceholderData ? "opacity-60 transition-opacity" : undefined}
             empty={
               <EmptyState

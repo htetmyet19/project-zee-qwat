@@ -92,6 +92,8 @@ describe("Users page", () => {
 
     act(() => (host.querySelector("tbody tr") as HTMLElement).click());
     expect(push).toHaveBeenCalledWith("/admin/users/7");
+    // The name link is the row's one tab stop; the row itself isn't a second one.
+    expect(host.querySelector("tbody tr")!.hasAttribute("tabindex")).toBe(false);
   });
 
   it("sends the filters and page from the URL", async () => {

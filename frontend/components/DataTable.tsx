@@ -4,8 +4,11 @@
 // sideways inside its own box on narrow screens, so the page never does.
 //
 // Clickable rows (onRowClick) are also reachable by keyboard: Tab to a row,
-// Enter to open it. If a row leads to a page, also render a real <Link> in one
-// cell so it can be opened in a new tab.
+// Enter to open it. Give each row ONE keyboard way in: either the focusable
+// row (onRowClick alone), or a real <Link> in a cell. If a row leads to a page
+// and you render a link (so it can open in a new tab), keep onRowClick for
+// mouse users but pass `rowFocusable={false}`, so keyboard users don't hit
+// every row twice (row, then link).
 
 import type { KeyboardEvent, ReactNode } from "react";
 
@@ -30,6 +33,11 @@ export interface DataTableProps<T> {
   /** Shown in place of the rows when there are none (e.g. an EmptyState). */
   empty: ReactNode;
   onRowClick?: (row: T) => void;
+  /**
+   * With onRowClick: make the row a tab stop that opens on Enter (default).
+   * Pass false when a link in one of the cells already opens the row.
+   */
+  rowFocusable?: boolean;
   /** Stable React key per row; defaults to `row.id`, then the row index. */
   rowKey?: (row: T, index: number) => string | number;
   /** Translated table name for screen readers. */
@@ -48,6 +56,7 @@ export function DataTable<T>({
   isLoading,
   empty,
   onRowClick,
+  rowFocusable = true,
   rowKey = defaultRowKey,
   caption,
   className,
@@ -98,8 +107,8 @@ export function DataTable<T>({
               <TableRow
                 key={rowKey(row, index)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                onKeyDown={onRowClick ? (event) => onRowKeyDown(event, row) : undefined}
-                tabIndex={onRowClick ? 0 : undefined}
+                onKeyDown={onRowClick && rowFocusable ? (event) => onRowKeyDown(event, row) : undefined}
+                tabIndex={onRowClick && rowFocusable ? 0 : undefined}
                 className={cn(
                   onRowClick &&
                     "cursor-pointer outline-none hover:bg-(--hover-bg) focus-visible:bg-(--hover-bg) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",

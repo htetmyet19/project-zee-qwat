@@ -105,6 +105,24 @@ describe("DataTable", () => {
     expect(onRowClick).toHaveBeenCalledWith({ id: 7, name: "Aye" });
   });
 
+  it("keeps a clickable row out of the tab order when a link in it already opens the row", () => {
+    const onRowClick = vi.fn();
+    render(
+      <DataTable
+        columns={[{ key: "name", header: "Name", cell: (row: { id: number; name: string }) => <a href="/u/7">{row.name}</a> }]}
+        rows={[{ id: 7, name: "Aye" }]}
+        isLoading={false}
+        empty={null}
+        onRowClick={onRowClick}
+        rowFocusable={false}
+      />,
+    );
+    const row = host.querySelector("tbody tr") as HTMLTableRowElement;
+    expect(row.hasAttribute("tabindex")).toBe(false);
+    act(() => row.click());
+    expect(onRowClick).toHaveBeenCalledExactlyOnceWith({ id: 7, name: "Aye" });
+  });
+
   it("announces loading instead of rows", () => {
     render(<DataTable columns={columns} rows={[{ id: 1, name: "Aye" }]} isLoading empty={null} />);
     expect(host.querySelector('[role="status"]')!.textContent).toBe("Loading…");
