@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Label } from "@/components/ui/label";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useFacultyQuery } from "@/services/faculty";
-import type { AssignedClass, Classes } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useFacultyQuery } from "@/app/faculty/_lib/api";
+import type { AssignedClass, Classes } from "@/app/faculty/_lib/types";
 
 import { useClassSubjectField } from "../_components/ClassSubject";
 import { RequestDialog, RequestHistory } from "../_components/dialogs";

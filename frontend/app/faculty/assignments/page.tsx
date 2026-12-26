@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useFacultyQuery } from "@/services/faculty";
-import type { Assignment } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useFacultyQuery } from "@/app/faculty/_lib/api";
+import type { Assignment } from "@/app/faculty/_lib/types";
 
 import { FormDialog } from "../_components/dialogs";
 import { Card, EmptyState, PageHeader, QueryState, Row, Rows, Status, StatusBadge } from "../_components/ui";

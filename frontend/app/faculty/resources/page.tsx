@@ -3,9 +3,9 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useFacultyQuery, useSend } from "@/services/faculty";
-import type { Resource } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useFacultyQuery, useSend } from "@/app/faculty/_lib/api";
+import type { Resource } from "@/app/faculty/_lib/types";
 
 import { classSubjectValue, splitClassSubject, useClassSubjectField } from "../_components/ClassSubject";
 import { ConfirmDialog, FormDialog } from "../_components/dialogs";

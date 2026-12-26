@@ -3,12 +3,12 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
-import { ATTENDANCE_STATUSES, countMarks, markRest, type Marks } from "@/lib/faculty/attendance";
-import { readError } from "@/lib/faculty/errors";
-import { useDraft, useSend } from "@/services/faculty";
-import type { RegisterPage } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useUnsavedWarning } from "@/app/faculty/_lib/hooks/use-unsaved-warning";
+import { ATTENDANCE_STATUSES, countMarks, markRest, type Marks } from "@/app/faculty/_lib/attendance";
+import { readError } from "@/app/faculty/_lib/errors";
+import { useDraft, useSend } from "@/app/faculty/_lib/api";
+import type { RegisterPage } from "@/app/faculty/_lib/types";
 
 import { ConfirmDialog } from "../_components/dialogs";
 import { EmptyState, ErrorMessage } from "../_components/ui";

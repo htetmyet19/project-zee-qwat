@@ -1,6 +1,6 @@
 // Shapes returned by /api/teacher/ (see docs/faculty/phase-1.md).
 
-import type { AttendanceStatus } from "@/lib/faculty/attendance";
+import type { AttendanceStatus } from "@/app/faculty/_lib/attendance";
 
 export interface Bilingual {
   en: string;

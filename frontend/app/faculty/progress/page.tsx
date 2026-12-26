@@ -1,11 +1,11 @@
 "use client";
 
 import { Label } from "@/components/ui/label";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useUrlValues } from "@/hooks/use-url-values";
-import { ATTENDANCE_STATUSES } from "@/lib/faculty/attendance";
-import { useFacultyQuery, useSend } from "@/services/faculty";
-import type { ClassRef, StudentProgress, StudentRef } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useUrlValues } from "@/app/faculty/_lib/hooks/use-url-values";
+import { ATTENDANCE_STATUSES } from "@/app/faculty/_lib/attendance";
+import { useFacultyQuery, useSend } from "@/app/faculty/_lib/api";
+import type { ClassRef, StudentProgress, StudentRef } from "@/app/faculty/_lib/types";
 
 import { RequestDialog, RequestRow } from "../_components/dialogs";
 import { FacultyForm } from "../_components/FacultyForm";

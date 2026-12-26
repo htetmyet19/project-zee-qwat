@@ -3,9 +3,9 @@
 import { cn } from "cn";
 import { Check } from "lucide-react";
 
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { ATTENDANCE_STATUSES, type AttendanceStatus } from "@/lib/faculty/attendance";
-import type { StudentRef } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { ATTENDANCE_STATUSES, type AttendanceStatus } from "@/app/faculty/_lib/attendance";
+import type { StudentRef } from "@/app/faculty/_lib/types";
 
 const SELECTED: Record<AttendanceStatus, string> = {
   present: "has-checked:border-(--success) has-checked:bg-(--success-bg) has-checked:text-(--success)",

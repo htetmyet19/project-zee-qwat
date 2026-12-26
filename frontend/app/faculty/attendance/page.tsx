@@ -4,10 +4,10 @@ import { Check } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useUrlValues } from "@/hooks/use-url-values";
-import { useFacultyQuery } from "@/services/faculty";
-import type { AttendanceOptions, AttendanceSession, RegisterPage } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useUrlValues } from "@/app/faculty/_lib/hooks/use-url-values";
+import { useFacultyQuery } from "@/app/faculty/_lib/api";
+import type { AttendanceOptions, AttendanceSession, RegisterPage } from "@/app/faculty/_lib/types";
 
 import { DayStepper } from "../_components/DayStepper";
 import { Card, Choice, EmptyState, PageHeader, QueryState, Status } from "../_components/ui";

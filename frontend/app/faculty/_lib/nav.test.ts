@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/messages/en.json";
 import my from "@/messages/my.json";
 
-import { FACULTY_NAV } from "./faculty-nav";
+import { FACULTY_NAV } from "./nav";
 
 describe("FACULTY_NAV", () => {
   it("has Home and the 13 Faculty components, each with a real page", () => {

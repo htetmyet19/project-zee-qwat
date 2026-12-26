@@ -4,9 +4,9 @@ import { Bell } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useFacultyQuery } from "@/services/faculty";
-import type { TeacherContext } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useFacultyQuery } from "@/app/faculty/_lib/api";
+import type { TeacherContext } from "@/app/faculty/_lib/types";
 
 /** Opens the teacher's notifications and shows how many are new. */
 export function FacultyBell() {

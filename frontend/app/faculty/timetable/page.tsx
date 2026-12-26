@@ -1,10 +1,10 @@
 "use client";
 
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useUrlValues } from "@/hooks/use-url-values";
-import { addDays, weekOf } from "@/lib/faculty/dates";
-import { useFacultyQuery } from "@/services/faculty";
-import type { TeacherContext, Timetable } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useUrlValues } from "@/app/faculty/_lib/hooks/use-url-values";
+import { addDays, weekOf } from "@/app/faculty/_lib/dates";
+import { useFacultyQuery } from "@/app/faculty/_lib/api";
+import type { TeacherContext, Timetable } from "@/app/faculty/_lib/types";
 
 import { DayStepper } from "../_components/DayStepper";
 import { RequestDialog, RequestHistory } from "../_components/dialogs";

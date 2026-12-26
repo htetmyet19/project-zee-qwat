@@ -4,9 +4,9 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useChangeLocale } from "@/hooks/use-change-locale";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useFacultyQuery, useSend } from "@/services/faculty";
-import type { FacultySettings, SignIn } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useFacultyQuery, useSend } from "@/app/faculty/_lib/api";
+import type { FacultySettings, SignIn } from "@/app/faculty/_lib/types";
 
 import { ConfirmDialog } from "../_components/dialogs";
 import { FacultyForm } from "../_components/FacultyForm";

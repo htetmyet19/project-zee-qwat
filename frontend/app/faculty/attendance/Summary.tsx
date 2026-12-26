@@ -4,10 +4,10 @@ import { useState } from "react";
 
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { ATTENDANCE_STATUSES } from "@/lib/faculty/attendance";
-import { useFacultyQuery } from "@/services/faculty";
-import type { AttendanceSummary, Classes } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { ATTENDANCE_STATUSES } from "@/app/faculty/_lib/attendance";
+import { useFacultyQuery } from "@/app/faculty/_lib/api";
+import type { AttendanceSummary, Classes } from "@/app/faculty/_lib/types";
 
 import { Card, EmptyState, QueryState, Select } from "../_components/ui";
 

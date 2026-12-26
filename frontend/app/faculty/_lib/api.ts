@@ -4,7 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch, ensureCsrf, getCookie } from "@/lib/api";
-import type { FileRef } from "@/types/faculty";
+import type { FileRef } from "@/app/faculty/_lib/types";
 
 const BASE = "/api/teacher/";
 const KEY = "faculty";

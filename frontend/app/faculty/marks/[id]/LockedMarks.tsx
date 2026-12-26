@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { readError } from "@/lib/faculty/errors";
-import { checkRows, gradeFor, type MarkRow } from "@/lib/faculty/marks";
-import { useSend } from "@/services/faculty";
-import type { MarkSheetPage, MarkValue } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { readError } from "@/app/faculty/_lib/errors";
+import { checkRows, gradeFor, type MarkRow } from "@/app/faculty/_lib/marks";
+import { useSend } from "@/app/faculty/_lib/api";
+import type { MarkSheetPage, MarkValue } from "@/app/faculty/_lib/types";
 
 import { FormDialog } from "../../_components/dialogs";
 import { FacultyForm } from "../../_components/FacultyForm";

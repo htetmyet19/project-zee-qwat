@@ -5,10 +5,10 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { clockParts } from "@/lib/faculty/dates";
-import { useFacultyQuery } from "@/services/faculty";
-import type { Dashboard, DashboardLesson, TeacherContext } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { clockParts } from "@/app/faculty/_lib/dates";
+import { useFacultyQuery } from "@/app/faculty/_lib/api";
+import type { Dashboard, DashboardLesson, TeacherContext } from "@/app/faculty/_lib/types";
 
 import { FacultySearch } from "./_components/FacultySearch";
 import { attendanceHref, LessonRow } from "./_components/lesson";

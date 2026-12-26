@@ -11,10 +11,10 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { readError } from "@/lib/faculty/errors";
-import { fileUrl } from "@/services/faculty";
-import type { FileRef } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { readError } from "@/app/faculty/_lib/errors";
+import { fileUrl } from "@/app/faculty/_lib/api";
+import type { FileRef } from "@/app/faculty/_lib/types";
 
 export function PageHeader({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (

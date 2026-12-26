@@ -3,8 +3,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { addDays } from "@/lib/faculty/dates";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { addDays } from "@/app/faculty/_lib/dates";
 
 /** Moves by day or week with the date in words, because browsers write dates in different orders. */
 export function DayStepper({

@@ -1,8 +1,8 @@
 "use client";
 
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useFacultyQuery } from "@/services/faculty";
-import type { Profile } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useFacultyQuery } from "@/app/faculty/_lib/api";
+import type { Profile } from "@/app/faculty/_lib/types";
 
 import { RequestDialog, RequestHistory } from "../_components/dialogs";
 import { Card, PageHeader, QueryState, Status } from "../_components/ui";

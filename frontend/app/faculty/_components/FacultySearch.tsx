@@ -14,10 +14,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { FACULTY_TASKS, type SearchItem, searchItems } from "@/lib/faculty/search";
-import { useFacultyQuery } from "@/services/faculty";
-import type { Assignment, ClassRef, StudentRef } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { FACULTY_TASKS, type SearchItem, searchItems } from "@/app/faculty/_lib/search";
+import { useFacultyQuery } from "@/app/faculty/_lib/api";
+import type { Assignment, ClassRef, StudentRef } from "@/app/faculty/_lib/types";
 
 import { ErrorMessage, TextInput } from "./ui";
 

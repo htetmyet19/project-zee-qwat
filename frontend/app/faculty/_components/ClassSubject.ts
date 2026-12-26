@@ -1,6 +1,6 @@
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useFacultyQuery } from "@/services/faculty";
-import type { Classes } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useFacultyQuery } from "@/app/faculty/_lib/api";
+import type { Classes } from "@/app/faculty/_lib/types";
 
 import type { FieldSpec } from "./FacultyForm";
 

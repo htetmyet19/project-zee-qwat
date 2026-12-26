@@ -12,12 +12,12 @@ import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
-import { parseMark } from "@/lib/faculty/marks";
-import { type FacultyError, readError } from "@/lib/faculty/errors";
-import { uploadFile } from "@/services/faculty";
-import type { FileRef } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useUnsavedWarning } from "@/app/faculty/_lib/hooks/use-unsaved-warning";
+import { parseMark } from "@/app/faculty/_lib/marks";
+import { type FacultyError, readError } from "@/app/faculty/_lib/errors";
+import { uploadFile } from "@/app/faculty/_lib/api";
+import type { FileRef } from "@/app/faculty/_lib/types";
 
 import { Message, Select, Textarea, TextInput } from "./ui";
 

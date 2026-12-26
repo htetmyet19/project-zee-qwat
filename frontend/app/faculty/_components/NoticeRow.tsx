@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react";
 
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import type { NoticeItem } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import type { NoticeItem } from "@/app/faculty/_lib/types";
 
 import { Row, Status, Written } from "./ui";
 

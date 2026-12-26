@@ -1,8 +1,8 @@
 "use client";
 
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useSend } from "@/services/faculty";
-import type { Assignment } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useSend } from "@/app/faculty/_lib/api";
+import type { Assignment } from "@/app/faculty/_lib/types";
 
 import { classSubjectValue, splitClassSubject, useClassSubjectField } from "../_components/ClassSubject";
 import { FacultyForm } from "../_components/FacultyForm";

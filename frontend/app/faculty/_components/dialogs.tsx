@@ -11,9 +11,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useFacultyQuery, useSend } from "@/services/faculty";
-import type { RequestItem } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useFacultyQuery, useSend } from "@/app/faculty/_lib/api";
+import type { RequestItem } from "@/app/faculty/_lib/types";
 
 import { FacultyForm, type FieldSpec, type Payload } from "./FacultyForm";
 import { Card, FileLink, Message, QueryState, Row, Rows, Status, Written } from "./ui";

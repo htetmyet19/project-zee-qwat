@@ -3,9 +3,9 @@
 import { cn } from "cn";
 import { useState } from "react";
 
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useFacultyQuery, useSend } from "@/services/faculty";
-import type { Recipients, Thread } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useFacultyQuery, useSend } from "@/app/faculty/_lib/api";
+import type { Recipients, Thread } from "@/app/faculty/_lib/types";
 
 import { FormDialog, RequestDialog, RequestHistory } from "../_components/dialogs";
 import { FacultyForm, type FieldSpec } from "../_components/FacultyForm";

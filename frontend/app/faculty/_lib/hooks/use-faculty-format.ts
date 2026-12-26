@@ -2,10 +2,10 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
-import { clockParts, weekday } from "@/lib/faculty/dates";
-import { localDigits } from "@/lib/faculty/digits";
-import { readError } from "@/lib/faculty/errors";
-import type { Bilingual, ClassRef } from "@/types/faculty";
+import { clockParts, weekday } from "@/app/faculty/_lib/dates";
+import { localDigits } from "@/app/faculty/_lib/digits";
+import { readError } from "@/app/faculty/_lib/errors";
+import type { Bilingual, ClassRef } from "@/app/faculty/_lib/types";
 
 export function useFacultyFormat() {
   const locale = useLocale();

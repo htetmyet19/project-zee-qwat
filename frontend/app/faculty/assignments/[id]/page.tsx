@@ -4,10 +4,10 @@ import Link from "next/link";
 import { use, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { readError } from "@/lib/faculty/errors";
-import { useFacultyQuery, useSend } from "@/services/faculty";
-import type { AssignmentDetail, Submission } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { readError } from "@/app/faculty/_lib/errors";
+import { useFacultyQuery, useSend } from "@/app/faculty/_lib/api";
+import type { AssignmentDetail, Submission } from "@/app/faculty/_lib/types";
 
 import { ConfirmDialog, FormDialog } from "../../_components/dialogs";
 import { FacultyForm } from "../../_components/FacultyForm";

@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { ATTENDANCE_STATUSES, countMarks, type Marks } from "@/lib/faculty/attendance";
-import { useSend } from "@/services/faculty";
-import type { RegisterPage } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { ATTENDANCE_STATUSES, countMarks, type Marks } from "@/app/faculty/_lib/attendance";
+import { useSend } from "@/app/faculty/_lib/api";
+import type { RegisterPage } from "@/app/faculty/_lib/types";
 
 import { FormDialog } from "../_components/dialogs";
 import { FacultyForm } from "../_components/FacultyForm";

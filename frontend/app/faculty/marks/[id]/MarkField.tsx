@@ -1,8 +1,8 @@
 "use client";
 
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import type { MarkRow } from "@/lib/faculty/marks";
-import type { StudentRef } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import type { MarkRow } from "@/app/faculty/_lib/marks";
+import type { StudentRef } from "@/app/faculty/_lib/types";
 
 import { TextInput } from "../../_components/ui";
 

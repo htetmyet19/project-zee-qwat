@@ -1,8 +1,8 @@
 "use client";
 
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useFacultyQuery } from "@/services/faculty";
-import type { LeavePage } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useFacultyQuery } from "@/app/faculty/_lib/api";
+import type { LeavePage } from "@/app/faculty/_lib/types";
 
 import { RequestDialog, RequestRow } from "../_components/dialogs";
 import { LessonRow } from "../_components/lesson";

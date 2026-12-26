@@ -1,8 +1,8 @@
 "use client";
 
-import { useFacultyFormat } from "@/hooks/use-faculty-format";
-import { useFacultyQuery, useSend } from "@/services/faculty";
-import type { Exams, TeacherContext } from "@/types/faculty";
+import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
+import { useFacultyQuery, useSend } from "@/app/faculty/_lib/api";
+import type { Exams, TeacherContext } from "@/app/faculty/_lib/types";
 
 import { FormDialog, RequestDialog, RequestHistory } from "../_components/dialogs";
 import { FacultyForm } from "../_components/FacultyForm";
