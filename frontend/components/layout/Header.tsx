@@ -11,7 +11,7 @@ import { ProfileMenu } from "@/components/layout/ProfileMenu";
 import type { SidebarItem } from "@/components/layout/Sidebar";
 
 export function Header({ items, portalName }: { items: SidebarItem[]; portalName: string }) {
-  const nav = items.map(({ key, href }) => ({ key, href }));
+  const nav = items.map(({ key, href, subPages }) => ({ key, href, subPages }));
 
   return (
     <header className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center justify-between gap-(--space-2) border-b bg-(--header) px-(--space-3) md:gap-(--space-4) md:px-(--space-6)">

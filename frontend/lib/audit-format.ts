@@ -1,0 +1,114 @@
+// Turning audit-log entries (GET /api/admin/audit-logs/) into display text.
+
+import { SCHOOL_ROLES } from "@/lib/roles";
+import type { AuditLog, Role } from "@/types/api";
+
+/**
+ * Every action the audit-log API records and filters by (`AuditAction` in
+ * backend/apps/audit/models.py). Labels live under `audit.actions` in
+ * messages/*.json; the dots nest, so `user.created` is `audit.actions.user.created`.
+ */
+export const AUDIT_ACTIONS = [
+  "user.created",
+  "user.updated",
+  "user.role_changed",
+  "user.activated",
+  "user.deactivated",
+  "user.password_reset",
+  "user.account_set_up",
+] as const;
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+export function isAuditAction(value: string): value is AuditAction {
+  return (AUDIT_ACTIONS as readonly string[]).includes(value);
+}
+
+/**
+ * The user fields an audit entry's `changes` can hold (`EDITABLE_FIELDS` in
+ * backend/apps/accounts/services.py). Labels live under `audit.fields`.
+ */
+export const AUDIT_FIELDS = ["email", "full_name", "phone", "role", "preferred_language"] as const;
+
+export type AuditField = (typeof AUDIT_FIELDS)[number];
+
+const ROLES: readonly string[] = ["super_admin", ...SCHOOL_ROLES] satisfies Role[];
+const LANGUAGES = ["en", "my"] as const;
+
+/**
+ * Translated labels for formatChanges, made with next-intl by the caller (see
+ * app/admin/audit-log/page.tsx): field names from `audit.fields.*`, roles
+ * from `roles.*`, languages from `language.english` / `language.burmese`.
+ * Passing them in keeps this module free of React.
+ */
+export interface AuditLabels {
+  field: (field: AuditField) => string;
+  role: (role: Role) => string;
+  language: (language: (typeof LANGUAGES)[number]) => string;
+}
+
+const EMPTY = "—";
+
+function isAuditField(field: string): field is AuditField {
+  return (AUDIT_FIELDS as readonly string[]).includes(field);
+}
+
+/** A role or language code in the UI language; anything else as it is. */
+function formatFieldValue(field: string, value: unknown, labels: AuditLabels): string {
+  if (field === "role" && typeof value === "string" && ROLES.includes(value)) {
+    return labels.role(value as Role);
+  }
+  if (field === "preferred_language" && (value === "en" || value === "my")) {
+    return labels.language(value);
+  }
+  return formatValue(value);
+}
+
+function formatValue(value: unknown): string {
+  if (value === null || value === undefined) {
+    return EMPTY;
+  }
+  if (typeof value === "string") {
+    return value.trim() === "" ? EMPTY : value;
+  }
+  if (typeof value === "object") {
+    return JSON.stringify(value);
+  }
+  return String(value);
+}
+
+/**
+ * `{full_name: ["Old", "New"], role: ["faculty", "finance"]}` →
+ * `"Full name: Old → New; Role: Faculty → Finance"`, with field names, roles
+ * and languages from `labels` (so in the UI language). Unknown fields and
+ * values show as they are; null or blank values as `—`; no changes give `""`.
+ */
+export function formatChanges(changes: Record<string, [unknown, unknown]>, labels: AuditLabels): string {
+  return Object.entries(changes)
+    .map(([field, [before, after]]) => {
+      const name = isAuditField(field) ? labels.field(field) : field;
+      return `${name}: ${formatFieldValue(field, before, labels)} → ${formatFieldValue(field, after, labels)}`;
+    })
+    .join("; ");
+}
+
+/**
+ * The target user's name: the API's `target_name` (their current name) first.
+ * When that is null (the user was deleted), the entry itself may still tell
+ * us: users who acted on themselves (setting up their account), or a
+ * `full_name` in the changes (the new one). `null` otherwise, or when the
+ * target isn't a user.
+ */
+export function auditTargetName(log: AuditLog): string | null {
+  if (log.target_type !== "user") {
+    return null;
+  }
+  if (log.target_name) {
+    return log.target_name;
+  }
+  if (log.actor && String(log.actor.id) === log.target_id) {
+    return log.actor.full_name;
+  }
+  const fullName = Object.hasOwn(log.changes, "full_name") ? log.changes.full_name?.[1] : undefined;
+  return typeof fullName === "string" && fullName.trim() !== "" ? fullName : null;
+}

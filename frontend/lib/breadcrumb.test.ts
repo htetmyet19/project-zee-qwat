@@ -17,6 +17,10 @@ describe("breadcrumbFor", () => {
     expect(breadcrumbFor("/admin", ADMIN_NAV, "Admin", labelFor)).toEqual(["Admin", "Dashboard"]);
   });
 
+  it("names a sub-page under its section", () => {
+    expect(breadcrumbFor("/admin/audit-log", ADMIN_NAV, "Admin", labelFor)).toEqual(["Admin", "Users", "Audit log"]);
+  });
+
   it("names an unbuilt section", () => {
     expect(breadcrumbFor("/admin/timetable", ADMIN_NAV, "Admin", labelFor)).toEqual(["Admin", "Timetable"]);
   });

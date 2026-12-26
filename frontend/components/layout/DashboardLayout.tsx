@@ -1,5 +1,7 @@
-// Shared portal shell: sidebar, header and the page area. Each portal's
-// app/<portal>/layout.tsx renders it with its own NavItem list.
+// Shared portal shell: sidebar, header and the page area. Each portal renders
+// it with its own NavItem list, usually from app/<portal>/layout.tsx (Parents
+// renders it from app/parents/_components/PortalShell.tsx, because its nav
+// needs the child's ID).
 //
 // A Server Component, so it can read the session cookie and seed the ["me"]
 // query: the header and pages then render the user's name and school in the

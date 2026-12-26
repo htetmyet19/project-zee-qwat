@@ -27,6 +27,30 @@
       "generic": "We couldn't sign you in. Please try again."
     }
   },
+  "activate": {
+    "title": "Set up your account",
+    "subtitle": "Choose a password to finish setting up your ZeeQwat account.",
+    "password": "New password",
+    "passwordHint": "At least 8 characters.",
+    "confirm": "Confirm password",
+    "submit": "Set password",
+    "submitting": "Setting password…",
+    "signIn": "Go to sign in",
+    "errors": {
+      "passwordTooShort": "Use at least 8 characters.",
+      "passwordMismatch": "The passwords don't match.",
+      "generic": "We couldn't set up your account. Please try again.",
+      "password_too_short": "This password is too short. Use at least 8 characters.",
+      "password_too_common": "This password is too common. Choose one that's harder to guess.",
+      "password_entirely_numeric": "This password can't be only numbers.",
+      "password_too_similar": "This password is too similar to your account details, such as your email."
+    },
+    "done": {
+      "title": "Your account is ready",
+      "description": "You can now sign in with your email and new password."
+    },
+    "invalid": "This link is invalid or has expired. Ask your school admin for a new one."
+  },
   "logout": {
     "action": "Log out",
     "inProgress": "Logging out…",
@@ -67,6 +91,7 @@
     "reports": "Reports",
     "settings": "Settings",
     "events": "Events",
+    "auditLog": "Audit log",
     "fees": "Fees"
   },
   "layout": {
@@ -80,7 +105,7 @@
     "search": {
       "label": "Search",
       "placeholder": "Search…",
-      "unavailable": "Search arrives with user management."
+      "unavailable": "Search across the app is coming soon."
     },
     "notifications": {
       "label": "Notifications",
@@ -96,10 +121,228 @@
     "badge": "Coming soon",
     "description": "We're still building {section}. It will appear here when it's ready."
   },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "optional": "(optional)",
+    "retry": "Try again",
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Previous",
+      "next": "Next",
+      "summary": "{from}–{to} of {total}",
+      "page": "Page {page} of {pages}"
+    },
+    "status": {
+      "active": "Active",
+      "pending": "Pending",
+      "inactive": "Inactive"
+    }
+  },
   "admin": {
     "portalName": "Admin",
     "dashboard": {
-      "welcome": "Welcome, {name}"
+      "welcome": "Welcome, {name}",
+      "stats": {
+        "students": "Total students",
+        "teachers": "Total teachers",
+        "staff": "Total staff"
+      },
+      "forbidden": {
+        "title": "You don't have access to the school summary",
+        "description": "Only school admins can see these figures. Ask your school admin if you need access."
+      },
+      "loadError": {
+        "title": "We couldn't load the school summary",
+        "description": "Check your connection and try again."
+      }
+    },
+    "users": {
+      "title": "Users",
+      "subtitle": "Add staff, students and parents, and manage who can sign in.",
+      "auditLog": "Audit log",
+      "create": "Create user",
+      "search": {
+        "label": "Search users",
+        "placeholder": "Search by name, email or phone"
+      },
+      "filters": {
+        "role": "Role",
+        "allRoles": "All roles",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "clear": "Clear filters"
+      },
+      "table": {
+        "caption": "School users",
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "status": "Status",
+        "phone": "Phone"
+      },
+      "empty": {
+        "title": "No users found",
+        "filtered": "Try another search or clear the filters."
+      },
+      "forbidden": {
+        "title": "You don't have access to user management",
+        "description": "Only school admins can manage users. Ask your school admin if you need access."
+      },
+      "loadError": {
+        "title": "We couldn't load the users",
+        "description": "Check your connection and try again."
+      },
+      "createModal": {
+        "title": "Create user",
+        "description": "The user gets a one-time link to set their own password.",
+        "submit": "Create user",
+        "submitting": "Creating…",
+        "failed": "We couldn't create the user. Please try again.",
+        "createdTitle": "User created",
+        "createdDescription": "{name} ({email}) can now set up their account with the link below.",
+        "done": "Done"
+      },
+      "activationLink": {
+        "label": "Activation link",
+        "copy": "Copy",
+        "copied": "Copied",
+        "copyFailed": "Couldn't copy the link. Select it and copy it yourself.",
+        "warning": "This link is shown only once. Share it with the user.",
+        "expires": "It expires on {date}."
+      },
+      "form": {
+        "email": "Email",
+        "fullName": "Full name",
+        "phone": "Phone",
+        "role": "Role",
+        "rolePlaceholder": "Choose a role",
+        "language": "Preferred language",
+        "errors": {
+          "emailInvalid": "Enter a valid email address.",
+          "nameRequired": "Enter the user's full name.",
+          "nameTooLong": "Use 150 characters or fewer.",
+          "phoneTooLong": "Use 30 characters or fewer.",
+          "roleRequired": "Choose a role.",
+          "languageRequired": "Choose a language."
+        }
+      },
+      "rules": {
+        "duplicateEmail": "A user with this email already exists.",
+        "roleNotAllowed": "This role can't be assigned here.",
+        "ownRole": "You can't change your own role.",
+        "ownAccount": "You can't deactivate your own account.",
+        "alreadyInactive": "This user is already inactive.",
+        "alreadyActive": "This user is already active.",
+        "activateFirst": "Activate this user before resetting their password.",
+        "ownPassword": "You can't reset your own password here.",
+        "noPermission": "You no longer have permission to do this."
+      },
+      "detail": {
+        "back": "Back to users",
+        "notFound": {
+          "title": "User not found",
+          "description": "This user doesn't exist, or belongs to another school."
+        },
+        "loadError": {
+          "title": "We couldn't load this user",
+          "description": "Check your connection and try again."
+        },
+        "tabs": {
+          "details": "Details",
+          "loginHistory": "Login history"
+        },
+        "form": {
+          "save": "Save changes",
+          "saving": "Saving…",
+          "saved": "Changes saved.",
+          "failed": "We couldn't save the changes. Please try again.",
+          "linkCancelled": "The earlier activation link no longer works, because the email address changed. Use Reset password to get a new link for the user."
+        },
+        "actions": {
+          "deactivate": "Deactivate",
+          "activate": "Activate",
+          "resetPassword": "Reset password",
+          "done": "Done",
+          "failed": "We couldn't complete this action. Please try again.",
+          "deactivateTitle": "Deactivate {name}?",
+          "deactivateDescription": "They're signed out at once and can't sign in until you activate them again. Their records are kept.",
+          "deactivating": "Deactivating…",
+          "activateTitle": "Activate {name}?",
+          "activateDescription": "They can sign in again with their current password. If they haven't set one yet, you'll get a new activation link to share.",
+          "activating": "Activating…",
+          "resetTitle": "Reset {name}'s password?",
+          "resetDescription": "Their current password and any earlier activation link stop working. You'll get a new one-time link to share with them.",
+          "resetting": "Resetting…",
+          "activatedTitle": "User activated",
+          "activatedDescription": "{name} hasn't set a password yet. Share this link so they can set up their account.",
+          "resetDoneTitle": "Password reset",
+          "resetDoneDescription": "Share this link with {name} so they can set a new password."
+        },
+        "history": {
+          "caption": "Login history",
+          "time": "Time",
+          "result": "Result",
+          "ip": "IP address",
+          "browser": "Browser",
+          "success": "Success",
+          "failed": "Failed",
+          "empty": "No sign-ins yet",
+          "loadError": "We couldn't load the login history"
+        }
+      }
+    },
+    "auditLog": {
+      "title": "Audit log",
+      "subtitle": "Changes to your school's user accounts, newest first.",
+      "back": "Back to users",
+      "filters": {
+        "action": "Action",
+        "allActions": "All actions",
+        "clear": "Clear filter"
+      },
+      "table": {
+        "caption": "Audit log",
+        "time": "Time",
+        "actor": "Done by",
+        "action": "Action",
+        "target": "User",
+        "changes": "Changes"
+      },
+      "userTarget": "User #{id}",
+      "empty": {
+        "title": "No activity yet",
+        "filtered": "Nothing recorded for this action. Try another one."
+      },
+      "forbidden": {
+        "title": "You don't have access to the audit log",
+        "description": "Only school admins can see the audit log. Ask your school admin if you need access."
+      },
+      "loadError": {
+        "title": "We couldn't load the audit log",
+        "description": "Check your connection and try again."
+      }
+    }
+  },
+  "audit": {
+    "actions": {
+      "user": {
+        "created": "User created",
+        "updated": "Details updated",
+        "role_changed": "Role changed",
+        "activated": "Account activated",
+        "deactivated": "Account deactivated",
+        "password_reset": "Password reset",
+        "account_set_up": "Account set up"
+      }
+    },
+    "fields": {
+      "email": "Email",
+      "full_name": "Full name",
+      "phone": "Phone",
+      "role": "Role",
+      "preferred_language": "Preferred language"
     }
   },
   "parents": {

@@ -38,10 +38,17 @@ describe("ADMIN_NAV", () => {
     }
   });
 
-  it("has a nav.<key> label in en.json for every item", () => {
+  it("has a nav.<key> label in en.json for every item and sub-page", () => {
     const labels: Record<string, string> = messages.nav;
     for (const item of ADMIN_NAV) {
       expect(labels[item.key], item.key).toBeTruthy();
+      for (const sub of item.subPages ?? []) {
+        expect(labels[sub.key], sub.key).toBeTruthy();
+      }
     }
+  });
+
+  it("files the audit log under Users", () => {
+    expect(ADMIN_NAV.find((i) => i.key === "users")!.subPages).toEqual([{ key: "auditLog", href: "/admin/audit-log" }]);
   });
 });
