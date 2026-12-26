@@ -71,14 +71,14 @@ Dashboard counts in slice 1 come from active users by role: **students** = `stud
 
 **Create a user**
 1. The admin fills in name, email, phone (optional), role and preferred language.
-2. The account is created **inactive, with no usable password**.
+2. The account is created **with no usable password** (status **Pending**). It's technically active, but nobody can log in until a password is set. Only deactivation makes an account inactive, so deactivating always cancels outstanding links.
 3. A one-time activation link is generated and "sent" (printed to the console in development). It is also shown once to the admin so they can share it.
-4. The user opens the link and sets their own password, which activates the account.
+4. The user opens the link and sets their own password. Status becomes **Active**.
 5. An audit entry is recorded.
 
 **Reset a password:** the admin clicks "Reset password". A new one-time link is issued and the old password stops working. Audit entry recorded.
 
-**Deactivate:** the user can no longer log in, and their existing sessions end. Audit entry recorded. Admins can't deactivate themselves or the last active school admin of their school.
+**Deactivate:** the user can no longer log in, and their existing sessions end. Audit entry recorded. Admins can't deactivate themselves or change their own role, so every school always keeps at least one active school admin. Reactivating a user who never set a password issues a fresh activation link.
 
 **Login:** email + password. Every attempt, successful or failed, is recorded in login history with time, IP address and browser. Repeated failures are rate-limited.
 
@@ -97,6 +97,8 @@ Dashboard counts in slice 1 come from active users by role: **students** = `stud
   - `school` (empty only for `super_admin`)
   - `preferred_language` (`en`/`my`)
   - `is_active`
+
+  Status shown to admins: **Inactive** if deactivated, otherwise **Pending** if no password is set yet, otherwise **Active**.
 - **School isolation:**
   - every school-owned model has a `school` foreign key
   - API views get their data through a shared base class that always filters by the signed-in user's school
