@@ -252,6 +252,7 @@
     }
   },
   "faculty": {
+    "sampleData": "Sample data. Nothing is saved or sent.",
     "format": {
       "class": "{grade} ({section})",
       "classSubject": "{class} · {subject}",
@@ -708,7 +709,7 @@
     "settings": {
       "title": "Settings",
       "language": "Language",
-      "languageHint": "Saved to your account and used on this device now.",
+      "languageHint": "Used on this phone or computer.",
       "notifications": "Notify me about",
       "notify": {
         "decisions": "Decisions on my requests and marks",
@@ -736,7 +737,9 @@
         "sharing": "Do not share student marks, contacts or concerns outside the school.",
         "device": "This portal does not store student records in your browser. On a shared computer, always log out.",
         "audit": "Important actions, such as submitting marks, are recorded with your name and the time."
-      }
+      },
+      "account": "Password and signed-in devices",
+      "accountSoon": "Changing your password and signing out other devices will be possible here later. Until then, ask the school office."
     },
     "search": {
       "open": "Search",
@@ -766,7 +769,6 @@
         "announcement": "Read or write announcements",
         "concern": "Tell the school about a worry",
         "profile": "Correct my phone or address",
-        "password": "Change my password",
         "language": "Change the language"
       }
     },
@@ -833,7 +835,8 @@
       "password_too_short": "Use at least 8 characters.",
       "password_too_common": "This password is too common.",
       "password_entirely_numeric": "Use letters as well as numbers.",
-      "password_too_similar": "This is too close to your name or email."
+      "password_too_similar": "This is too close to your name or email.",
+      "not_connected": "This page is not connected to the school's records yet."
     }
   }
 }

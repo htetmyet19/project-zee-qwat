@@ -104,7 +104,6 @@ export const FACULTY_TASKS = [
     words: "worry concern safeguarding danger abuse safety bully စိုးရိမ် ဘေးကင်း အန္တရာယ် နှိပ်စက် အနိုင်ကျင့်",
   },
   { key: "profile", href: "/faculty/profile", words: "profile phone address my details correct ကိုယ်ရေး ဖုန်း လိပ်စာ" },
-  { key: "password", href: "/faculty/settings", words: "password security sign in settings စကားဝှက် လုံခြုံ ဆက်တင်" },
   {
     key: "language",
     href: "/faculty/settings",

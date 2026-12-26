@@ -1,19 +1,32 @@
-// Data hooks for the Faculty portal. Every request goes through the shared
-// apiFetch, so it uses the Next proxy, the session cookie and the CSRF token.
+// Data hooks for the Faculty portal, and the only place its pages get data from.
+//
+// Pull request 1: everything is sample data and nothing is sent anywhere.
+// PR 2: switch back to apiFetch; delete sample-data.ts and sample-api.ts.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { apiFetch, ensureCsrf, getCookie } from "@/lib/api";
-import type { FileRef } from "@/app/faculty/_lib/types";
+import { ApiError } from "@/lib/api";
 
-const BASE = "/api/teacher/";
+import type { FileRef } from "./types";
+
 const KEY = "faculty";
 
-/** Reads /api/teacher/<path>. Pass null to wait until the path is known. */
+/** Sample data must never look like real records, so production builds refuse it. */
+const SAMPLE_DATA_ALLOWED =
+  process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_FACULTY_SAMPLE_DATA === "1";
+
+async function sample() {
+  if (!SAMPLE_DATA_ALLOWED) {
+    throw new ApiError(503, { code: "not_connected" });
+  }
+  return import("./sample-api");
+}
+
+/** Reads one path, such as "classes/". Pass null to wait until the path is known. */
 export function useFacultyQuery<T>(path: string | null) {
   return useQuery({
     queryKey: [KEY, path],
-    queryFn: () => apiFetch<T>(`${BASE}${path}`),
+    queryFn: async () => (await sample()).sampleGet<T>(path!),
     enabled: path !== null,
     staleTime: 30_000,
   });
@@ -25,11 +38,8 @@ export interface Send {
   body?: unknown;
 }
 
-export async function send<T>({ method, path, body }: Send): Promise<T> {
-  if (!getCookie("csrftoken")) {
-    await ensureCsrf();
-  }
-  return apiFetch<T>(`${BASE}${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+export async function send<T>(request: Send): Promise<T> {
+  return (await sample()).sampleSend<T>(request);
 }
 
 /** Writes, then refreshes every Faculty screen that shows related data (counts, lists, status). */
@@ -41,23 +51,15 @@ export function useSend<T = unknown>() {
   });
 }
 
-/** Stores a private file and returns its reference; attach it by ID in the next request. */
+/** Returns a reference to attach by ID in the next request. The sample keeps only the name and size. */
 export async function uploadFile(file: File): Promise<FileRef> {
-  if (!getCookie("csrftoken")) {
-    await ensureCsrf();
-  }
-  return apiFetch<FileRef>(`${BASE}files/`, {
-    method: "POST",
-    body: file,
-    headers: {
-      "Content-Type": "application/octet-stream",
-      "Content-Disposition": `attachment; filename*=utf-8''${encodeURIComponent(file.name)}`,
-    },
-  });
+  return (await sample()).sampleUpload(file);
 }
 
-export function fileUrl(id: string): string {
-  return `${BASE}files/${id}/`;
+/** Where a file can be downloaded, or null when it cannot. Sample files have no content. */
+export function fileUrl(id: string): string | null {
+  void id;
+  return null;
 }
 
 /**

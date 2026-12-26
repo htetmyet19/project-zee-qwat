@@ -1,4 +1,4 @@
-// Shapes returned by /api/teacher/ (see docs/faculty/phase-1.md).
+// The shapes every Faculty screen reads (see docs/faculty/phase-1.md).
 
 import type { AttendanceStatus } from "@/app/faculty/_lib/attendance";
 

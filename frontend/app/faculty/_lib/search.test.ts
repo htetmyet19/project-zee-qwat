@@ -65,6 +65,5 @@ describe("FACULTY_TASKS", () => {
     expect(task("ခွင့်")).toContain("leave");
     expect(task("parent")).toContain("message");
     expect(task("အိမ်စာ")).toContain("homework");
-    expect(task("စကားဝှက်")).toContain("password");
   });
 });
