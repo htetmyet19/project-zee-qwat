@@ -1,6 +1,7 @@
 // Turning audit-log entries (GET /api/admin/audit-logs/) into display text.
 
-import type { AuditLog } from "@/types/api";
+import { SCHOOL_ROLES } from "@/lib/roles";
+import type { AuditLog, Role } from "@/types/api";
 
 /**
  * Every action the audit-log API records and filters by (`AuditAction` in
@@ -23,7 +24,45 @@ export function isAuditAction(value: string): value is AuditAction {
   return (AUDIT_ACTIONS as readonly string[]).includes(value);
 }
 
+/**
+ * The user fields an audit entry's `changes` can hold (`EDITABLE_FIELDS` in
+ * backend/apps/accounts/services.py). Labels live under `audit.fields`.
+ */
+export const AUDIT_FIELDS = ["email", "full_name", "phone", "role", "preferred_language"] as const;
+
+export type AuditField = (typeof AUDIT_FIELDS)[number];
+
+const ROLES: readonly string[] = ["super_admin", ...SCHOOL_ROLES] satisfies Role[];
+const LANGUAGES = ["en", "my"] as const;
+
+/**
+ * Translated labels for formatChanges, made with next-intl by the caller (see
+ * app/admin/audit-log/page.tsx): field names from `audit.fields.*`, roles
+ * from `roles.*`, languages from `language.english` / `language.burmese`.
+ * Passing them in keeps this module free of React.
+ */
+export interface AuditLabels {
+  field: (field: AuditField) => string;
+  role: (role: Role) => string;
+  language: (language: (typeof LANGUAGES)[number]) => string;
+}
+
 const EMPTY = "—";
+
+function isAuditField(field: string): field is AuditField {
+  return (AUDIT_FIELDS as readonly string[]).includes(field);
+}
+
+/** A role or language code in the UI language; anything else as it is. */
+function formatFieldValue(field: string, value: unknown, labels: AuditLabels): string {
+  if (field === "role" && typeof value === "string" && ROLES.includes(value)) {
+    return labels.role(value as Role);
+  }
+  if (field === "preferred_language" && (value === "en" || value === "my")) {
+    return labels.language(value);
+  }
+  return formatValue(value);
+}
 
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) {
@@ -40,12 +79,16 @@ function formatValue(value: unknown): string {
 
 /**
  * `{full_name: ["Old", "New"], role: ["faculty", "finance"]}` →
- * `"full_name: Old → New; role: faculty → finance"`. Null or blank values show
- * as `—`; no changes give `""`.
+ * `"Full name: Old → New; Role: Faculty → Finance"`, with field names, roles
+ * and languages from `labels` (so in the UI language). Unknown fields and
+ * values show as they are; null or blank values as `—`; no changes give `""`.
  */
-export function formatChanges(changes: Record<string, [unknown, unknown]>): string {
+export function formatChanges(changes: Record<string, [unknown, unknown]>, labels: AuditLabels): string {
   return Object.entries(changes)
-    .map(([field, [before, after]]) => `${field}: ${formatValue(before)} → ${formatValue(after)}`)
+    .map(([field, [before, after]]) => {
+      const name = isAuditField(field) ? labels.field(field) : field;
+      return `${name}: ${formatFieldValue(field, before, labels)} → ${formatFieldValue(field, after, labels)}`;
+    })
     .join("; ");
 }
 

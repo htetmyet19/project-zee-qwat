@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { readPage, useUrlFilters } from "@/hooks/use-url-filters";
 import { ApiError, DRF_PAGE_SIZE } from "@/lib/api";
-import { AUDIT_ACTIONS, auditTargetName, formatChanges, isAuditAction } from "@/lib/audit-format";
+import { AUDIT_ACTIONS, type AuditLabels, auditTargetName, formatChanges, isAuditAction } from "@/lib/audit-format";
 import { useAuditLogs } from "@/services/admin-users";
 import type { AuditLog } from "@/types/api";
 
@@ -43,6 +43,14 @@ function AuditLogPageContent() {
   const t = useTranslations("admin.auditLog");
   const tActions = useTranslations("audit.actions");
   const tCommon = useTranslations("common");
+  const tFields = useTranslations("audit.fields");
+  const tRoles = useTranslations("roles");
+  const tLanguage = useTranslations("language");
+  const labels: AuditLabels = {
+    field: (field) => tFields(field),
+    role: (role) => tRoles(role),
+    language: (language) => tLanguage(language === "en" ? "english" : "burmese"),
+  };
   const format = useFormatter();
   const { filters, setFilters } = useUrlFilters(readFilters);
   const { action, page } = filters;
@@ -138,7 +146,7 @@ function AuditLogPageContent() {
       key: "changes",
       header: t("table.changes"),
       cell: (log) => {
-        const text = formatChanges(log.changes);
+        const text = formatChanges(log.changes, labels);
         if (!text) {
           return <span aria-hidden>—</span>;
         }

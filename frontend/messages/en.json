@@ -336,6 +336,13 @@
         "password_reset": "Password reset",
         "account_set_up": "Account set up"
       }
+    },
+    "fields": {
+      "email": "Email",
+      "full_name": "Full name",
+      "phone": "Phone",
+      "role": "Role",
+      "preferred_language": "Preferred language"
     }
   },
   "parents": {

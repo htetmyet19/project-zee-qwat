@@ -105,7 +105,7 @@ describe("Audit log page", () => {
       "Daw Admin",
       "User created",
       "Aye Aye Maung",
-      "full_name: — → Aye Aye; role: — → student",
+      "Full name: — → Aye Aye; Role: — → Student",
     ]);
     expect(first[0]).toContain("2026");
     expect(second.slice(1)).toEqual(["—", "Account deactivated", "User #9", "—"]);
@@ -119,7 +119,7 @@ describe("Audit log page", () => {
     vi.stubGlobal("fetch", respond(200, page([created])));
     await renderPage();
     const changes = host.querySelector("tbody tr td:last-child [title]")!;
-    expect(changes.getAttribute("title")).toBe("full_name: — → Aye Aye; role: — → student");
+    expect(changes.getAttribute("title")).toBe("Full name: — → Aye Aye; Role: — → Student");
   });
 
   it("sends the action filter and page from the URL, and ignores unknown actions", async () => {
@@ -170,5 +170,9 @@ describe("Audit log page", () => {
     vi.stubGlobal("fetch", respond(200, page([created])));
     await renderPage("my");
     expect(rows()[0][2]).toBe(my.audit.actions.user.created);
+    // Field names and role values too, not the raw keys.
+    expect(rows()[0][4]).toBe(
+      `${my.audit.fields.full_name}: — → Aye Aye; ${my.audit.fields.role}: — → ${my.roles.student}`,
+    );
   });
 });

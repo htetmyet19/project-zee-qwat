@@ -2,26 +2,43 @@ import { describe, expect, it } from "vitest";
 
 import type { AuditLog } from "@/types/api";
 
-import { AUDIT_ACTIONS, auditTargetName, formatChanges, isAuditAction } from "./audit-format";
+import { AUDIT_ACTIONS, type AuditLabels, auditTargetName, formatChanges, isAuditAction } from "./audit-format";
+
+// A stand-in for next-intl's t(): shows which label was asked for.
+const labels: AuditLabels = {
+  field: (field) => `<${field}>`,
+  role: (role) => `<role ${role}>`,
+  language: (language) => `<lang ${language}>`,
+};
 
 describe("formatChanges", () => {
-  it("lists each field as old → new, separated by semicolons", () => {
-    expect(formatChanges({ full_name: ["Old", "New"], role: ["faculty", "finance"] })).toBe(
-      "full_name: Old → New; role: faculty → finance",
+  it("lists each field as old → new, separated by semicolons, with translated names and values", () => {
+    expect(formatChanges({ full_name: ["Old", "New"], role: ["faculty", "finance"] }, labels)).toBe(
+      "<full_name>: Old → New; <role>: <role faculty> → <role finance>",
+    );
+    expect(formatChanges({ preferred_language: ["en", "my"], email: ["a@b.co", "c@d.co"] }, labels)).toBe(
+      "<preferred_language>: <lang en> → <lang my>; <email>: a@b.co → c@d.co",
     );
   });
 
   it("shows a dash for null or empty values", () => {
-    expect(formatChanges({ email: [null, "a@b.co"] })).toBe("email: — → a@b.co");
-    expect(formatChanges({ phone: ["", "  "] })).toBe("phone: — → —");
+    expect(formatChanges({ email: [null, "a@b.co"] }, labels)).toBe("<email>: — → a@b.co");
+    expect(formatChanges({ phone: ["", "  "] }, labels)).toBe("<phone>: — → —");
+    expect(formatChanges({ role: [null, "student"] }, labels)).toBe("<role>: — → <role student>");
   });
 
   it("is empty when nothing changed", () => {
-    expect(formatChanges({})).toBe("");
+    expect(formatChanges({}, labels)).toBe("");
+  });
+
+  it("keeps unknown fields and values as they are", () => {
+    expect(formatChanges({ nickname: ["a", "b"], role: ["faculty", "janitor"], preferred_language: ["en", "fr"] }, labels)).toBe(
+      "nickname: a → b; <role>: <role faculty> → janitor; <preferred_language>: <lang en> → fr",
+    );
   });
 
   it("prints numbers, booleans and objects readably", () => {
-    expect(formatChanges({ count: [1, 2], flag: [true, false], extra: [{ a: 1 }, undefined] })).toBe(
+    expect(formatChanges({ count: [1, 2], flag: [true, false], extra: [{ a: 1 }, undefined] }, labels)).toBe(
       'count: 1 → 2; flag: true → false; extra: {"a":1} → —',
     );
   });
