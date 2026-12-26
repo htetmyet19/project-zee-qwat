@@ -10,6 +10,7 @@
 
 import { notFound } from "next/navigation";
 
+import { summarizeAttendance } from "./attendance-rules";
 import {
   ATTENDANCE,
   CHILDREN,
@@ -23,14 +24,7 @@ import {
   RESULTS,
   TODAY,
 } from "./sample-data";
-import type {
-  AttendanceMonth,
-  AttendanceRecord,
-  AttendanceSummary,
-  Child,
-  DashboardData,
-  FeeSummary,
-} from "./types";
+import type { AttendanceMonth, Child, DashboardData, FeeSummary } from "./types";
 
 const DASHBOARD_NOTICES = 3;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -99,20 +93,6 @@ export async function getAttendance(childId: string, month?: string): Promise<At
     records: inMonth,
     previousMonth: months.find((item) => item < selected) ?? null,
     nextMonth: months.findLast((item) => item > selected) ?? null,
-  };
-}
-
-function summarizeAttendance(records: AttendanceRecord[]): AttendanceSummary {
-  const counts = { present: 0, late: 0, absent: 0, excused: 0 };
-  for (const { status } of records) {
-    counts[status] += 1;
-  }
-  const attended = counts.present + counts.late;
-  return {
-    ...counts,
-    total: records.length,
-    attended,
-    rate: records.length === 0 ? null : Math.round((attended / records.length) * 100),
   };
 }
 

@@ -1,5 +1,6 @@
 // ALL sample data for the Parents demo. Everyone and everything here is
-// fictional. Only _lib/data.ts may import this file; delete it when the real
+// fictional: a private high school (Grades 10 and 11) whose year runs June to
+// March. Only _lib/data.ts may import this file; delete it when the real
 // API is connected.
 
 import type {
@@ -23,7 +24,7 @@ export const CHILDREN: Child[] = [
     id: "s-1001",
     name: "Aung Myat",
     studentId: "DPS-2026-0147",
-    grade: "Grade 8",
+    grade: "Grade 11",
     section: "A",
     rollNumber: 12,
     classTeacher: "Daw Hnin Wai",
@@ -33,7 +34,7 @@ export const CHILDREN: Child[] = [
     id: "s-1002",
     name: "Su Myat Noe",
     studentId: "DPS-2026-0215",
-    grade: "Grade 5",
+    grade: "Grade 10",
     section: "B",
     rollNumber: 7,
     classTeacher: "U Min Thu",
@@ -44,7 +45,7 @@ export const CHILDREN: Child[] = [
     id: "s-1003",
     name: "Htet Arkar",
     studentId: "DPS-2026-0163",
-    grade: "Grade 8",
+    grade: "Grade 11",
     section: "B",
     rollNumber: 19,
     classTeacher: "Daw Ei Phyu",
@@ -69,7 +70,13 @@ const ATTENDANCE_EXCEPTIONS: Record<string, Record<string, AttendanceStatus>> = 
     "2026-12-17": "excused",
   },
   "s-1002": {
+    // Six days missed: 70% in November, below the school minimum.
     "2026-11-05": "absent",
+    "2026-11-09": "excused",
+    "2026-11-10": "excused",
+    "2026-11-11": "excused",
+    "2026-11-12": "excused",
+    "2026-11-13": "excused",
     "2026-12-11": "late",
     "2026-12-30": "late",
   },
@@ -103,34 +110,36 @@ export const ATTENDANCE: AttendanceRecord[] = Object.entries(ATTENDANCE_EXCEPTIO
 
 export const HOMEWORK: Homework[] = [
   { id: "h-1", childId: "s-1001", subject: "English", title: "Essay: a festival in my town", dueDate: "2026-12-29", submitted: false },
-  { id: "h-2", childId: "s-1001", subject: "Mathematics", title: "Linear equations, exercise 6.2", dueDate: "2026-12-31", submitted: false },
-  { id: "h-3", childId: "s-1001", subject: "Science", title: "Lab report: acids and bases", dueDate: "2027-01-05", submitted: false },
+  { id: "h-2", childId: "s-1001", subject: "Mathematics", title: "Quadratic functions, exercise 6.2", dueDate: "2026-12-31", submitted: false },
+  { id: "h-3", childId: "s-1001", subject: "Chemistry", title: "Lab report: acids and bases", dueDate: "2027-01-06", submitted: false },
   { id: "h-4", childId: "s-1001", subject: "Myanmar", title: "Poem summary", dueDate: "2026-12-22", submitted: true },
-  { id: "h-5", childId: "s-1002", subject: "Mathematics", title: "Fractions worksheet 4", dueDate: "2026-12-31", submitted: false },
-  { id: "h-6", childId: "s-1002", subject: "English", title: "Spelling list 12", dueDate: "2026-12-28", submitted: true },
-  { id: "h-7", childId: "s-1003", subject: "History", title: "Bagan timeline", dueDate: "2026-12-31", submitted: false },
+  { id: "h-5", childId: "s-1002", subject: "Physics", title: "Speed and velocity worksheet", dueDate: "2026-12-31", submitted: false },
+  { id: "h-6", childId: "s-1002", subject: "English", title: "Reading passage 12", dueDate: "2026-12-28", submitted: true },
+  { id: "h-7", childId: "s-1003", subject: "Biology", title: "Cell diagram", dueDate: "2026-12-31", submitted: false },
 ];
 
 export const EXAMS: Exam[] = [
   { id: "e-1", childId: "s-1001", name: "January monthly test", subject: "Mathematics", date: "2027-01-11", startTime: "09:00", room: "Hall 1" },
-  { id: "e-2", childId: "s-1001", name: "January monthly test", subject: "English", date: "2027-01-12", startTime: "09:00", room: "Hall 1" },
-  { id: "e-3", childId: "s-1001", name: "January monthly test", subject: "Science", date: "2027-01-13", startTime: "09:00", room: "Lab 2" },
+  { id: "e-2", childId: "s-1001", name: "January monthly test", subject: "Physics", date: "2027-01-12", startTime: "09:00", room: "Hall 1" },
+  { id: "e-3", childId: "s-1001", name: "January monthly test", subject: "Chemistry", date: "2027-01-13", startTime: "09:00", room: "Hall 1" },
   { id: "e-4", childId: "s-1001", name: "December monthly test", subject: "Mathematics", date: "2026-12-14", startTime: "09:00", room: "Hall 1" },
-  { id: "e-5", childId: "s-1002", name: "January monthly test", subject: "Mathematics", date: "2027-01-11", startTime: "10:30", room: "Room 12" },
-  { id: "e-6", childId: "s-1002", name: "January monthly test", subject: "Myanmar", date: "2027-01-12", startTime: "10:30", room: "Room 12" },
-  { id: "e-7", childId: "s-1003", name: "January monthly test", subject: "History", date: "2027-01-14", startTime: "09:00", room: "Hall 2" },
+  { id: "e-5", childId: "s-1002", name: "January monthly test", subject: "Mathematics", date: "2027-01-11", startTime: "10:30", room: "Hall 2" },
+  { id: "e-6", childId: "s-1002", name: "January monthly test", subject: "Biology", date: "2027-01-12", startTime: "10:30", room: "Hall 2" },
+  { id: "e-7", childId: "s-1003", name: "January monthly test", subject: "Physics", date: "2027-01-12", startTime: "09:00", room: "Hall 1" },
 ];
 
 /** Wednesday only, because the demo's "today" is a Wednesday. */
 export const LESSONS: Lesson[] = [
-  { childId: "s-1001", weekday: 3, startTime: "09:00", subject: "Mathematics", teacher: "Daw Hnin Wai", room: "Room 8A" },
-  { childId: "s-1001", weekday: 3, startTime: "09:50", subject: "English", teacher: "Daw Ei Phyu", room: "Room 8A" },
-  { childId: "s-1001", weekday: 3, startTime: "10:50", subject: "Science", teacher: "U Zaw Lin", room: "Lab 2" },
-  { childId: "s-1001", weekday: 3, startTime: "13:00", subject: "Myanmar", teacher: "U Min Thu", room: "Room 8A" },
-  { childId: "s-1002", weekday: 3, startTime: "09:00", subject: "Myanmar", teacher: "U Min Thu", room: "Room 5B" },
-  { childId: "s-1002", weekday: 3, startTime: "09:50", subject: "Mathematics", teacher: "Daw Hnin Wai", room: "Room 5B" },
-  { childId: "s-1002", weekday: 3, startTime: "10:50", subject: "Art", teacher: "Daw Ei Phyu", room: "Art room" },
-  { childId: "s-1003", weekday: 3, startTime: "09:00", subject: "History", teacher: "U Zaw Lin", room: "Room 8B" },
+  { childId: "s-1001", weekday: 3, startTime: "09:00", subject: "Mathematics", teacher: "Daw Hnin Wai", room: "Room 11A" },
+  { childId: "s-1001", weekday: 3, startTime: "09:50", subject: "English", teacher: "Daw Ei Phyu", room: "Room 11A" },
+  { childId: "s-1001", weekday: 3, startTime: "10:50", subject: "Physics", teacher: "U Zaw Lin", room: "Physics lab" },
+  { childId: "s-1001", weekday: 3, startTime: "13:00", subject: "Chemistry", teacher: "Daw Khin Sandar", room: "Chemistry lab" },
+  { childId: "s-1001", weekday: 3, startTime: "13:50", subject: "Myanmar", teacher: "U Min Thu", room: "Room 11A" },
+  { childId: "s-1002", weekday: 3, startTime: "09:00", subject: "Myanmar", teacher: "U Min Thu", room: "Room 10B" },
+  { childId: "s-1002", weekday: 3, startTime: "09:50", subject: "Mathematics", teacher: "Daw Hnin Wai", room: "Room 10B" },
+  { childId: "s-1002", weekday: 3, startTime: "10:50", subject: "Biology", teacher: "U Aye Chan", room: "Biology lab" },
+  { childId: "s-1002", weekday: 3, startTime: "13:00", subject: "English", teacher: "Daw Ei Phyu", room: "Room 10B" },
+  { childId: "s-1003", weekday: 3, startTime: "09:00", subject: "Physics", teacher: "U Zaw Lin", room: "Physics lab" },
 ];
 
 export const RESULTS: ExamResult[] = [
@@ -144,7 +153,9 @@ export const RESULTS: ExamResult[] = [
       { subject: "Myanmar", marks: 78, outOf: 100, grade: "B" },
       { subject: "English", marks: 85, outOf: 100, grade: "A" },
       { subject: "Mathematics", marks: 91, outOf: 100, grade: "A" },
-      { subject: "Science", marks: 74, outOf: 100, grade: "B" },
+      { subject: "Physics", marks: 74, outOf: 100, grade: "B" },
+      { subject: "Chemistry", marks: 62, outOf: 100, grade: "C" },
+      { subject: "Biology", marks: 80, outOf: 100, grade: "A" },
     ],
   },
   // Still a draft: must never appear in the portal.
@@ -165,7 +176,10 @@ export const RESULTS: ExamResult[] = [
     subjects: [
       { subject: "Myanmar", marks: 88, outOf: 100, grade: "A" },
       { subject: "English", marks: 72, outOf: 100, grade: "B" },
-      { subject: "Mathematics", marks: 80, outOf: 100, grade: "A" },
+      { subject: "Mathematics", marks: 81, outOf: 100, grade: "A" },
+      { subject: "Physics", marks: 58, outOf: 100, grade: "C" },
+      { subject: "Chemistry", marks: 47, outOf: 100, grade: "D" },
+      { subject: "Biology", marks: 76, outOf: 100, grade: "B" },
     ],
   },
   {
@@ -174,33 +188,42 @@ export const RESULTS: ExamResult[] = [
     examName: "First-term examination",
     date: "2026-10-16",
     published: true,
-    subjects: [{ subject: "History", marks: 66, outOf: 100, grade: "C" }],
+    subjects: [{ subject: "Physics", marks: 66, outOf: 100, grade: "B" }],
   },
 ];
 
 /** `childIds: null` is a whole-school notice. */
 export const NOTICES: (Notice & { childIds: string[] | null })[] = [
-  { id: "n-1", childIds: null, date: "2026-12-29", title: "School closed on 1 January", body: "Classes start again on Monday 4 January." },
-  { id: "n-2", childIds: ["s-1001", "s-1003"], date: "2026-12-28", title: "Grade 8 science fair", body: "Projects are on show in the hall on 15 January, 13:00–15:00." },
-  { id: "n-3", childIds: ["s-1002"], date: "2026-12-24", title: "Grade 5 library week", body: "Please return borrowed books by 8 January." },
+  { id: "n-1", childIds: null, date: "2026-12-29", title: "School closed 1–4 January", body: "Classes start again on Tuesday 5 January." },
+  { id: "n-2", childIds: ["s-1001", "s-1003"], date: "2026-12-28", title: "Grade 11 science practicals", body: "Physics and chemistry practicals run from 18 to 22 January." },
+  { id: "n-3", childIds: ["s-1002"], date: "2026-12-24", title: "Grade 10 parent meeting", body: "Meet the class teachers on Saturday 16 January at 10:00." },
   { id: "n-4", childIds: null, date: "2026-12-21", title: "January test timetable published", body: "Monthly tests run from 11 to 14 January." },
 ];
 
 // --- Fees ---
 
 export const INVOICES: Invoice[] = [
-  { id: "i-1", childId: "s-1001", number: "INV-2026-0311", title: "Term 1 tuition", issueDate: "2026-06-01", dueDate: "2026-06-30", amount: 900000 },
-  { id: "i-2", childId: "s-1001", number: "INV-2026-0874", title: "Term 2 tuition", issueDate: "2026-11-16", dueDate: "2026-12-15", amount: 900000 },
-  { id: "i-3", childId: "s-1001", number: "INV-2026-0951", title: "Examination and lab fee", issueDate: "2026-12-21", dueDate: "2027-01-08", amount: 60000 },
-  { id: "i-4", childId: "s-1002", number: "INV-2026-0312", title: "Term 1 tuition", issueDate: "2026-06-01", dueDate: "2026-06-30", amount: 700000 },
-  { id: "i-5", childId: "s-1002", number: "INV-2026-0875", title: "Term 2 tuition", issueDate: "2026-11-16", dueDate: "2026-12-15", amount: 700000 },
-  { id: "i-6", childId: "s-1003", number: "INV-2026-0876", title: "Term 2 tuition", issueDate: "2026-11-16", dueDate: "2026-12-15", amount: 950000 },
+  { id: "i-1", childId: "s-1001", number: "INV-2026-0187", title: "Admission fee", issueDate: "2026-05-18", dueDate: "2026-05-31", amount: 150000 },
+  { id: "i-2", childId: "s-1001", number: "INV-2026-0311", title: "Term 1 tuition", issueDate: "2026-06-01", dueDate: "2026-06-30", amount: 1200000 },
+  { id: "i-3", childId: "s-1001", number: "INV-2026-0874", title: "Term 2 tuition", issueDate: "2026-11-16", dueDate: "2026-12-15", amount: 1200000 },
+  { id: "i-4", childId: "s-1001", number: "INV-2026-0951", title: "Examination fee", issueDate: "2026-12-14", dueDate: "2027-01-08", amount: 80000 },
+  { id: "i-5", childId: "s-1001", number: "INV-2026-0968", title: "Science lab fee", issueDate: "2026-12-21", dueDate: "2027-01-15", amount: 60000 },
+  { id: "i-6", childId: "s-1002", number: "INV-2026-0188", title: "Admission fee", issueDate: "2026-05-18", dueDate: "2026-05-31", amount: 150000 },
+  { id: "i-7", childId: "s-1002", number: "INV-2026-0312", title: "Term 1 tuition", issueDate: "2026-06-01", dueDate: "2026-06-30", amount: 1000000 },
+  { id: "i-8", childId: "s-1002", number: "INV-2026-0875", title: "Term 2 tuition", issueDate: "2026-11-16", dueDate: "2026-12-15", amount: 1000000 },
+  { id: "i-9", childId: "s-1002", number: "INV-2026-0952", title: "Examination fee", issueDate: "2026-12-14", dueDate: "2027-01-08", amount: 80000 },
+  { id: "i-10", childId: "s-1003", number: "INV-2026-0876", title: "Term 2 tuition", issueDate: "2026-11-16", dueDate: "2026-12-15", amount: 1200000 },
 ];
 
 export const PAYMENTS: Payment[] = [
-  { id: "p-1", childId: "s-1001", invoiceId: "i-1", receiptNumber: "RCT-2026-0298", date: "2026-06-24", method: "bank", amount: 900000 },
-  { id: "p-2", childId: "s-1001", invoiceId: "i-2", receiptNumber: "RCT-2026-0790", date: "2026-12-10", method: "wallet", amount: 500000 },
-  { id: "p-3", childId: "s-1002", invoiceId: "i-4", receiptNumber: "RCT-2026-0299", date: "2026-06-24", method: "bank", amount: 700000 },
-  { id: "p-4", childId: "s-1002", invoiceId: "i-5", receiptNumber: "RCT-2026-0791", date: "2026-12-10", method: "cash", amount: 700000 },
-  { id: "p-5", childId: "s-1003", invoiceId: "i-6", receiptNumber: "RCT-2026-0802", date: "2026-12-14", method: "bank", amount: 950000 },
+  { id: "p-1", childId: "s-1001", invoiceId: "i-1", receiptNumber: "RCT-2026-0141", date: "2026-05-25", method: "cash", amount: 150000 },
+  { id: "p-2", childId: "s-1001", invoiceId: "i-2", receiptNumber: "RCT-2026-0298", date: "2026-06-24", method: "bank", amount: 1200000 },
+  { id: "p-3", childId: "s-1001", invoiceId: "i-3", receiptNumber: "RCT-2026-0790", date: "2026-12-10", method: "wallet", amount: 700000 },
+  { id: "p-4", childId: "s-1001", invoiceId: "i-4", receiptNumber: "RCT-2026-0845", date: "2026-12-22", method: "wallet", amount: 30000 },
+  { id: "p-5", childId: "s-1002", invoiceId: "i-6", receiptNumber: "RCT-2026-0142", date: "2026-05-25", method: "cash", amount: 150000 },
+  { id: "p-6", childId: "s-1002", invoiceId: "i-7", receiptNumber: "RCT-2026-0236", date: "2026-06-12", method: "bank", amount: 600000 },
+  { id: "p-7", childId: "s-1002", invoiceId: "i-7", receiptNumber: "RCT-2026-0299", date: "2026-06-24", method: "bank", amount: 400000 },
+  { id: "p-8", childId: "s-1002", invoiceId: "i-8", receiptNumber: "RCT-2026-0791", date: "2026-12-10", method: "bank", amount: 1000000 },
+  { id: "p-9", childId: "s-1002", invoiceId: "i-9", receiptNumber: "RCT-2026-0846", date: "2026-12-22", method: "cash", amount: 80000 },
+  { id: "p-10", childId: "s-1003", invoiceId: "i-10", receiptNumber: "RCT-2026-0802", date: "2026-12-14", method: "bank", amount: 1200000 },
 ];

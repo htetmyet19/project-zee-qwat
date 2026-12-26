@@ -25,10 +25,12 @@ export interface AttendanceSummary {
   absent: number;
   excused: number;
   total: number;
-  /** Present + late: a late child still attended. */
+  /** Days that count as attended under _lib/attendance-rules.ts. */
   attended: number;
   /** Whole percentage of school days attended, or `null` when there are no records. */
   rate: number | null;
+  minimumRate: number;
+  belowMinimum: boolean;
 }
 
 export interface AttendanceMonth {

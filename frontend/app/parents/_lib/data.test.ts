@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { getAttendance, getChild, getChildren, getDashboard } from "./data";
 import { pathForChild } from "./nav";
-import { CHILDREN, LINKED_CHILD_IDS } from "./sample-data";
+import { CHILDREN, EXAMS, HOMEWORK, INVOICES, LESSONS, LINKED_CHILD_IDS, RESULTS } from "./sample-data";
 
 const NOT_FOUND = "NEXT_HTTP_ERROR_FALLBACK;404";
 const BLOCKED = "s-1003";
@@ -24,6 +24,31 @@ describe("access to children", () => {
   });
 });
 
+describe("high school sample data", () => {
+  const SUBJECTS = ["Myanmar", "English", "Mathematics", "Physics", "Chemistry", "Biology"];
+
+  it("uses Grades 10 and 11", () => {
+    expect(CHILDREN.map((child) => [child.name, child.grade])).toEqual([
+      ["Aung Myat", "Grade 11"],
+      ["Su Myat Noe", "Grade 10"],
+      ["Htet Arkar", "Grade 11"],
+    ]);
+  });
+
+  it("uses the six high school subjects and the letters A to D", () => {
+    const results = RESULTS.flatMap((result) => result.subjects);
+    for (const { subject } of [...HOMEWORK, ...EXAMS, ...LESSONS, ...results]) {
+      expect(SUBJECTS).toContain(subject);
+    }
+    expect(results.every((item) => /^[ABCD]$/.test(item.grade))).toBe(true);
+  });
+
+  it("has no college terms", () => {
+    const text = JSON.stringify([CHILDREN, HOMEWORK, EXAMS, LESSONS, RESULTS, INVOICES]);
+    expect(text).not.toMatch(/semester|credit|GPA|course/i);
+  });
+});
+
 describe("dashboard", () => {
   it("counts late days as attended", async () => {
     // December so far: 20 school days, 1 late, 1 absent, 1 excused.
@@ -36,13 +61,15 @@ describe("dashboard", () => {
       total: 20,
       attended: 18,
       rate: 90,
+      minimumRate: 75,
+      belowMinimum: false,
     });
   });
 
   it("works out the balance from invoices and payments", async () => {
     expect((await getDashboard("s-1001")).fees).toEqual({
-      balance: 460000,
-      overdue: 400000,
+      balance: 610000,
+      overdue: 500000,
       nextDueDate: "2027-01-08",
     });
     expect((await getDashboard("s-1002")).fees).toEqual({ balance: 0, overdue: 0, nextDueDate: null });

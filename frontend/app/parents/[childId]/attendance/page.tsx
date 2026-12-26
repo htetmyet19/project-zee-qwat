@@ -5,8 +5,10 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
+import { AttendanceMinimum } from "../../_components/AttendanceMinimum";
 import { Card } from "../../_components/Card";
 import { AttendanceBadge } from "../../_components/StatusBadge";
+import { ATTENDANCE_RULES } from "../../_lib/attendance-rules";
 import { getAttendance } from "../../_lib/data";
 import { getText, useText } from "../../_lib/format";
 import type { AttendanceMonth, AttendanceRecord, AttendanceSummary } from "../../_lib/types";
@@ -90,6 +92,7 @@ function SummaryCard({ summary }: { summary: AttendanceSummary }) {
       <p className="text-muted-foreground">
         {t("dashboard.attendance.caption", { attended: summary.attended, total: summary.total })}
       </p>
+      <AttendanceMinimum summary={summary} />
       <dl className="my-(--space-4) divide-y border-y">
         {STATUSES.map((status) => (
           <div key={status} className="flex items-center justify-between gap-(--space-3) py-(--space-2)">
@@ -100,7 +103,10 @@ function SummaryCard({ summary }: { summary: AttendanceSummary }) {
           </div>
         ))}
       </dl>
-      <p className="text-muted-foreground">{t("attendance.note")}</p>
+      <p className="text-muted-foreground">
+        {t(ATTENDANCE_RULES.lateCounts ? "attendance.lateCounts" : "attendance.lateDoesNotCount")}{" "}
+        {t(ATTENDANCE_RULES.excusedCounts ? "attendance.excusedCounts" : "attendance.excusedDoesNotCount")}
+      </p>
     </Card>
   );
 }

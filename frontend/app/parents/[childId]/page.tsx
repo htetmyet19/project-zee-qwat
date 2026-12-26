@@ -2,6 +2,7 @@ import { BookOpen, CalendarCheck, ClipboardCheck, Wallet } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { AttendanceMinimum } from "../_components/AttendanceMinimum";
 import { Card, StatCard } from "../_components/Card";
 import { AttendanceBadge, StatusBadge } from "../_components/StatusBadge";
 import { getDashboard } from "../_lib/data";
@@ -51,6 +52,7 @@ function Stats({ data }: { data: DashboardData }) {
         <p>
           {t("dashboard.attendance.caption", { attended: attendance.attended, total: attendance.total })}
         </p>
+        <AttendanceMinimum summary={attendance} />
         <p className="mt-(--space-1) flex items-center gap-(--space-2)">
           {t("dashboard.attendance.today")}
           {attendanceToday ? (

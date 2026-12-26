@@ -32,7 +32,8 @@ describe("attendance page", () => {
     const { host } = await render("s-1001", "2026-12");
     expect(host.textContent).toContain("December 2026");
     expect(host.textContent).toContain("90%");
-    expect(host.textContent).toContain(en.attendance.note);
+    expect(host.textContent).toContain(en.attendance.lateCounts);
+    expect(host.textContent).toContain(en.attendance.excusedDoesNotCount);
     const counts = [...host.querySelectorAll("dl > div")].map((row) => [
       row.querySelector("dt")!.textContent,
       row.querySelector("dd")!.textContent,
@@ -43,6 +44,17 @@ describe("attendance page", () => {
       ["Absent", "1"],
       ["Excused", "1"],
     ]);
+  });
+
+  it("compares the month with the school minimum, and warns in words", async () => {
+    const good = (await render("s-1001", "2026-12")).host.textContent;
+    expect(good).toContain("School minimum: 75%");
+    expect(good).not.toContain(en.attendance.belowMinimum);
+
+    const low = (await render("s-1002", "2026-11")).host.textContent;
+    expect(low).toContain("70%");
+    expect(low).toContain("School minimum: 75%");
+    expect(low).toContain(en.attendance.belowMinimum);
   });
 
   it("writes the status of every day in words, newest first", async () => {
@@ -78,7 +90,7 @@ describe("attendance page", () => {
   it("is translated into Burmese", async () => {
     const { host } = await render("s-1001", "2026-12", "my");
     expect(host.querySelector("h1")?.textContent).toBe(my.attendance.title);
-    expect(host.textContent).toContain(my.attendance.note);
+    expect(host.textContent).toContain(my.attendance.lateCounts);
     expect(host.textContent).toContain(my.attendanceStatus.absent);
   });
 
