@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate, login, logout
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from drf_spectacular.utils import OpenApiResponse, extend_schema
@@ -10,11 +11,18 @@ from rest_framework.views import APIView
 from apps.audit.request import get_client_ip, get_user_agent
 
 from ..models import User
-from ..serializers import LoginSerializer, MeSerializer
-from ..services import is_login_locked, record_login_attempt
+from ..serializers import ActivateSerializer, LoginSerializer, MeSerializer
+from ..services import (
+    InvalidActivationLink,
+    activate_account,
+    is_login_locked,
+    record_login_attempt,
+)
 
 INVALID_CREDENTIALS = "Invalid email or password."
 LOCKED_OUT = "Too many failed attempts. Try again in 15 minutes."
+ACCOUNT_ACTIVATED = "Account activated."
+INVALID_ACTIVATION_LINK = "This link is invalid or has expired."
 
 
 @method_decorator(ensure_csrf_cookie, name="get")
@@ -67,6 +75,35 @@ class LoginView(APIView):
         login(request, user)
         record_login_attempt(email=email, user=user, success=True, ip=ip, user_agent=user_agent)
         return Response(MeSerializer(user).data)
+
+
+# Anonymous POST, so it needs explicit CSRF protection like LoginView.
+@method_decorator(csrf_protect, name="dispatch")
+class ActivateView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        request=ActivateSerializer,
+        responses={
+            200: OpenApiResponse(description=ACCOUNT_ACTIVATED),
+            400: OpenApiResponse(description=f"{INVALID_ACTIVATION_LINK} Or {{'password': [...]}} for a weak password."),
+        },
+    )
+    def post(self, request):
+        serializer = ActivateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            activate_account(
+                uidb64=serializer.validated_data["uid"],
+                token=serializer.validated_data["token"],
+                password=serializer.validated_data["password"],
+                ip=get_client_ip(request),
+            )
+        except InvalidActivationLink:
+            return Response({"detail": INVALID_ACTIVATION_LINK}, status=status.HTTP_400_BAD_REQUEST)
+        except DjangoValidationError as exc:
+            return Response({"password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"detail": ACCOUNT_ACTIVATED})
 
 
 class LogoutView(APIView):
