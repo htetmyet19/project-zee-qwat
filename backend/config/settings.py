@@ -120,8 +120,11 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
     # Two choice sets share the field name "role": every role (read) and the
     # roles a school admin may assign (write). Name both explicitly.
+    # "status" is shared too: a user's status (Admin) and a student request's
+    # status (Students), so the user one gets its own name.
     "ENUM_NAME_OVERRIDES": {
         "RoleEnum": "apps.accounts.models.Role",
         "SchoolRoleEnum": "apps.accounts.serializers.SCHOOL_ROLE_CHOICES",
+        "UserStatusEnum": "apps.accounts.serializers.USER_STATUSES",
     },
 }
