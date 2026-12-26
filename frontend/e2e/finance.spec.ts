@@ -1,9 +1,10 @@
-// The main jobs of the Finance clerk, cashier, manager and the school admin.
+// The main jobs of the Finance clerk, cashier and manager. The school admin does not
+// open this portal: approvals of the admin go through the API, as the Admin portal will do.
 // The tests change data: run them on fresh demo data (python manage.py seed_finance).
 
 import { type Browser, type BrowserContextOptions, expect, type Page, test } from "@playwright/test";
 
-type User = "finance" | "cashier" | "manager" | "admin";
+type User = "finance" | "cashier" | "manager";
 const PASSWORD = "Demo-pass-2026";
 const PICTURE = {
   name: "bill.png",
@@ -39,6 +40,24 @@ async function approveFirst(page: Page) {
   await press(page, "Approve");
   await press(page, "Yes, approve");
   await toast(page, "Approved");
+}
+
+/** The school admin approves the first waiting item of this kind through the API. */
+async function approveAsAdmin(browser: Browser, kind: string) {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("admin@demo.zeeqwat.test");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL("**/admin");
+  await page.goto("/finance/expenses");
+  await expect(page).toHaveURL(/\/admin$/);
+
+  const waiting: { kind: string; id: number; needs: string }[] = await (await page.request.get("/api/finance/approvals/")).json();
+  const item = waiting.find((row) => row.kind === kind && row.needs === "admin");
+  const token = (await page.context().cookies()).find((cookie) => cookie.name === "csrftoken")?.value ?? "";
+  const answer = await page.request.post(`/api/finance/approvals/${kind}/${item?.id}/approve/`, { data: {}, headers: { "X-CSRFToken": token } });
+  expect(await answer.json()).toEqual({ id: item?.id, status: "approved" });
 }
 
 test.afterEach(async ({ browser }) => {
@@ -83,8 +102,8 @@ test("a refund is approved and paid back", async ({ browser }) => {
 });
 
 test("an over-budget expense goes to the admin, is paid, and has a voucher", async ({ browser }) => {
-  const page = await as(browser, "admin", "expenses");
-  await approveFirst(page);
+  await approveAsAdmin(browser, "expense");
+  const page = await as(browser, "manager", "expenses");
   await press(page, "Pay");
   await dialog(page).getByRole("radio", { name: "School bank account" }).check();
   await dialog(page).getByRole("button", { name: "Pay", exact: true }).click();
@@ -123,7 +142,7 @@ test("a new fee structure starts as a copy", async ({ browser }) => {
 });
 
 test("a cash count with a difference asks why, and an open month stays open", async ({ browser }) => {
-  const page = await as(browser, "admin", "reconciliation");
+  const page = await as(browser, "manager", "reconciliation");
   await press(page, "Count Cash office");
   await field(page, "Cash you counted").fill("1000");
   await expect(page.getByText(/less than there should be/)).toBeVisible();
@@ -136,7 +155,7 @@ test("a cash count with a difference asks why, and an open month stays open", as
 });
 
 test("from who still owes to a payment for that student", async ({ browser }) => {
-  const page = await as(browser, "admin", "outstanding");
+  const page = await as(browser, "manager", "outstanding");
   const name = await page.locator("tbody tr").first().locator("td button").first().innerText();
   await press(page, "Remind");
   await toast(page, "The reminder is in the family's messages");
@@ -236,7 +255,7 @@ test("a wrong present password is refused", async ({ browser }) => {
 });
 
 test("top bar: the bell opens waiting work, the search finds a student and the language changes both ways", async ({ browser }) => {
-  const page = await as(browser, "admin", "ledger");
+  const page = await as(browser, "manager", "ledger");
   const bar = page.getByRole("banner");
   await bar.getByRole("button", { name: /^Notifications \(\d+\)/ }).click();
   await dialog(page).getByRole("link").first().click();

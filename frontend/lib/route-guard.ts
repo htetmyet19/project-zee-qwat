@@ -1,6 +1,6 @@
 // The redirect rules applied by proxy.ts to every page request.
 
-import { canOpenPortal, portalForPath, roleHome } from "@/lib/roles";
+import { portalForPath, roleHome } from "@/lib/roles";
 import type { Me } from "@/types/api";
 
 const LOGIN_PATH = "/login";
@@ -25,5 +25,5 @@ export function decideRedirect(pathname: string, me: Pick<Me, "role"> | null): s
   if (!me) {
     return `${LOGIN_PATH}?next=${encodeURIComponent(pathname)}`;
   }
-  return canOpenPortal(me.role, portalRole) ? null : roleHome(me.role);
+  return me.role === portalRole ? null : roleHome(me.role);
 }

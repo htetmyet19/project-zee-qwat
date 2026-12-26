@@ -14,12 +14,6 @@ describe("lib/route-guard", () => {
     expect(decideRedirect("/admin", { role: "super_admin" })).toBe("http://localhost:8000/django-admin/");
   });
 
-  it("lets the school admin open Finance, but not the other way round", () => {
-    expect(decideRedirect("/finance/payroll", { role: "school_admin" })).toBeNull();
-    expect(decideRedirect("/admin", { role: "finance" })).toBe("/finance");
-    expect(decideRedirect("/finance", { role: "faculty" })).toBe("/faculty");
-  });
-
   it("never redirects a signed-out user away from login (no loop)", () => {
     expect(decideRedirect("/login", null)).toBeNull();
     expect(decideRedirect("/login", { role: "school_admin" })).toBe("/admin");

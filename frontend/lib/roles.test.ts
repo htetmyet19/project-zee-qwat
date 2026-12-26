@@ -28,11 +28,10 @@ describe("lib/roles", () => {
     expect(portalForPath("/")).toBeNull();
   });
 
-  it("only follows `next` when it is a same-origin path inside a portal the role may open", () => {
+  it("only follows `next` when it is a same-origin path inside the role's own portal", () => {
     expect(safeNext("/admin/users", "school_admin")).toBe("/admin/users");
     expect(safeNext("/admin/users?page=2", "school_admin")).toBe("/admin/users?page=2");
-    expect(safeNext("/finance", "school_admin")).toBe("/finance"); // may open Finance, see canOpenPortal
-    expect(safeNext("/faculty", "school_admin")).toBe("/admin");
+    expect(safeNext("/finance", "school_admin")).toBe("/admin");
     expect(safeNext("//evil.example", "school_admin")).toBe("/admin");
     expect(safeNext("/\\evil.example", "school_admin")).toBe("/admin");
     expect(safeNext("https://evil.example/admin", "school_admin")).toBe("/admin");

@@ -20,7 +20,7 @@ Then `npm install` in `frontend`. Demo accounts, password `Demo-pass-2026`:
 | `finance@demo.zeeqwat.test` | School clerk |
 | `cashier@demo.zeeqwat.test` | Cashier |
 | `manager@demo.zeeqwat.test` | Finance manager |
-| `admin@demo.zeeqwat.test` | School admin. Lands on `/admin`; opens `/finance` for approvals |
+| `admin@demo.zeeqwat.test` | School admin. Works in `/admin` and does not open `/finance` |
 
 The finance accounts open in Burmese, because their `preferred_language` is `my`. All but the admin have the shared role `finance`. The position is a `FinanceMember` row, set in Django admin; without a row the person is a clerk.
 
@@ -35,6 +35,8 @@ The finance accounts open in Burmese, because their `preferred_language` is `my`
 
 The school clerk uses Finance every day but cannot approve. Nobody can approve their own request, including the admin, so a school needs two people with approval roles.
 
+The school admin does not open `/finance`. The Admin portal will get a "Finance Oversight" page that calls the approval API: `GET /api/finance/approvals/` and `POST /api/finance/approvals/<kind>/<id>/approve/` or `/reject/`. These endpoints allow `school_admin`. Until that page exists, fee structures, payroll, budgets, settings and anything over a limit can only be approved through the API.
+
 ## Rules the code enforces
 
 - Every amount goes through `ledger.post()`: balanced, in an open period, never in a closed cash drawer.
@@ -48,7 +50,6 @@ The school clerk uses Finance every day but cannot approve. Nobody can approve t
 
 | File | Change |
 |---|---|
-| `lib/roles.ts`, `lib/route-guard.ts` | The school admin may also open `/finance`, because only the admin can approve payroll, budgets and fee prices |
 | `DashboardLayout.tsx`, `Header.tsx` | A portal may pass its own `search` and `notifications`; Finance finds students and lists the waiting work. The language switch moved from `ProfileMenu.tsx` to the top bar of every portal |
 | `NotificationsMenu.tsx`, `LanguageSwitch.tsx` | The bell can show items and their number; the chosen language is marked at once |
 | `Sidebar.tsx` | Links are not preloaded: each one asked Django who is signed in |

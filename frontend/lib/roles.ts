@@ -33,27 +33,18 @@ export function portalForPath(pathname: string): Role | null {
   return null;
 }
 
-/**
- * Whether `role` may open the portal of `portalRole`. The school admin also
- * opens Finance: only the admin can approve payroll, budgets and fee prices.
- */
-export function canOpenPortal(role: Role, portalRole: Role): boolean {
-  return role === portalRole || (role === "school_admin" && portalRole === "finance");
-}
-
 // Backslashes and control characters can turn a path into another origin once
 // a browser parses it (`/\evil.example`, `/\t/evil.example`).
 const UNSAFE_CHARS = /[\\\u0000-\u001f\u007f]/;
 
 /**
- * The post-login destination: `next` if it is a same-origin path inside a
- * portal the role may open, otherwise the role's home. Prevents open redirects.
+ * The post-login destination: `next` if it is a same-origin path inside the
+ * role's own portal, otherwise the role's home. Prevents open redirects.
  */
 export function safeNext(next: string | null, role: Role): string {
   if (next === null || !next.startsWith("/") || next.startsWith("//") || UNSAFE_CHARS.test(next)) {
     return roleHome(role);
   }
   const pathname = next.split(/[?#]/, 1)[0];
-  const portalRole = portalForPath(pathname);
-  return portalRole !== null && canOpenPortal(role, portalRole) ? next : roleHome(role);
+  return portalForPath(pathname) === role ? next : roleHome(role);
 }
