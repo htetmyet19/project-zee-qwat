@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "apps.students",
     "apps.faculty",
     "apps.finance",
+    "apps.student_portal",
 ]
 
 MIDDLEWARE = [
@@ -106,7 +107,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.SessionAuthentication",
+        "apps.accounts.authentication.SessionAuthentication401",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -127,4 +128,12 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = "ZeeQwat <no-reply@zeeqwat.test>"
 PASSWORD_RESET_TIMEOUT = 259200  # 72 hours
 
-SPECTACULAR_SETTINGS = {"TITLE": "ZeeQwat API", "VERSION": "0.1.0"}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "ZeeQwat API",
+    "VERSION": "0.1.0",
+    # Two modules have a field called "type".
+    "ENUM_NAME_OVERRIDES": {
+        "LedgerAccountTypeEnum": "apps.finance.models.Account.TYPES",
+        "StudentRequestTypeEnum": "apps.student_portal.models.RequestType",
+    },
+}

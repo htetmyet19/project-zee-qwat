@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 
 
@@ -30,7 +31,8 @@ class AuditLog(models.Model):
     action = models.CharField(max_length=50)
     target_type = models.CharField(max_length=50)
     target_id = models.CharField(max_length=64)
-    changes = models.JSONField(default=dict, blank=True)
+    # DjangoJSONEncoder stores date/datetime/Decimal/UUID values as strings.
+    changes = models.JSONField(default=dict, blank=True, encoder=DjangoJSONEncoder)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 

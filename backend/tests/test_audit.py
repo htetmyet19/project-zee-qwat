@@ -1,4 +1,7 @@
-from apps.audit.models import AuditAction
+from datetime import date, datetime, timezone
+from decimal import Decimal
+
+from apps.audit.models import AuditAction, AuditLog
 from apps.audit.request import get_client_ip, get_user_agent
 from apps.audit.services import diff_fields, record_audit
 
@@ -67,3 +70,19 @@ def test_record_audit_saves_ip_from_malicious_forwarded_for(rf, settings, school
                        target=school_admin, ip=get_client_ip(req))
     log.refresh_from_db()
     assert log.ip_address is None
+
+
+def test_record_audit_stores_dates_and_decimals_as_strings(school, school_admin):
+    log = record_audit(
+        school=school, actor=school_admin, action=AuditAction.USER_UPDATED, target=school_admin,
+        changes={
+            "date_of_birth": [date(2010, 1, 2), date(2010, 1, 3)],
+            "paid_at": [None, datetime(2026, 12, 26, 9, 30, tzinfo=timezone.utc)],
+            "fee": [Decimal("150000.00"), Decimal("175000.50")],
+        },
+    )
+    assert AuditLog.objects.get(pk=log.pk).changes == {
+        "date_of_birth": ["2010-01-02", "2010-01-03"],
+        "paid_at": [None, "2026-12-26T09:30:00Z"],
+        "fee": ["150000.00", "175000.50"],
+    }

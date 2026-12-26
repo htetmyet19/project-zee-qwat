@@ -43,6 +43,22 @@ psql -U postgres -c "CREATE DATABASE zeeqwat OWNER zeeqwat;"
 
 Use the same password as `POSTGRES_PASSWORD` in `.env`. `CREATEDB` is required because pytest creates (and drops) its own `test_zeeqwat` database.
 
+On Windows the PostgreSQL installer does **not** put `psql` on `PATH`, so `psql` above gives "command not found". Either call it by its full path, changing `17` to your version (the folder name under `C:\Program Files\PostgreSQL`):
+
+```bash
+# Git Bash
+"C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "CREATE ROLE zeeqwat LOGIN PASSWORD '<your-db-password>' CREATEDB;"
+"C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "CREATE DATABASE zeeqwat OWNER zeeqwat;"
+```
+
+```powershell
+# PowerShell: the same, with & in front
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "CREATE ROLE zeeqwat LOGIN PASSWORD '<your-db-password>' CREATEDB;"
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "CREATE DATABASE zeeqwat OWNER zeeqwat;"
+```
+
+or add `C:\Program Files\PostgreSQL\17\bin` to your user `PATH` (Start → "Edit environment variables for your account" → `Path` → New), open a new terminal and use the plain `psql` commands. You can also run the two SQL statements in pgAdmin's Query Tool, connected as `postgres`.
+
 ### 2. Python environment and app
 
 From `backend/`:

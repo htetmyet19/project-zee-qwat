@@ -45,8 +45,10 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   const method = (init?.method ?? "GET").toUpperCase();
   const headers = new Headers(init?.headers);
 
-  // The browser sets the type of an upload (FormData) itself, with the boundary.
-  if (init?.body != null && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+  // Only a string body is ours to label as JSON. For FormData, Blob,
+  // URLSearchParams and ArrayBuffer the browser sets the right type itself
+  // (multipart/form-data needs its boundary), so leave it unset.
+  if (typeof init?.body === "string" && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   if (!SAFE_METHODS.has(method)) {

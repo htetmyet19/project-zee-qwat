@@ -74,7 +74,7 @@ class ApprovableSerializer(SchoolSerializer):
 
     approval = serializers.SerializerMethodField()
 
-    def get_approval(self, item):
+    def get_approval(self, item) -> dict:
         request = self.context["request"]
         if not hasattr(request, "_limits"):
             request._limits = settings_for(request.user.school)
@@ -223,7 +223,7 @@ class InvoiceSerializer(SchoolSerializer):
             "number", "student", "issue_date", "due_date", "original_due_date", "total", "credited", "paid", "balance", "state",
         )
 
-    def get_state(self, invoice):
+    def get_state(self, invoice) -> str:
         if invoice.balance == 0:
             return "paid" if invoice.paid else "credited"
         if invoice.due_date < timezone.localdate():
@@ -248,7 +248,7 @@ class InvoiceDetailSerializer(InvoiceSerializer):
     class Meta(InvoiceSerializer.Meta):
         fields = InvoiceSerializer.Meta.fields + ("lines", "credits", "payments", "follow_ups", "part", "created_by")
 
-    def get_part(self, invoice):
+    def get_part(self, invoice) -> dict | None:
         """Which payment of the school year this is, and the late fee rule to print on the invoice."""
         part = invoice.installment
         if part is None:
@@ -259,10 +259,10 @@ class InvoiceDetailSerializer(InvoiceSerializer):
             "year": {"en": structure.academic_year.name_en, "my": structure.academic_year.name_my},
         }
 
-    def get_credits(self, invoice):
+    def get_credits(self, invoice) -> list:
         return list(invoice.credit_notes.order_by("id").values("number", "date", "amount", "reason"))
 
-    def get_payments(self, invoice):
+    def get_payments(self, invoice) -> list:
         return [
             {"id": a.payment_id, "number": a.payment.number, "date": a.payment.date, "amount": a.amount}
             for a in invoice.allocations.select_related("payment").order_by("id")
@@ -282,13 +282,13 @@ class PaymentSerializer(SchoolSerializer):
             "refunded", "note", "created_by", "verified_by", "verified_at", "allocations", "can_verify",
         )
 
-    def get_allocations(self, payment):
+    def get_allocations(self, payment) -> list:
         return [
             {"invoice": a.invoice_id, "number": a.invoice.number, "amount": a.amount, "balance": a.invoice.balance}
             for a in payment.allocations.all()
         ]
 
-    def get_can_verify(self, payment):
+    def get_can_verify(self, payment) -> bool:
         user = self.context["request"].user
         return payment.status == "pending" and payment.created_by_id != user.pk and position(user) in OFFICE
 
@@ -394,7 +394,7 @@ class CorrectionSerializer(ApprovableSerializer):
         read_only_fields = ("paid_from", "paid_on", "reference", "evidence")
         extra_kwargs = {"amount": {"min_value": Decimal(1), "required": False}}
 
-    def get_student(self, item):
+    def get_student(self, item) -> dict | None:
         student = (item.payment or item.invoice).student
         return {"id": student.pk, "code": student.code, "en": student.name_en, "my": student.name_my}
 
@@ -447,7 +447,7 @@ class SalaryProfileSerializer(SchoolSerializer):
             "base": {"min_value": Decimal(1), "required": True}, "allowance": {"min_value": Decimal(0)}, "deduction": {"min_value": Decimal(0)},
         }
 
-    def get_position(self, item):
+    def get_position(self, item) -> dict:
         return {"en": item.staff.position_en, "my": item.staff.position_my}
 
     def validate_staff(self, value):
@@ -480,7 +480,7 @@ class PayrollItemSerializer(SchoolSerializer):
         )
         extra_kwargs = {n: {"min_value": Decimal(0)} for n in ("extra", "deduction", "advance_cut")}
 
-    def get_position(self, item):
+    def get_position(self, item) -> dict:
         return {"en": item.staff.position_en, "my": item.staff.position_my}
 
 
@@ -515,7 +515,7 @@ class BudgetSerializer(ApprovableSerializer):
         model = Budget
         fields = APPROVAL + ("name_en", "name_my", "kind", "start", "end", "revises", "lines", "usage")
 
-    def get_usage(self, budget):
+    def get_usage(self, budget) -> list:
         from .operations import budget_usage
 
         return budget_usage(budget)
@@ -552,7 +552,7 @@ class StatementLineSerializer(SchoolSerializer):
         model = StatementLine
         fields = ("id", "account", "date", "text", "amount", "matched")
 
-    def get_matched(self, line):
+    def get_matched(self, line) -> dict | None:
         return line.match and {"number": line.match.entry.number, "memo": line.match.entry.memo, "date": line.match.entry.date}
 
 
@@ -572,7 +572,7 @@ class JournalSerializer(ApprovableSerializer):
         fields = APPROVAL + ("number", "date", "memo", "source_type", "lines", "reversed")
         read_only_fields = ("number", "source_type")
 
-    def get_reversed(self, entry):
+    def get_reversed(self, entry) -> bool:
         return hasattr(entry, "reversed_by")
 
 

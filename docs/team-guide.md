@@ -85,11 +85,13 @@ Fresh greens with padauk-flower yellow. The full rules are in [`docs/design/desi
 ## 4. Page layout: the same in every portal
 
 - **Wrap every page in `DashboardLayout`**, giving it your portal's nav list: `NavItem { key, href, icon, built }`. Items with `built: false` show a "Soon" tag and a Coming soon page.
-- **Sidebar:** the ZeeQwat logo (owl + "ZeeQwat") at the top, then your nav.
+- **Sidebar:** the ZeeQwat logo (owl + "ZeeQwat") at the top, then your nav. On phones (below the `md` breakpoint) it is hidden and a menu button at the left of the top bar opens the same nav; `DashboardLayout` does this for you.
 - **Top bar (64 px):**
-  - left: breadcrumb (e.g. "Faculty / Attendance")
-  - right: search box, language switch, notifications bell, profile menu (name, role, school, Log out)
-- **Reuse the shared components:** Sidebar, Header, DashboardLayout, Button, DataTable, StatCard, StatusBadge, FormInput, Modal, SearchBar, Pagination, Loading, EmptyState. **Don't** create your own layout, colours, logo or logout.
+  - left: breadcrumb (e.g. "Faculty / Attendance"; on phones only the current page)
+  - right: search box, language switch, notifications bell, profile menu (name, role, school, Log out; on phones also the language)
+- **Shared components that exist now:** `DashboardLayout`, `Sidebar` and `Header` (`components/layout`), `Brand` and `Logo` (`components/brand`), `ComingSoon` (`components/ComingSoon.tsx`), and the shadcn/ui components in `components/ui` (Button, Input, Label, Select, Dialog, Sheet, DropdownMenu, Popover, Tooltip, Tabs, Table, Badge, Avatar).
+- **Coming with Admin Part 2:** DataTable, StatCard, StatusBadge, FormInput, Modal, SearchBar, Pagination, Loading and EmptyState. They don't exist yet: **ask the Git lead before building your own**, so we don't end up with five versions.
+- **Don't** create your own layout, colours, logo or logout.
 
 ## 5. Logo
 
@@ -108,7 +110,12 @@ Fresh greens with padauk-flower yellow. The full rules are in [`docs/design/desi
 - **Roles:** `super_admin`, `school_admin`, `finance`, `faculty`, `student`, `parent`.
 - **Portal paths:** `/admin`, `/finance`, `/faculty`, `/students`, `/parents`.
 - **School isolation:** every school-owned table has a `school` foreign key, and every API filters by the signed-in user's school using `SchoolScopedMixin`. Another school's record returns **404**.
+  - **The mixin comes first:** `class StudentList(SchoolScopedMixin, generics.ListCreateAPIView)`. Put after the generic view, it does nothing.
+  - **The server sets the school.** The mixin saves creates and updates with the user's school. In your serializer make `school` read-only (`read_only_fields = ["school"]`) or leave it out; never let the client send it.
+  - **Scope every related field** (e.g. a `classroom` or `student` foreign key in your serializer) to the user's school, e.g. in the serializer's `__init__`: `self.fields["classroom"].queryset = Classroom.objects.filter(school=self.context["request"].user.school)`. Otherwise a client can link your record to another school's record by id.
+  - If `school_field` goes through a relation (e.g. `"student__school"`), override `perform_create`/`perform_update` to check the related object belongs to `request.user.school`.
 - **Permissions:** check roles **on the server** with DRF permission classes (`HasRole`, `IsSchoolAdmin`, or your own `HasRole` subclass). Hiding a link in the UI is not security.
+- **401 vs 403:** the API answers **401** when the user is not signed in (or the session expired) and **403** when they are signed in but not allowed. A 401 is handled globally: the app clears its cache and returns to `/login?next=<page>`, so don't handle it yourself. A 403 is yours to handle: show a "you don't have access" message.
 - **Audit log:** record changes to important records with `record_audit()`. Never put passwords in it.
 - **Shared contract:** `GET /api/auth/me/` returns the signed-in user (`id`, `email`, `full_name`, `role`, `preferred_language`, `school`). On the frontend use `useMe()`.
 - **Never commit** `.env`, passwords, API keys or the planning PDFs.
@@ -152,13 +159,13 @@ Status (always with text): success #1d6b3c/#dff2e4, warning #7a4b00/#fdeecb, err
 Sizes: sidebar 256px, header 64px, buttons 40px tall radius 8px, cards radius 12px via rounded-(--card-radius) (not rounded-xl) and padding 24px, body 14px, spacing 4/8/12/16/24/32. Fonts Inter + Noto Sans Myanmar. Light mode, minimal shadows, no gradients.
 
 PAGE LAYOUT
-Wrap every portal page in DashboardLayout with the portal's nav (NavItem { key, href, icon, built }); unbuilt items show "Soon" and a Coming soon page. Sidebar has the ZeeQwat logo at the top. Top bar: breadcrumb left; search, language switch, notifications, profile menu (with Log out) right. Reuse shared components; never make your own layout, colours, logo or logout.
+Wrap every portal page in DashboardLayout with the portal's nav (NavItem { key, href, icon, built }); unbuilt items show "Soon" and a Coming soon page. Sidebar has the ZeeQwat logo at the top (on phones it moves into a menu sheet, handled by DashboardLayout). Top bar: breadcrumb left; search, language switch, notifications, profile menu (with Log out; on phones also the language) right. Shared components that exist now: DashboardLayout, Sidebar, Header, Brand, Logo, ComingSoon and the shadcn/ui components in components/ui. DataTable, StatCard, StatusBadge, FormInput, Modal, SearchBar, Pagination, Loading and EmptyState are coming with Admin Part 2 and don't exist yet: ask the Git lead before building your own. Never make your own layout, colours, logo or logout.
 
 TEXT
 All visible text in messages/en.json AND messages/my.json (Burmese in Myanmar Unicode, never Zawgyi), via next-intl useTranslations/getTranslations. No hard-coded English. Keep both files' keys identical.
 
 SECURITY AND DATA
-Roles: super_admin, school_admin, finance, faculty, student, parent. Every school-owned model has a school FK and every API filters by request.user.school (SchoolScopedMixin); another school's record returns 404. Enforce roles on the server with DRF permission classes (HasRole subclasses). Record important changes with record_audit(); never log passwords. Use GET /api/auth/me/ (useMe() on the frontend) for the current user. Never commit .env or secrets.
+Roles: super_admin, school_admin, finance, faculty, student, parent. Every school-owned model has a school FK and every API filters by request.user.school (SchoolScopedMixin); another school's record returns 404. Put the mixin BEFORE the generic view: class MyView(SchoolScopedMixin, generics.ListCreateAPIView). The server sets the school on create/update: in serializers make school read-only (or exclude it), and limit the queryset of every related field (FK/M2M) to request.user.school. Enforce roles on the server with DRF permission classes (HasRole subclasses). The API returns 401 when signed out (the frontend handles it globally by going to /login) and 403 when not allowed (show a message). Record important changes with record_audit(); never log passwords. Use GET /api/auth/me/ (useMe() on the frontend) for the current user. Never commit .env or secrets.
 
 TESTS AND GIT
 Write tests first (pytest backend, Vitest for frontend logic, Playwright for key flows). Work on my own branch dev/<module>, never main; commit messages "<module>: <what changed>"; open small pull requests into main every 2-3 days.

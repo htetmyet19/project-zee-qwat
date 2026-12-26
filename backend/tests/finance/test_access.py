@@ -94,7 +94,7 @@ def test_roles_only_open_their_own_screens(desk):
     assert desk.call("cashier", "get", "reports/income", ok=False).status_code == 404
     assert desk.call("cashier", "get", "dashboard").data["spent"] is None
     assert desk.call("clerk", "get", "audit", ok=False).status_code == 403
-    assert APIClient().get("/api/finance/invoices/").status_code == 403
+    assert APIClient().get("/api/finance/invoices/").status_code == 401
 
 
 def test_a_finance_user_without_a_position_is_a_clerk_who_cannot_approve(desk):
@@ -145,7 +145,7 @@ def test_a_person_changes_only_their_own_password(desk):
     assert change("a-long-pass-1", "a-long-pass-1") == 400
     assert change("a-long-pass-1", "b-long-pass-2") == 200
     assert here.get("/api/finance/me/").data["position"] == "cashier"
-    assert elsewhere.get("/api/finance/me/").status_code == 403
+    assert elsewhere.get("/api/finance/me/").status_code == 401
     user.refresh_from_db()
     assert user.check_password("b-long-pass-2")
     entry = AuditLog.objects.get(action="finance.password")

@@ -7,6 +7,8 @@ from django.db import transaction
 from django.db.models import Prefetch
 from django.http import FileResponse, Http404, HttpResponse
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers as drf
 from rest_framework.decorators import action, api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
@@ -526,13 +528,13 @@ class AuditSerializer(s.SchoolSerializer):
         model = AuditLog
         fields = ("id", "at", "user", "action", "target_type", "label", "detail")
 
-    def get_action(self, item):
+    def get_action(self, item) -> str:
         return item.action.removeprefix(PREFIX)
 
-    def get_label(self, item):
+    def get_label(self, item) -> str:
         return item.changes.get("label", "")
 
-    def get_detail(self, item):
+    def get_detail(self, item) -> dict:
         return {k: v for k, v in item.changes.items() if k != "label"}
 
 
@@ -552,7 +554,8 @@ class AuditView(BaseView):
 def own_errors(view):
     """Finance answers errors in both languages; the shared settings keep DRF's own format for the other modules."""
     view.cls.get_exception_handler = lambda self: handler
-    return view
+    # These answers are built by hand, so the API docs show them as plain objects.
+    return extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)(view)
 
 
 def _int(request, name):
@@ -720,6 +723,7 @@ EXPORT_VIEWS = {
 }
 
 
+@extend_schema(responses=OpenApiTypes.BINARY)
 @own_errors
 @api_view(["GET"])
 @permission_classes([FinanceUser])
@@ -759,6 +763,7 @@ FILES = {
 }
 
 
+@extend_schema(responses=OpenApiTypes.BINARY)
 @own_errors
 @api_view(["GET"])
 @permission_classes([FinanceUser])
