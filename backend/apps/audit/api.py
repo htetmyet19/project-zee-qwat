@@ -1,4 +1,6 @@
-from django.db.models import Q
+from django.contrib.auth import get_user_model
+from django.db.models import Case, CharField, OuterRef, Q, Subquery, Value, When
+from django.db.models.functions import Cast
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import mixins, viewsets
 from rest_framework.exceptions import ValidationError
@@ -27,6 +29,7 @@ class AuditLogViewSet(SchoolScopedMixin, mixins.ListModelMixin, viewsets.Generic
 
     def get_queryset(self):
         queryset = super().get_queryset()  # SchoolScopedMixin: own school only
+        queryset = queryset.annotate(target_name=_target_user_name())
         if self.action == "list":
             queryset = self._filter_list(queryset)
         return queryset
@@ -46,3 +49,24 @@ class AuditLogViewSet(SchoolScopedMixin, mixins.ListModelMixin, viewsets.Generic
                 raise ValidationError({"user": ["Enter a user id (a whole number)."]}) from None
             queryset = queryset.filter(Q(target_type="user", target_id=str(user_id)) | Q(actor_id=user_id))
         return queryset
+
+
+def _target_user_name():
+    """The target user's full name as a correlated subquery, so a page costs one SQL query.
+
+    Only a ``user`` target in the log row's own school matches (the queryset is
+    already the admin's school), so another school's user, a deleted user or a
+    non-user target gives NULL. ``target_id`` is text, so the user id is cast to
+    text rather than the other way round: casting a non-numeric target_id fails.
+    """
+    users = (
+        get_user_model()
+        .objects.annotate(id_text=Cast("id", CharField()))
+        .filter(id_text=OuterRef("target_id"), school_id=OuterRef("school_id"))
+        .values("full_name")[:1]
+    )
+    return Case(
+        When(target_type="user", then=Subquery(users)),
+        default=Value(None),
+        output_field=CharField(),
+    )

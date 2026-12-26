@@ -25,6 +25,8 @@ const created: AuditLog = {
   action: "user.created",
   target_type: "user",
   target_id: "7",
+  // Renamed since: the API's current name wins over the one in the changes.
+  target_name: "Aye Aye Maung",
   changes: { full_name: [null, "Aye Aye"], role: [null, "student"] },
   ip_address: "127.0.0.1",
   created_at: "2026-12-26T10:00:00Z",
@@ -36,6 +38,7 @@ const deactivated: AuditLog = {
   action: "user.deactivated",
   target_type: "user",
   target_id: "9",
+  target_name: null,
   changes: {},
   ip_address: null,
   created_at: "2026-12-25T10:00:00Z",
@@ -99,12 +102,12 @@ describe("Audit log page", () => {
     expect(first.slice(1)).toEqual([
       "Daw Admin",
       "User created",
-      "Aye Aye",
+      "Aye Aye Maung",
       "full_name: — → Aye Aye; role: — → student",
     ]);
     expect(first[0]).toContain("2026");
     expect(second.slice(1)).toEqual(["—", "Account deactivated", "User #9", "—"]);
-    expect(host.querySelector('tbody a[href="/admin/users/7"]')!.textContent).toBe("Aye Aye");
+    expect(host.querySelector('tbody a[href="/admin/users/7"]')!.textContent).toBe("Aye Aye Maung");
     expect(host.querySelector('tbody a[href="/admin/users/9"]')).not.toBeNull();
     expect(host.querySelector('a[href="/admin/users"]')).not.toBeNull();
     expect(host.textContent).toContain("1–2 of 2");

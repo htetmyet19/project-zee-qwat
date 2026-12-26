@@ -33,6 +33,7 @@ function log(overrides: Partial<AuditLog>): AuditLog {
     action: "user.updated",
     target_type: "user",
     target_id: "7",
+    target_name: null,
     changes: {},
     ip_address: null,
     created_at: "2026-12-26T10:00:00Z",
@@ -42,6 +43,12 @@ function log(overrides: Partial<AuditLog>): AuditLog {
 }
 
 describe("auditTargetName", () => {
+  it("uses the target's current name from the API first", () => {
+    expect(auditTargetName(log({ target_name: "Aye Aye Maung", changes: { full_name: [null, "Aye Aye"] } }))).toBe(
+      "Aye Aye Maung",
+    );
+  });
+
   it("uses the actor's name when users acted on themselves (account set up)", () => {
     expect(auditTargetName(log({ action: "user.account_set_up", actor: { id: 7, full_name: "Aye Aye" } }))).toBe(
       "Aye Aye",

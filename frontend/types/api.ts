@@ -105,6 +105,8 @@ export interface AuditLog {
   action: string;
   target_type: string;
   target_id: string;
+  /** The target user's current full name; null when the target isn't a user or the user was deleted. */
+  target_name: string | null;
   /** `{field: [old, new]}`; never contains `password` or `last_login`. */
   changes: Record<string, [unknown, unknown]>;
   ip_address: string | null;

@@ -50,14 +50,18 @@ export function formatChanges(changes: Record<string, [unknown, unknown]>): stri
 }
 
 /**
- * The target user's name, when the entry itself tells us: users who acted on
- * themselves (setting up their account), or a `full_name` in the changes (the
- * new one). `null` otherwise, or when the target isn't a user; the API sends
- * only the target's type and id.
+ * The target user's name: the API's `target_name` (their current name) first.
+ * When that is null (the user was deleted), the entry itself may still tell
+ * us: users who acted on themselves (setting up their account), or a
+ * `full_name` in the changes (the new one). `null` otherwise, or when the
+ * target isn't a user.
  */
 export function auditTargetName(log: AuditLog): string | null {
   if (log.target_type !== "user") {
     return null;
+  }
+  if (log.target_name) {
+    return log.target_name;
   }
   if (log.actor && String(log.actor.id) === log.target_id) {
     return log.actor.full_name;
