@@ -86,7 +86,8 @@
     "communication": "Communication",
     "reports": "Reports",
     "settings": "Settings",
-    "events": "Events"
+    "events": "Events",
+    "auditLog": "Audit log"
   },
   "layout": {
     "menu": {
