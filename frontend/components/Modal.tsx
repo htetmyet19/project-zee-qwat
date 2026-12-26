@@ -1,7 +1,9 @@
 "use client";
 
 // Shared modal dialog on top of shadcn's Dialog (Radix: focus trap, Escape to
-// close, focus returns to the trigger). Adds a translated close button, a
+// close, focus returns to the trigger). If the action removes the trigger
+// (e.g. Deactivate becomes Activate), pass `returnFocusTo` so focus lands on
+// the replacement instead of the page body. Adds a translated close button, a
 // title and optional description wired to aria-labelledby/-describedby, and a
 // body that scrolls on short phone screens instead of running off the page.
 //
@@ -12,7 +14,7 @@
 
 import { XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -35,6 +37,11 @@ export interface ModalProps {
   size?: keyof typeof SIZES;
   /** Hide the corner close button (e.g. while a request is in flight). */
   hideCloseButton?: boolean;
+  /**
+   * Where focus goes when the modal closes, instead of the element that opened
+   * it. Used if it's still on the page; otherwise focus returns as usual.
+   */
+  returnFocusTo?: RefObject<HTMLElement | null>;
   className?: string;
 }
 
@@ -47,6 +54,7 @@ export function Modal({
   footer,
   size = "md",
   hideCloseButton = false,
+  returnFocusTo,
   className,
 }: ModalProps) {
   const t = useTranslations("common");
@@ -55,6 +63,13 @@ export function Modal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
+        onCloseAutoFocus={(event) => {
+          const target = returnFocusTo?.current;
+          if (target?.isConnected) {
+            event.preventDefault();
+            target.focus();
+          }
+        }}
         // Without a description Radix warns unless aria-describedby is explicitly unset.
         {...(description ? {} : { "aria-describedby": undefined })}
         className={cn(

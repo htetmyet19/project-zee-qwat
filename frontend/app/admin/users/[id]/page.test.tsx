@@ -323,6 +323,8 @@ describe("User detail page", () => {
     expect(dialog()).toBeNull();
     expect(badge()).toBe("Inactive");
     expect(findButton("Deactivate")).toBeUndefined();
+    // Focus moves to the button that replaced Deactivate, not to the page body.
+    expect(document.activeElement).toBe(button("Activate"));
     // An inactive user can't have their password reset (the backend refuses).
     expect(findButton("Reset password")).toBeUndefined();
 
@@ -333,7 +335,7 @@ describe("User detail page", () => {
     expect(callsTo(fetchMock, "POST", "/api/admin/users/7/activate/")).toHaveLength(1);
     expect(dialog()).toBeNull();
     expect(badge()).toBe("Active");
-    expect(button("Deactivate")).toBeTruthy();
+    expect(document.activeElement).toBe(button("Deactivate"));
   });
 
   it("shows the new activation link once when reactivating a user who never set a password", async () => {
@@ -356,6 +358,7 @@ describe("User detail page", () => {
     expect(badge()).toBe("Pending");
     await click(button("Done", modal));
     expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(button("Deactivate"));
   });
 
   it("resets the password after confirming and shows the new link exactly once", async () => {

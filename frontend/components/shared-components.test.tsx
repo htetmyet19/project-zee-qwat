@@ -1,6 +1,6 @@
 import { GraduationCap } from "lucide-react";
 import { NextIntlClientProvider } from "next-intl";
-import { act, type ReactNode } from "react";
+import { act, createRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +9,7 @@ import my from "@/messages/my.json";
 
 import { DataTable } from "./DataTable";
 import { FormInput } from "./FormInput";
+import { Modal } from "./Modal";
 import { Pagination } from "./Pagination";
 import { SearchBar } from "./SearchBar";
 import { StatCard } from "./StatCard";
@@ -108,6 +109,52 @@ describe("DataTable", () => {
     render(<DataTable columns={columns} rows={[{ id: 1, name: "Aye" }]} isLoading empty={null} />);
     expect(host.querySelector('[role="status"]')!.textContent).toBe("Loading…");
     expect(host.textContent).not.toContain("Aye");
+  });
+});
+
+describe("Modal", () => {
+  async function settle() {
+    // Radix returns focus in a timeout after the dialog unmounts.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+
+  it("returns focus to `returnFocusTo` when it closes, e.g. a button that replaced the trigger", async () => {
+    const target = createRef<HTMLButtonElement>();
+    const page = (open: boolean) => (
+      <>
+        <button ref={target}>Activate</button>
+        {open && (
+          <Modal open onOpenChange={() => {}} title="Deactivate Aye?">
+            <p>Body</p>
+          </Modal>
+        )}
+      </>
+    );
+    render(page(true));
+    await settle();
+    expect(document.activeElement).not.toBe(target.current);
+    render(page(false));
+    await settle();
+    // Without returnFocusTo, focus goes back to whatever had it before (here: the page).
+    expect(document.activeElement).not.toBe(target.current);
+
+    const withTarget = (open: boolean) => (
+      <>
+        <button ref={target}>Activate</button>
+        {open && (
+          <Modal open onOpenChange={() => {}} title="Deactivate Aye?" returnFocusTo={target}>
+            <p>Body</p>
+          </Modal>
+        )}
+      </>
+    );
+    render(withTarget(true));
+    await settle();
+    render(withTarget(false));
+    await settle();
+    expect(document.activeElement).toBe(target.current);
   });
 });
 

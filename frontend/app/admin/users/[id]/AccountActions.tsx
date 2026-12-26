@@ -7,7 +7,7 @@
 
 import { KeyRound, UserCheck, UserX } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/ui/button";
@@ -52,6 +52,9 @@ export function AccountActions({ user, isSelf }: AccountActionsProps) {
   const [action, setAction] = useState<UserAction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<ActivationLink | null>(null);
+  // Deactivate and Activate replace each other: after one succeeds, its
+  // button is gone, so the modal sends focus to the one now shown.
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   const current = action ? mutations[action] : null;
   const busy = current?.isPending ?? false;
@@ -104,13 +107,13 @@ export function AccountActions({ user, isSelf }: AccountActionsProps) {
         </Button>
       )}
       {inactive ? (
-        <Button onClick={() => open("activate")} className="px-(--space-4)">
+        <Button ref={toggleRef} onClick={() => open("activate")} className="px-(--space-4)">
           <UserCheck aria-hidden />
           {t("activate")}
         </Button>
       ) : (
         !isSelf && (
-          <Button variant="destructive" onClick={() => open("deactivate")} className="px-(--space-4)">
+          <Button ref={toggleRef} variant="destructive" onClick={() => open("deactivate")} className="px-(--space-4)">
             <UserX aria-hidden />
             {t("deactivate")}
           </Button>
@@ -121,6 +124,7 @@ export function AccountActions({ user, isSelf }: AccountActionsProps) {
         <Modal
           open
           onOpenChange={handleOpenChange}
+          returnFocusTo={action === "reset-password" ? undefined : toggleRef}
           title={action === "activate" ? t("activatedTitle") : t("resetDoneTitle")}
           description={
             action === "activate"
@@ -136,6 +140,7 @@ export function AccountActions({ user, isSelf }: AccountActionsProps) {
           <Modal
             open
             onOpenChange={handleOpenChange}
+            returnFocusTo={action === "reset-password" ? undefined : toggleRef}
             title={t(COPY[action].title, { name: user.full_name })}
             description={t(COPY[action].description)}
             size="sm"
