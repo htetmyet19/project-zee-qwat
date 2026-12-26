@@ -1,0 +1,74 @@
+from datetime import timedelta
+
+import pytest
+from django.utils import timezone
+from freezegun import freeze_time
+from helpers import link_parts
+from rest_framework.test import APIClient
+
+from apps.accounts.services import InvalidActivationLink, activate_account, issue_activation_link
+from apps.audit.models import AuditLog
+
+
+def test_issue_activation_link_builds_url_and_sends_email(make_user, settings, mailoutbox):
+    user = make_user(email="new@demo.test", password=None)
+    link = issue_activation_link(user)
+    assert link.url.startswith(f"{settings.FRONTEND_URL}/activate?uid=") and "&token=" in link.url
+    assert len(mailoutbox) == 1 and link.url in mailoutbox[0].body and mailoutbox[0].to == ["new@demo.test"]
+
+
+def test_status_reflects_password_and_active(make_user):
+    assert make_user(email="a@demo.test", password=None).status == "pending"
+    assert make_user(email="b@demo.test").status == "active"
+    assert make_user(email="c@demo.test", is_active=False).status == "inactive"
+
+
+def test_activate_account_sets_password(make_user):
+    user = make_user(email="new@demo.test", password=None)
+    uid, token = link_parts(issue_activation_link(user))
+    activate_account(uidb64=uid, token=token, password="Brand-new-pass-77")
+    user.refresh_from_db()
+    assert user.check_password("Brand-new-pass-77") and user.status == "active"
+    assert AuditLog.objects.filter(action="user.account_set_up", actor=user).exists()
+
+
+def test_activation_link_works_only_once(make_user):
+    uid, token = link_parts(issue_activation_link(make_user(email="new@demo.test", password=None)))
+    activate_account(uidb64=uid, token=token, password="Brand-new-pass-77")
+    with pytest.raises(InvalidActivationLink):
+        activate_account(uidb64=uid, token=token, password="Other-new-pass-88")
+
+
+def test_activation_link_rejected_for_deactivated_user(make_user):
+    user = make_user(email="new@demo.test", password=None)
+    uid, token = link_parts(issue_activation_link(user))
+    user.is_active = False; user.save()
+    with pytest.raises(InvalidActivationLink):
+        activate_account(uidb64=uid, token=token, password="Brand-new-pass-77")
+
+
+def test_activation_link_expires_after_72_hours(make_user):
+    uid, token = link_parts(issue_activation_link(make_user(email="new@demo.test", password=None)))
+    with freeze_time(timezone.now() + timedelta(hours=73)):
+        with pytest.raises(InvalidActivationLink):
+            activate_account(uidb64=uid, token=token, password="Brand-new-pass-77")
+
+
+def test_activate_endpoint(api_client, make_user):
+    uid, token = link_parts(issue_activation_link(make_user(email="new@demo.test", password=None)))
+    assert api_client.post("/api/auth/activate/", {"uid": uid, "token": token, "password": "123"}, format="json").data.keys() == {"password"}
+    assert api_client.post("/api/auth/activate/", {"uid": uid, "token": "bad", "password": "Brand-new-pass-77"}, format="json").data == {"detail": "This link is invalid or has expired."}
+    assert api_client.post("/api/auth/activate/", {"uid": uid, "token": token, "password": "Brand-new-pass-77"}, format="json").status_code == 200
+    assert api_client.post("/api/auth/login/", {"email": "new@demo.test", "password": "Brand-new-pass-77"}, format="json").status_code == 200
+
+
+def test_activate_requires_csrf_token(make_user):
+    uid, token = link_parts(issue_activation_link(make_user(email="new@demo.test", password=None)))
+    c = APIClient(enforce_csrf_checks=True)
+    assert c.post("/api/auth/activate/", {"uid": uid, "token": token, "password": "Brand-new-pass-77"}, format="json").status_code == 403
+
+
+@pytest.mark.parametrize("uid", ["!!", "YWJj", "__8"])  # not base64, non-numeric pk, non-UTF-8 bytes
+def test_activate_rejects_malformed_uid(api_client, db, uid):
+    r = api_client.post("/api/auth/activate/", {"uid": uid, "token": "x-y", "password": "Brand-new-pass-77"}, format="json")
+    assert r.status_code == 400 and r.data == {"detail": "This link is invalid or has expired."}
