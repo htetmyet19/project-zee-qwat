@@ -84,13 +84,24 @@ Fresh greens with padauk-flower yellow. The full rules are in [`docs/design/desi
 
 ## 4. Page layout: the same in every portal
 
-- **Wrap every page in `DashboardLayout`**, giving it your portal's nav list: `NavItem { key, href, icon, built }`. Items with `built: false` show a "Soon" tag and a Coming soon page.
+- **Wrap every page in `DashboardLayout`**, giving it your portal's nav list: `NavItem { key, href, icon, built, subPages? }`. Items with `built: false` show a "Soon" tag and a Coming soon page. `subPages` files a page that lives outside the item's path under it (e.g. `/admin/audit-log` under Users): the item stays highlighted and the breadcrumb reads "Admin / Users / Audit log".
 - **Sidebar:** the ZeeQwat logo (owl + "ZeeQwat") at the top, then your nav. On phones (below the `md` breakpoint) it is hidden and a menu button at the left of the top bar opens the same nav; `DashboardLayout` does this for you.
 - **Top bar (64 px):**
   - left: breadcrumb (e.g. "Faculty / Attendance"; on phones only the current page)
   - right: search box, notifications bell, profile menu (name, role, school, language, Log out)
 - **Shared components that exist now:** `DashboardLayout`, `Sidebar` and `Header` (`components/layout`), `Brand` and `Logo` (`components/brand`), `ComingSoon` (`components/ComingSoon.tsx`), and the shadcn/ui components in `components/ui` (Button, Input, Label, Select, Dialog, Sheet, DropdownMenu, Popover, Tooltip, Tabs, Table, Badge, Avatar).
-- **Coming with Admin Part 2:** DataTable, StatCard, StatusBadge, FormInput, Modal, SearchBar, Pagination, Loading and EmptyState. They don't exist yet: **ask the Git lead before building your own**, so we don't end up with five versions.
+- **Shared building blocks in `frontend/components/`** (from Admin Part 2). Use these instead of building your own; if one doesn't fit, ask the Git lead before making another version:
+  - `DataTable`: columns say how to render each cell; scrolls sideways inside its own box on phones; built-in loading and `empty` slots; `onRowClick` rows also work with the keyboard.
+  - `StatCard`: dashboard metric (label, big number, icon); pass `value={undefined}` while loading.
+  - `StatusBadge` shows a user's account status; `ToneBadge` (same file) is for your own statuses (paid, overdue, present...): pick a tone, pass a translated label.
+  - `FormInput`: labelled text field with hint and error text; spread React Hook Form's `register()` into it.
+  - `Modal`: **always use this, never shadcn's raw `Dialog`** (the raw one has an English-only close label).
+  - `SearchBar`: reports the typed text after a 300 ms pause; Enter applies it at once.
+  - `Pagination`: "21–40 of 45" and Previous / Next for DRF page-number lists.
+  - `Loading`: spinner with a screen-reader label, for a section or table body.
+  - `EmptyState`: no results, not found, no access or a load error; add an `action` such as a Retry button.
+  - `useUrlFilters` (`hooks/use-url-filters.ts`): keeps a list's filters and page number in the URL, so Back, reload and shared links keep the place. The page needs a `<Suspense>` boundary.
+  - `ActivationLinkPanel` (`app/admin/users/`) is Admin-specific (one-time activation links); don't import it into other portals.
 - **Don't** create your own layout, colours, logo or logout.
 
 ## 5. Logo
@@ -159,7 +170,7 @@ Status (always with text): success #1d6b3c/#dff2e4, warning #7a4b00/#fdeecb, err
 Sizes: sidebar 256px, header 64px, buttons 40px tall radius 8px, cards radius 12px via rounded-(--card-radius) (not rounded-xl) and padding 24px, body 14px, spacing 4/8/12/16/24/32. Fonts Inter + Noto Sans Myanmar. Light mode, minimal shadows, no gradients.
 
 PAGE LAYOUT
-Wrap every portal page in DashboardLayout with the portal's nav (NavItem { key, href, icon, built }); unbuilt items show "Soon" and a Coming soon page. Sidebar has the ZeeQwat logo at the top (on phones it moves into a menu sheet, handled by DashboardLayout). Top bar: breadcrumb left; search, notifications, profile menu (with language switch and Log out) right. Shared components that exist now: DashboardLayout, Sidebar, Header, Brand, Logo, ComingSoon and the shadcn/ui components in components/ui. DataTable, StatCard, StatusBadge, FormInput, Modal, SearchBar, Pagination, Loading and EmptyState are coming with Admin Part 2 and don't exist yet: ask the Git lead before building your own. Never make your own layout, colours, logo or logout.
+Wrap every portal page in DashboardLayout with the portal's nav (NavItem { key, href, icon, built, subPages? }); unbuilt items show "Soon" and a Coming soon page. Sidebar has the ZeeQwat logo at the top (on phones it moves into a menu sheet, handled by DashboardLayout). Top bar: breadcrumb left; search, notifications, profile menu (with language switch and Log out) right. Shared components: DashboardLayout, Sidebar, Header, Brand, Logo, ComingSoon, the shadcn/ui components in components/ui, and in frontend/components: DataTable (columns render cells; scrolls inside its own box on phones; loading and empty slots), StatCard (label + number + icon; value undefined while loading), StatusBadge (user status) and ToneBadge (your own statuses: tone + translated label), FormInput (labelled field; spread register()), Modal (ALWAYS use it, never raw shadcn Dialog), SearchBar (debounced 300 ms), Pagination (DRF page-number lists), Loading, EmptyState (empty/no access/error, optional action). useUrlFilters in hooks/use-url-filters.ts keeps list filters and page in the URL (needs a Suspense boundary). ActivationLinkPanel is Admin-only. If none fits, ask the Git lead before building your own. Never make your own layout, colours, logo or logout.
 
 TEXT
 All visible text in messages/en.json AND messages/my.json (Burmese in Myanmar Unicode, never Zawgyi), via next-intl useTranslations/getTranslations. No hard-coded English. Keep both files' keys identical.
