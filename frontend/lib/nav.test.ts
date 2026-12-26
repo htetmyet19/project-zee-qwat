@@ -24,4 +24,11 @@ describe("activeNavHref", () => {
   it("returns null outside the nav", () => {
     expect(activeNavHref(NAV, "/finance")).toBeNull();
   });
+
+  it("keeps an item active on its sub-pages outside its path", () => {
+    const nav = [{ href: "/admin" }, { href: "/admin/users", subPages: [{ key: "auditLog", href: "/admin/audit-log" }] }];
+    expect(activeNavHref(nav, "/admin/audit-log")).toBe("/admin/users");
+    expect(activeNavHref(nav, "/admin/audit-log/x")).toBe("/admin/users");
+    expect(activeNavHref(nav, "/admin/audit-logs")).toBe("/admin");
+  });
 });

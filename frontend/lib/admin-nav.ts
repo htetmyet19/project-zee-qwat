@@ -22,7 +22,13 @@ import type { NavItem } from "@/lib/nav";
 
 export const ADMIN_NAV: NavItem[] = [
   { key: "dashboard", href: "/admin", icon: LayoutDashboard, built: true },
-  { key: "users", href: "/admin/users", icon: Users, built: true },
+  {
+    key: "users",
+    href: "/admin/users",
+    icon: Users,
+    built: true,
+    subPages: [{ key: "auditLog", href: "/admin/audit-log" }],
+  },
   { key: "admissions", href: "/admin/admissions", icon: UserPlus, built: false },
   { key: "students", href: "/admin/students", icon: GraduationCap, built: false },
   { key: "faculty", href: "/admin/faculty", icon: Presentation, built: false },

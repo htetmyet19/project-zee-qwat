@@ -8,10 +8,17 @@ import { breadcrumbFor } from "@/lib/breadcrumb";
 import type { NavItem } from "@/lib/nav";
 
 /**
- * "Admin / Users": the portal name, then the active nav item's label. Below
+ * "Admin / Users": the portal name, then the active nav item's label (and its
+ * sub-page's, e.g. "Admin / Users / Audit log"). Below
  * md only the current page is shown, and it truncates.
  */
-export function Breadcrumb({ nav, portalName }: { nav: Pick<NavItem, "key" | "href">[]; portalName: string }) {
+export function Breadcrumb({
+  nav,
+  portalName,
+}: {
+  nav: Pick<NavItem, "key" | "href" | "subPages">[];
+  portalName: string;
+}) {
   const t = useTranslations();
   const crumbs = breadcrumbFor(usePathname(), nav, portalName, (key) => t(`nav.${key}`));
 
