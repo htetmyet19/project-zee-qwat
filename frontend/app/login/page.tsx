@@ -32,7 +32,6 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   const nextPath = typeof next === "string" ? next : null;
 
   const t = useTranslations("login");
-  const tApp = useTranslations("app");
   const router = useRouter();
   const queryClient = useQueryClient();
   const [formError, setFormError] = useState<string | null>(null);
@@ -90,8 +89,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className="flex flex-1 flex-col items-center justify-center gap-(--space-6) p-(--space-6)">
       <Brand markHeight={48} textClassName="text-(length:--font-size-page)" />
       <div className="w-full max-w-sm rounded-(--card-radius) border bg-card p-(--card-padding) shadow-sm">
-        <p className="text-(length:--font-size-section) font-semibold text-primary">{tApp("name")}</p>
-        <h1 className="mt-(--space-4) text-(length:--font-size-page) font-semibold">{t("title")}</h1>
+        <h1 className="text-(length:--font-size-page) font-semibold">{t("title")}</h1>
         <p className="mt-(--space-1) text-muted-foreground">{t("subtitle")}</p>
 
         <form className="mt-(--space-6) flex flex-col gap-(--space-4)" onSubmit={handleSubmit(onSubmit)} noValidate>
