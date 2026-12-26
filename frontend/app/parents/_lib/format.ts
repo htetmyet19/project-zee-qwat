@@ -1,34 +1,51 @@
-// Text and number formatting for the Parents portal. All visible text lives in
-// text.en.json; it has the same shape as messages/en.json, so it can move there
-// later under a "parents" key.
+// Text, dates and money for the Parents portal, in the selected language. All
+// visible text lives in text.en.json and text.my.review.json, which have
+// identical keys and can move into messages/en.json and messages/my.json under
+// a "parents" key. The Burmese is a draft: rename it once it is approved.
+//
+// Sync components use useText(); async ones use await getText().
 
-import { createTranslator } from "next-intl";
+import { createTranslator, useLocale } from "next-intl";
+import { getLocale } from "next-intl/server";
 
-import messages from "./text.en.json";
+import en from "./text.en.json";
+import my from "./text.my.review.json";
 
-export const t = createTranslator({ locale: "en", messages });
+export function createText(locale: string) {
+  const burmese = locale === "my";
+  const t = createTranslator({ locale: burmese ? "my" : "en", messages: burmese ? my : en });
 
-// Dates are plain calendar days, so format them in UTC to never shift a day.
-const SHORT_DATE = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-const LONG_DATE = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeZone: "UTC" });
-const AMOUNT = new Intl.NumberFormat("en-GB");
+  // Burmese keeps the digits 0-9, to match student IDs, marks and receipts. It
+  // also uses full month names: the short ones are single syllables.
+  const region = burmese ? "my-u-nu-latn" : "en-GB";
+  // Dates are plain calendar days, so format them in UTC to never shift a day.
+  const shortDate = new Intl.DateTimeFormat(region, {
+    day: "numeric",
+    month: burmese ? "long" : "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const longDate = new Intl.DateTimeFormat(region, { dateStyle: "full", timeZone: "UTC" });
+  const amounts = new Intl.NumberFormat(region);
 
-/** "2026-12-30" → "30 Dec 2026" */
-export function formatDate(date: string): string {
-  return SHORT_DATE.format(new Date(date));
+  return {
+    t,
+    /** "2026-12-30" → "30 Dec 2026" */
+    formatDate: (date: string) => shortDate.format(new Date(date)),
+    /** "2026-12-30" → "Wednesday, 30 December 2026" */
+    formatLongDate: (date: string) => longDate.format(new Date(date)),
+    /** 460000 → "460,000 MMK" */
+    formatMoney: (amount: number) => t("money", { amount: amounts.format(amount) }),
+  };
 }
 
-/** "2026-12-30" → "Wednesday 30 December 2026" */
-export function formatLongDate(date: string): string {
-  return LONG_DATE.format(new Date(date));
+export function useText() {
+  return createText(useLocale());
 }
 
-/** 460000 → "460,000 MMK" */
-export function formatMoney(amount: number): string {
-  return t("money", { amount: AMOUNT.format(amount) });
+export async function getText() {
+  return createText(await getLocale());
 }
+
+/** English only. Used by [childId]/layout.tsx until that file moves to getText(). */
+export const { t } = createText("en");

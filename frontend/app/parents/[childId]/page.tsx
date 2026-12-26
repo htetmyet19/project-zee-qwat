@@ -4,12 +4,13 @@ import type { ReactNode } from "react";
 import { Card, StatCard } from "../_components/Card";
 import { AttendanceBadge, StatusBadge } from "../_components/StatusBadge";
 import { getDashboard } from "../_lib/data";
-import { formatDate, formatLongDate, formatMoney, t } from "../_lib/format";
+import { getText, useText } from "../_lib/format";
 import type { DashboardData } from "../_lib/types";
 
 export default async function ParentDashboardPage({ params }: PageProps<"/parents/[childId]">) {
   const { childId } = await params;
   const data = await getDashboard(childId);
+  const { t, formatLongDate } = await getText();
 
   return (
     <div className="flex flex-col gap-(--space-6)">
@@ -31,6 +32,7 @@ export default async function ParentDashboardPage({ params }: PageProps<"/parent
 }
 
 function Stats({ data }: { data: DashboardData }) {
+  const { t, formatDate, formatMoney } = useText();
   const { attendance, attendanceToday, homework, exams, fees, today } = data;
   const overdueHomework = homework.filter((item) => item.dueDate < today).length;
 
@@ -92,6 +94,8 @@ function Stats({ data }: { data: DashboardData }) {
 }
 
 function TimetableCard({ lessons }: { lessons: DashboardData["lessons"] }) {
+  const { t } = useText();
+
   return (
     <Card title={t("dashboard.timetable.title")}>
       <Rows empty={t("dashboard.timetable.empty")}>
@@ -110,6 +114,8 @@ function TimetableCard({ lessons }: { lessons: DashboardData["lessons"] }) {
 }
 
 function HomeworkCard({ homework, today }: { homework: DashboardData["homework"]; today: string }) {
+  const { t, formatDate } = useText();
+
   return (
     <Card title={t("dashboard.homework.listTitle")}>
       <Rows empty={t("dashboard.homework.empty")}>
@@ -130,6 +136,8 @@ function HomeworkCard({ homework, today }: { homework: DashboardData["homework"]
 }
 
 function ExamsCard({ exams }: { exams: DashboardData["exams"] }) {
+  const { t, formatDate } = useText();
+
   return (
     <Card title={t("dashboard.exams.title")}>
       <Rows empty={t("dashboard.exams.empty")}>
@@ -147,6 +155,8 @@ function ExamsCard({ exams }: { exams: DashboardData["exams"] }) {
 }
 
 function NoticesCard({ notices }: { notices: DashboardData["notices"] }) {
+  const { t, formatDate } = useText();
+
   return (
     <Card title={t("dashboard.notices.title")}>
       <Rows empty={t("dashboard.notices.empty")}>
@@ -162,6 +172,8 @@ function NoticesCard({ notices }: { notices: DashboardData["notices"] }) {
 }
 
 function ResultsCard({ result }: { result: DashboardData["latestResult"] }) {
+  const { t } = useText();
+
   return (
     <Card title={t("dashboard.results.title")}>
       {result && <p className="text-muted-foreground">{result.examName}</p>}
@@ -181,6 +193,7 @@ function ResultsCard({ result }: { result: DashboardData["latestResult"] }) {
 }
 
 function DetailsCard({ child }: { child: DashboardData["child"] }) {
+  const { t } = useText();
   const details = [
     ["studentId", child.studentId],
     ["grade", child.grade],

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 
-import { t } from "../_lib/format";
+import { useText } from "../_lib/format";
 import type { AttendanceStatus } from "../_lib/types";
 
 export type Tone = "success" | "warning" | "error" | "info" | "neutral";
@@ -32,5 +32,7 @@ export function StatusBadge({ tone, children }: { tone: Tone; children: ReactNod
 }
 
 export function AttendanceBadge({ status }: { status: AttendanceStatus }) {
+  const { t } = useText();
+
   return <StatusBadge tone={ATTENDANCE_TONES[status]}>{t(`attendanceStatus.${status}`)}</StatusBadge>;
 }
