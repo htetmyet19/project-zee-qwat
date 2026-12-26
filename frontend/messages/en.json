@@ -232,6 +232,7 @@
         "alreadyInactive": "This user is already inactive.",
         "alreadyActive": "This user is already active.",
         "activateFirst": "Activate this user before resetting their password.",
+        "ownPassword": "You can't reset your own password here.",
         "noPermission": "You no longer have permission to do this."
       },
       "detail": {

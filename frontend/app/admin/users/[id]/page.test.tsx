@@ -392,14 +392,15 @@ describe("User detail page", () => {
     expect(dialog()!.querySelector('[role="alert"]')!.textContent).toBe("This user is already inactive.");
   });
 
-  it("protects the admin's own account: no Deactivate and a locked Role field", async () => {
+  it("protects the admin's own account: no Deactivate, no Reset password and a locked Role field", async () => {
     stubBackend({ user: makeUser({ id: 1, role: "school_admin", email: "admin@demo.test" }) });
     routeId = "1";
     await renderPage();
 
     expect(host.querySelector("h1")!.textContent).toBe("Aye Aye");
     expect(findButton("Deactivate")).toBeUndefined();
-    expect(button("Reset password")).toBeTruthy();
+    // Resetting their own password would sign them out and lose the one-time link.
+    expect(findButton("Reset password")).toBeUndefined();
     const roleTrigger = host.querySelector('[data-slot="select-trigger"]') as HTMLButtonElement;
     expect(roleTrigger.disabled).toBe(true);
     expect(host.textContent).toContain("You can't change your own role.");

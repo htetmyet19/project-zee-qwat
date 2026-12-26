@@ -357,6 +357,10 @@ def reactivate_user(*, actor: User, user: User, ip: str | None = None) -> tuple[
 
 def reset_password(*, actor: User, user: User, ip: str | None = None) -> ActivationLink:
     """Clear the password (killing it and any older link) and email a new link."""
+    if actor.pk == user.pk:
+        # It would change the actor's session auth hash: signed out mid-action,
+        # losing the one-time link. Admins change their own password elsewhere.
+        raise AccountRuleError("You can't reset your own password here.")
     _check_same_school(actor, user)
     with transaction.atomic():
         _lock(user)

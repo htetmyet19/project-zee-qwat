@@ -89,6 +89,16 @@ def test_reset_password_refused_for_inactive_user(school_admin, make_user):
         reset_password(actor=school_admin, user=make_user(email="t@demo.test", is_active=False))
 
 
+def test_admin_cannot_reset_own_password(school_admin, mailoutbox):
+    # Resetting changes the session auth hash: the admin would be signed out
+    # mid-action and lose the one-time link. Refused before any write.
+    with pytest.raises(AccountRuleError, match="your own password"):
+        reset_password(actor=school_admin, user=school_admin)
+    school_admin.refresh_from_db()
+    assert school_admin.check_password("Str0ng-pass-123")
+    assert not AuditLog.objects.exists() and mailoutbox == []
+
+
 def test_audit_changes_never_contain_password(school_admin, make_user):
     u = make_user(email="t@demo.test")
     reset_password(actor=school_admin, user=u)
@@ -130,6 +140,8 @@ def test_every_rule_error_message_is_exact(school_admin, make_user):
          "You can't deactivate your own account."),
         (lambda: reactivate_user(actor=school_admin, user=u),
          "This user is already active."),
+        (lambda: reset_password(actor=school_admin, user=school_admin),
+         "You can't reset your own password here."),
     ]
     for call, message in cases:
         with pytest.raises(AccountRuleError) as exc:

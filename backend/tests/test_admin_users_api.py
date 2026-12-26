@@ -46,6 +46,8 @@ def test_account_actions(admin_client, school_admin, make_user):
     assert admin_client.post(f"/api/admin/users/{u.id}/activate/").data["user"]["status"] == "active"
     assert admin_client.post(f"/api/admin/users/{u.id}/reset-password/").data["activation_link"]["url"]
     assert admin_client.post(f"/api/admin/users/{school_admin.id}/deactivate/").status_code == 400
+    r = admin_client.post(f"/api/admin/users/{school_admin.id}/reset-password/")
+    assert r.status_code == 400 and r.data == {"detail": "You can't reset your own password here."}
 
 
 def test_login_history_newest_first(admin_client, make_user):

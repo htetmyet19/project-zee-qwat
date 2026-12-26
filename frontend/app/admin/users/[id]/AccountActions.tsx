@@ -32,7 +32,11 @@ const COPY = {
 
 export interface AccountActionsProps {
   user: SchoolUser;
-  /** The admin's own account: Deactivate is hidden (the backend refuses it too). */
+  /**
+   * The admin's own account: Deactivate and Reset password are hidden (the
+   * backend refuses both). A reset would sign the admin out mid-action and
+   * lose the one-time link.
+   */
   isSelf: boolean;
 }
 
@@ -93,7 +97,7 @@ export function AccountActions({ user, isSelf }: AccountActionsProps) {
 
   return (
     <div className="flex flex-wrap gap-(--space-2)">
-      {!inactive && (
+      {!inactive && !isSelf && (
         <Button variant="outline" onClick={() => open("reset-password")} className="px-(--space-4)">
           <KeyRound aria-hidden />
           {t("resetPassword")}
