@@ -1,15 +1,29 @@
 // School admin user management: /api/admin/users/ (backend SchoolUserViewSet).
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch, ensureCsrf, getCookie } from "@/lib/api";
-import type { CreatedSchoolUser, Paginated, SchoolUser, SchoolUserInput } from "@/types/api";
+import type {
+  ActivatedSchoolUser,
+  CreatedSchoolUser,
+  LoginEvent,
+  Paginated,
+  PasswordReset,
+  SchoolUser,
+  SchoolUserInput,
+  SchoolUserPatch,
+} from "@/types/api";
 
 /** Root of every admin-users query. Invalidate it after any user change. */
 export const ADMIN_USERS_KEY = ["admin-users"] as const;
 
 /** DRF `PAGE_SIZE` in backend/config/settings.py; the list API doesn't send it. */
 export const ADMIN_USERS_PAGE_SIZE = 20;
+
+/** One user's query key; their login history lives under it. */
+function userKey(id: number) {
+  return [...ADMIN_USERS_KEY, "detail", id] as const;
+}
 
 export interface SchoolUsersParams {
   search?: string;
@@ -45,14 +59,25 @@ export function useSchoolUsers(params: SchoolUsersParams) {
   });
 }
 
-async function createUser(input: SchoolUserInput): Promise<CreatedSchoolUser> {
+/** An unsafe (CSRF-protected) request; fetches the CSRF cookie first if the browser has none yet. */
+async function send<T>(path: string, method: "POST" | "PATCH", body?: unknown): Promise<T> {
   if (!getCookie("csrftoken")) {
     await ensureCsrf();
   }
-  return apiFetch<CreatedSchoolUser>("/api/admin/users/", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
+  return apiFetch<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+}
+
+/**
+ * After any user change: show the server's copy of the user at once (so the
+ * status badge updates without waiting), then refetch every admin-users query
+ * (lists, this user, their login history). Not awaited, so a result such as a
+ * one-time link isn't held back by the refetch.
+ */
+function afterUserChange(queryClient: QueryClient, user?: SchoolUser) {
+  if (user) {
+    queryClient.setQueryData(userKey(user.id), user);
+  }
+  void queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEY });
 }
 
 /**
@@ -63,10 +88,70 @@ async function createUser(input: SchoolUserInput): Promise<CreatedSchoolUser> {
 export function useCreateUser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: createUser,
-    // Not awaited: the "User created" view shouldn't wait for the list refetch.
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEY });
+    mutationFn: (input: SchoolUserInput) => send<CreatedSchoolUser>("/api/admin/users/", "POST", input),
+    onSuccess: () => afterUserChange(queryClient),
+  });
+}
+
+/**
+ * One user of the admin's school. Errors with `ApiError` 404 for an unknown id
+ * or another school's user, 403 for a signed-in user who isn't a school admin.
+ * Pass a non-positive id (e.g. an unparseable URL segment) to skip the request.
+ */
+export function useSchoolUser(id: number) {
+  return useQuery({
+    queryKey: userKey(id),
+    queryFn: () => apiFetch<SchoolUser>(`/api/admin/users/${id}/`),
+    enabled: Number.isInteger(id) && id > 0,
+  });
+}
+
+/**
+ * Saves changes to a user; send only the fields that changed. Errors with
+ * `ApiError` 400: `{"detail": msg}` for a business rule (duplicate email, own
+ * role, role not allowed, no permission) or `{field: [msg]}` for invalid input.
+ * Changing a pending user's email cancels their activation link.
+ */
+export function useUpdateUser(id: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: SchoolUserPatch) => send<SchoolUser>(`/api/admin/users/${id}/`, "PATCH", changes),
+    onSuccess: (user) => afterUserChange(queryClient, user),
+  });
+}
+
+/** What each account action returns. */
+export interface UserActionResults {
+  activate: ActivatedSchoolUser;
+  deactivate: SchoolUser;
+  "reset-password": PasswordReset;
+}
+
+export type UserAction = keyof UserActionResults;
+
+/**
+ * An account action on a user: `activate` (may return a new activation link),
+ * `deactivate`, or `reset-password` (returns a new one-time link; the user
+ * becomes pending). Business rules come back as `ApiError` 400 `{"detail": msg}`.
+ */
+export function useUserAction<A extends UserAction>(id: number, action: A) {
+  const queryClient = useQueryClient();
+  return useMutation<UserActionResults[A], Error, void>({
+    mutationFn: () => send<UserActionResults[A]>(`/api/admin/users/${id}/${action}/`, "POST"),
+    onSuccess: (result) => {
+      const data = result as UserActionResults[UserAction];
+      const user = "status" in data ? data : "user" in data ? data.user : undefined;
+      afterUserChange(queryClient, user);
     },
+  });
+}
+
+/** One page of a user's sign-in attempts, newest first. Keeps the previous page on screen while the next loads. */
+export function useLoginHistory(id: number, page: number) {
+  const qs = page > 1 ? `?page=${page}` : "";
+  return useQuery({
+    queryKey: [...userKey(id), "login-history", page],
+    queryFn: () => apiFetch<Paginated<LoginEvent>>(`/api/admin/users/${id}/login-history/${qs}`),
+    placeholderData: keepPreviousData,
   });
 }

@@ -37,6 +37,8 @@ const RULE_MESSAGES: Record<string, string> = {
   "This user is already inactive.": "alreadyInactive",
   "This user is already active.": "alreadyActive",
   "Activate this user before resetting their password.": "activateFirst",
+  // The acting admin lost the school_admin role (or was deactivated) mid-session.
+  "You no longer have permission to do this.": "noPermission",
 };
 
 /** The `admin.users.rules` key for a backend business-rule message, if it's a known one. */

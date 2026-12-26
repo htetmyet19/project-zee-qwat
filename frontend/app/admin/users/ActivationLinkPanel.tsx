@@ -1,8 +1,8 @@
 "use client";
 
 // A one-time activation link with a Copy button, its expiry and the
-// "shown only once" warning. Used after creating a user and (Task 15) after
-// resetting a password.
+// "shown only once" warning. Used after creating a user, and on a user's page
+// after Reset password or after reactivating a user who never set a password.
 
 import { Check, Copy, TriangleAlert } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";

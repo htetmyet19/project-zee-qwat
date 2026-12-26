@@ -196,7 +196,61 @@
         "ownAccount": "You can't deactivate your own account.",
         "alreadyInactive": "This user is already inactive.",
         "alreadyActive": "This user is already active.",
-        "activateFirst": "Activate this user before resetting their password."
+        "activateFirst": "Activate this user before resetting their password.",
+        "noPermission": "You no longer have permission to do this."
+      },
+      "detail": {
+        "back": "Back to users",
+        "notFound": {
+          "title": "User not found",
+          "description": "This user doesn't exist, or belongs to another school."
+        },
+        "loadError": {
+          "title": "We couldn't load this user",
+          "description": "Check your connection and try again."
+        },
+        "tabs": {
+          "details": "Details",
+          "loginHistory": "Login history"
+        },
+        "form": {
+          "save": "Save changes",
+          "saving": "Saving…",
+          "saved": "Changes saved.",
+          "failed": "We couldn't save the changes. Please try again.",
+          "linkCancelled": "The earlier activation link no longer works, because the email address changed. Use Reset password to get a new link for the user."
+        },
+        "actions": {
+          "deactivate": "Deactivate",
+          "activate": "Activate",
+          "resetPassword": "Reset password",
+          "done": "Done",
+          "failed": "We couldn't complete this action. Please try again.",
+          "deactivateTitle": "Deactivate {name}?",
+          "deactivateDescription": "They're signed out at once and can't sign in until you activate them again. Their records are kept.",
+          "deactivating": "Deactivating…",
+          "activateTitle": "Activate {name}?",
+          "activateDescription": "They can sign in again with their current password. If they haven't set one yet, you'll get a new activation link to share.",
+          "activating": "Activating…",
+          "resetTitle": "Reset {name}'s password?",
+          "resetDescription": "Their current password and any earlier activation link stop working. You'll get a new one-time link to share with them.",
+          "resetting": "Resetting…",
+          "activatedTitle": "User activated",
+          "activatedDescription": "{name} hasn't set a password yet. Share this link so they can set up their account.",
+          "resetDoneTitle": "Password reset",
+          "resetDoneDescription": "Share this link with {name} so they can set a new password."
+        },
+        "history": {
+          "caption": "Login history",
+          "time": "Time",
+          "result": "Result",
+          "ip": "IP address",
+          "browser": "Browser",
+          "success": "Success",
+          "failed": "Failed",
+          "empty": "No sign-ins yet",
+          "loadError": "We couldn't load the login history"
+        }
       }
     }
   }

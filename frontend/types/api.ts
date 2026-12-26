@@ -72,6 +72,23 @@ export interface CreatedSchoolUser extends SchoolUser {
   activation_link: ActivationLink;
 }
 
+/** `PATCH /api/admin/users/<id>/`: only the fields that changed. */
+export type SchoolUserPatch = Partial<SchoolUserInput>;
+
+/**
+ * `POST /api/admin/users/<id>/activate/` → 200. `activation_link` is set only
+ * when the user has no usable password yet (shown once, like on create).
+ */
+export interface ActivatedSchoolUser {
+  user: SchoolUser;
+  activation_link: ActivationLink | null;
+}
+
+/** `POST /api/admin/users/<id>/reset-password/` → 200. The user becomes `pending`. */
+export interface PasswordReset {
+  activation_link: ActivationLink;
+}
+
 /** `GET /api/admin/users/<id>/login-history/` rows (LoginEventSerializer). */
 export interface LoginEvent {
   id: number;
