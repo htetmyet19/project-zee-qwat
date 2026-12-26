@@ -1,0 +1,7 @@
+/* Prints only the element marked data-print-area: hides everything that isn't
+   the area, inside it, or around it. Pages without such an element print as usual. */
+@media print {
+  body:has([data-print-area]) *:not([data-print-area], [data-print-area] *, :has([data-print-area])) {
+    display: none;
+  }
+}
