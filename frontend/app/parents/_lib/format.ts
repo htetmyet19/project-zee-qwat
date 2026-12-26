@@ -1,19 +1,15 @@
-// Text, dates and money for the Parents portal, in the selected language. All
-// visible text lives in text.en.json and text.my.review.json, which have
-// identical keys and can move into messages/en.json and messages/my.json under
-// a "parents" key. The Burmese is a draft: rename it once it is approved.
+// Text, dates and money for the Parents portal, in the selected language. The
+// text is under "parents" in messages/en.json and messages/my.json.
 //
 // Sync components use useText(); async ones use await getText().
 
-import { createTranslator, useLocale } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { useLocale, useTranslations } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 
-import en from "./text.en.json";
-import my from "./text.my.review.json";
+type Translate = ReturnType<typeof useTranslations<"parents">>;
 
-export function createText(locale: string) {
+export function createText(t: Translate, locale: string) {
   const burmese = locale === "my";
-  const t = createTranslator({ locale: burmese ? "my" : "en", messages: burmese ? my : en });
 
   // Burmese keeps the digits 0-9, to match student IDs, marks and receipts. It
   // also uses full month names: the short ones are single syllables.
@@ -51,12 +47,9 @@ export function createText(locale: string) {
 }
 
 export function useText() {
-  return createText(useLocale());
+  return createText(useTranslations("parents"), useLocale());
 }
 
 export async function getText() {
-  return createText(await getLocale());
+  return createText(await getTranslations("parents"), await getLocale());
 }
-
-/** English only. Used by [childId]/layout.tsx until that file moves to getText(). */
-export const { t } = createText("en");

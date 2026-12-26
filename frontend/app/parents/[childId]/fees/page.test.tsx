@@ -1,38 +1,22 @@
-import { NextIntlClientProvider } from "next-intl";
-import type { ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import en from "../../_lib/text.en.json";
-import my from "../../_lib/text.my.review.json";
+import en from "@/messages/en.json";
+import my from "@/messages/my.json";
+
+import { type Language, renderIn } from "../../_lib/test-intl";
 
 import FeesPage from "./page";
 import ReceiptPage from "./receipts/[receiptId]/page";
 
-const locale = vi.hoisted(() => ({ current: "en" }));
-vi.mock("next-intl/server", () => ({ getLocale: async () => locale.current }));
+vi.mock("next-intl/server", async () => (await import("../../_lib/test-intl")).intlServer);
 
-function toHost(page: ReactNode) {
-  const host = document.createElement("div");
-  host.innerHTML = renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale.current} messages={{}}>
-      {page}
-    </NextIntlClientProvider>,
+const fees = (childId: string, language: Language = "en") =>
+  renderIn(language, () => FeesPage({ params: Promise.resolve({ childId }), searchParams: Promise.resolve({}) }));
+
+const receipt = (childId: string, receiptId: string, language: Language = "en") =>
+  renderIn(language, () =>
+    ReceiptPage({ params: Promise.resolve({ childId, receiptId }), searchParams: Promise.resolve({}) }),
   );
-  return host;
-}
-
-async function fees(childId: string, language = "en") {
-  locale.current = language;
-  return toHost(await FeesPage({ params: Promise.resolve({ childId }), searchParams: Promise.resolve({}) }));
-}
-
-async function receipt(childId: string, receiptId: string, language = "en") {
-  locale.current = language;
-  return toHost(
-    await ReceiptPage({ params: Promise.resolve({ childId, receiptId }), searchParams: Promise.resolve({}) }),
-  );
-}
 
 const row = (host: HTMLElement, text: string) =>
   [...host.querySelectorAll("li")].find((item) => item.textContent?.includes(text))!;
@@ -42,7 +26,7 @@ describe("fees page", () => {
     const text = (await fees("s-1001")).textContent;
     expect(text).toContain("610,000 MMK");
     expect(text).toContain("500,000 MMK");
-    expect(text).toContain(en.fees.note);
+    expect(text).toContain(en.parents.fees.note);
     // Part of the balance is already overdue, so this date is only the next one.
     expect(text).toContain("Next payment due 8 Jan 2027");
   });
@@ -77,9 +61,9 @@ describe("fees page", () => {
 
   it("is translated into Burmese", async () => {
     const host = await fees("s-1001", "my");
-    expect(host.querySelector("h1")?.textContent).toBe(my.fees.title);
-    expect(host.textContent).toContain(my.fees.note);
-    expect(host.textContent).toContain(my.fees.status.partlyPaid);
+    expect(host.querySelector("h1")?.textContent).toBe(my.parents.fees.title);
+    expect(host.textContent).toContain(my.parents.fees.note);
+    expect(host.textContent).toContain(my.parents.fees.status.partlyPaid);
   });
 });
 
@@ -90,10 +74,12 @@ describe("receipt page", () => {
       expect(area.textContent).toContain(text);
     }
     expect(area.querySelector("a, button")).toBeNull();
+    // So a printed demo receipt can't pass for a real one.
+    expect(area.textContent).toContain(en.parents.sampleData);
   });
 
   it("is translated into Burmese", async () => {
-    expect((await receipt("s-1001", "p-3", "my")).textContent).toContain(my.receipt.title);
+    expect((await receipt("s-1001", "p-3", "my")).textContent).toContain(my.parents.receipt.title);
   });
 
   it("refuses another child's receipt", async () => {

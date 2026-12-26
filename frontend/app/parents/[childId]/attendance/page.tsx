@@ -11,7 +11,7 @@ import { AttendanceBadge } from "../../_components/StatusBadge";
 import { ATTENDANCE_RULES } from "../../_lib/attendance-rules";
 import { getAttendance } from "../../_lib/data";
 import { getText, useText } from "../../_lib/format";
-import type { AttendanceMonth, AttendanceRecord, AttendanceSummary } from "../../_lib/types";
+import type { AttendanceMonth, AttendanceRecord, AttendanceSummary, YearAttendance } from "../../_lib/types";
 
 const STATUSES = ["present", "late", "absent", "excused"] as const;
 
@@ -27,6 +27,7 @@ export default async function AttendancePage({
   return (
     <div className="flex flex-col gap-(--space-6)">
       <h1 className="text-(length:--font-size-page) font-semibold">{t("attendance.title")}</h1>
+      <YearCard year={data.year} />
       <MonthNav childId={childId} data={data} />
       {data.records.length > 0 ? (
         <div className="grid items-start gap-(--space-4) @3xl:grid-cols-2">
@@ -81,19 +82,46 @@ function MonthButtonText({ children }: { children: string }) {
   return <span className="sr-only @md:not-sr-only">{children}</span>;
 }
 
+/** Only the year is compared with the school minimum, never a single month. */
+function YearCard({ year }: { year: YearAttendance }) {
+  const { t } = useText();
+
+  return (
+    <Card title={t("attendance.yearSoFar")}>
+      <Rate summary={year} />
+      <AttendanceMinimum year={year} />
+      <p className="mt-(--space-3) text-muted-foreground">
+        {t(ATTENDANCE_RULES.lateCounts ? "attendance.lateCounts" : "attendance.lateDoesNotCount")}{" "}
+        {t(ATTENDANCE_RULES.excusedCounts ? "attendance.excusedCounts" : "attendance.excusedDoesNotCount")}
+      </p>
+    </Card>
+  );
+}
+
+function Rate({ summary }: { summary: AttendanceSummary }) {
+  const { t } = useText();
+
+  return (
+    <>
+      <p className="text-(length:--font-size-page) font-semibold tabular-nums">
+        {summary.rate === null
+          ? t("dashboard.attendance.noRate")
+          : t("dashboard.attendance.rate", { rate: summary.rate })}
+      </p>
+      <p className="text-muted-foreground">
+        {t("dashboard.attendance.caption", { attended: summary.attended, total: summary.total })}
+      </p>
+    </>
+  );
+}
+
 function SummaryCard({ summary }: { summary: AttendanceSummary }) {
   const { t } = useText();
 
   return (
     <Card title={t("attendance.summary")}>
-      <p className="text-(length:--font-size-page) font-semibold tabular-nums">
-        {t("dashboard.attendance.rate", { rate: summary.rate ?? 0 })}
-      </p>
-      <p className="text-muted-foreground">
-        {t("dashboard.attendance.caption", { attended: summary.attended, total: summary.total })}
-      </p>
-      <AttendanceMinimum summary={summary} />
-      <dl className="my-(--space-4) divide-y border-y">
+      <Rate summary={summary} />
+      <dl className="mt-(--space-4) divide-y border-t">
         {STATUSES.map((status) => (
           <div key={status} className="flex items-center justify-between gap-(--space-3) py-(--space-2)">
             <dt>
@@ -103,10 +131,6 @@ function SummaryCard({ summary }: { summary: AttendanceSummary }) {
           </div>
         ))}
       </dl>
-      <p className="text-muted-foreground">
-        {t(ATTENDANCE_RULES.lateCounts ? "attendance.lateCounts" : "attendance.lateDoesNotCount")}{" "}
-        {t(ATTENDANCE_RULES.excusedCounts ? "attendance.excusedCounts" : "attendance.excusedDoesNotCount")}
-      </p>
     </Card>
   );
 }

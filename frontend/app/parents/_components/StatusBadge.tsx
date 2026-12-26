@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -23,11 +24,30 @@ const ATTENDANCE_TONES: Record<AttendanceStatus, Tone> = {
 };
 
 /** A status colour always comes with its text, never colour alone. */
-export function StatusBadge({ tone, children }: { tone: Tone; children: ReactNode }) {
+export function StatusBadge({
+  tone,
+  className,
+  children,
+}: {
+  tone: Tone;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <Badge variant="secondary" className={TONES[tone]}>
+    <Badge variant="secondary" className={cn(TONES[tone], className)}>
       {children}
     </Badge>
+  );
+}
+
+/** Marks the portal as a demo. Remove it when _lib/data.ts uses the real API. */
+export function SampleDataBadge({ className }: { className?: string }) {
+  const { t } = useText();
+
+  return (
+    <StatusBadge tone="info" className={className}>
+      {t("sampleData")}
+    </StatusBadge>
   );
 }
 

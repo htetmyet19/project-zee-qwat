@@ -35,7 +35,9 @@ export default async function ParentDashboardPage({ params }: PageProps<"/parent
 
 function Stats({ data }: { data: DashboardData }) {
   const { t, formatDate, formatMoney } = useText();
-  const { attendance, attendanceToday, homework, exams, fees, today } = data;
+  const { attendance, attendanceThisMonth, attendanceToday, homework, exams, fees, today } = data;
+  const formatRate = (rate: number | null) =>
+    rate === null ? t("dashboard.attendance.noRate") : t("dashboard.attendance.rate", { rate });
   const overdueHomework = homework.filter((item) => item.dueDate < today).length;
 
   return (
@@ -43,16 +45,13 @@ function Stats({ data }: { data: DashboardData }) {
       <StatCard
         icon={CalendarCheck}
         title={t("dashboard.attendance.title")}
-        value={
-          attendance.rate === null
-            ? t("dashboard.attendance.noRate")
-            : t("dashboard.attendance.rate", { rate: attendance.rate })
-        }
+        value={formatRate(attendance.rate)}
       >
         <p>
           {t("dashboard.attendance.caption", { attended: attendance.attended, total: attendance.total })}
         </p>
-        <AttendanceMinimum summary={attendance} />
+        <AttendanceMinimum year={attendance} />
+        <p>{t("dashboard.attendance.month", { rate: formatRate(attendanceThisMonth.rate) })}</p>
         <p className="mt-(--space-1) flex items-center gap-(--space-2)">
           {t("dashboard.attendance.today")}
           {attendanceToday ? (

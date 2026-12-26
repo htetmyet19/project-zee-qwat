@@ -29,6 +29,10 @@ export interface AttendanceSummary {
   attended: number;
   /** Whole percentage of school days attended, or `null` when there are no records. */
   rate: number | null;
+}
+
+/** The school year so far, compared with the school minimum. */
+export interface YearAttendance extends AttendanceSummary {
   minimumRate: number;
   belowMinimum: boolean;
 }
@@ -36,7 +40,10 @@ export interface AttendanceSummary {
 export interface AttendanceMonth {
   /** "YYYY-MM" */
   month: string;
+  /** This month only. */
   summary: AttendanceSummary;
+  /** The whole school year so far, whichever month is open. */
+  year: YearAttendance;
   /** Newest first; empty when the month has no records. */
   records: AttendanceRecord[];
   /** The nearest earlier and later months that have records. */
@@ -156,8 +163,10 @@ export interface Receipt {
 export interface DashboardData {
   today: string;
   child: Child;
+  /** The school year so far. */
+  attendance: YearAttendance;
   /** This month so far. */
-  attendance: AttendanceSummary;
+  attendanceThisMonth: AttendanceSummary;
   attendanceToday: AttendanceStatus | null;
   /** Not submitted yet, soonest due first. */
   homework: Homework[];

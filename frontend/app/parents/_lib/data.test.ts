@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import en from "@/messages/en.json";
+
 import { getAttendance, getChild, getChildren, getDashboard, getFees, getReceipt, toInvoiceView } from "./data";
-import { pathForChild } from "./nav";
+import { parentsNav, pathForChild } from "./nav";
 import {
+  ATTENDANCE,
   CHILDREN,
   EXAMS,
   HOMEWORK,
@@ -54,6 +57,17 @@ describe("high school sample data", () => {
     expect(results.every((item) => /^[ABCD]$/.test(item.grade))).toBe(true);
   });
 
+  it("records attendance from the first day of the school year, on school days only", () => {
+    const dates = ATTENDANCE.filter((record) => record.childId === "s-1001").map((record) => record.date);
+    expect(dates[0]).toBe("2026-06-01");
+    expect(dates.at(-1)).toBe("2026-12-30");
+    const weekends = dates.filter((date) => [0, 6].includes(new Date(date).getUTCDay()));
+    expect(weekends).toEqual([]);
+    for (const holiday of ["2026-07-29", "2026-10-26", "2026-10-27", "2026-11-23", "2026-11-24", "2026-12-04"]) {
+      expect(dates).not.toContain(holiday);
+    }
+  });
+
   it("has no college terms", () => {
     const text = JSON.stringify([CHILDREN, HOMEWORK, EXAMS, LESSONS, RESULTS, INVOICES]);
     expect(text).not.toMatch(/semester|credit|GPA|course/i);
@@ -61,10 +75,20 @@ describe("high school sample data", () => {
 });
 
 describe("dashboard", () => {
-  it("counts late days as attended", async () => {
-    // December so far: 20 school days, 1 late, 1 absent, 1 excused.
-    const { attendance } = await getDashboard("s-1001");
+  it("shows the school year so far, and this month beside it", async () => {
+    const { attendance, attendanceThisMonth } = await getDashboard("s-1001");
     expect(attendance).toEqual({
+      present: 134,
+      late: 5,
+      absent: 2,
+      excused: 5,
+      total: 146,
+      attended: 139,
+      rate: 95,
+      minimumRate: 75,
+      belowMinimum: false,
+    });
+    expect(attendanceThisMonth).toEqual({
       present: 17,
       late: 1,
       absent: 1,
@@ -72,8 +96,6 @@ describe("dashboard", () => {
       total: 20,
       attended: 18,
       rate: 90,
-      minimumRate: 75,
-      belowMinimum: false,
     });
   });
 
@@ -122,26 +144,37 @@ describe("attendance", () => {
     expect(records.every((record) => record.childId === "s-1001")).toBe(true);
   });
 
-  it("gives the same summary as the dashboard", async () => {
-    const { summary, records } = await getAttendance("s-1001", "2026-12");
-    expect(summary).toEqual((await getDashboard("s-1001")).attendance);
-    expect(summary.total).toBe(records.length);
+  it("gives the same figures as the dashboard, with the same year on every month", async () => {
+    const dashboard = await getDashboard("s-1001");
+    const december = await getAttendance("s-1001", "2026-12");
+    expect(december.summary).toEqual(dashboard.attendanceThisMonth);
+    expect(december.summary.total).toBe(december.records.length);
+    expect(december.year).toEqual(dashboard.attendance);
+    expect((await getAttendance("s-1001", "2026-07")).year).toEqual(december.year);
   });
 
-  it("stops at the first and last months with records", async () => {
-    expect(await getAttendance("s-1001", "2026-11")).toMatchObject({
-      previousMonth: null,
-      nextMonth: "2026-12",
-    });
+  it("does not warn about one bad month when the year is above the minimum", async () => {
+    const { summary, year } = await getAttendance("s-1002", "2026-11");
+    expect(summary).toMatchObject({ attended: 13, total: 19, rate: 68 });
+    expect(year).toMatchObject({ attended: 136, total: 146, rate: 93, belowMinimum: false });
+  });
+
+  it("goes back month by month to June, when the school year starts", async () => {
+    const months: string[] = [];
+    for (let month: string | null = "2026-12"; month; month = (await getAttendance("s-1001", month)).previousMonth) {
+      months.push(month);
+    }
+    expect(months).toEqual(["2026-12", "2026-11", "2026-10", "2026-09", "2026-08", "2026-07", "2026-06"]);
   });
 
   it("is empty for a month without records, and leads back to one that has them", async () => {
-    expect(await getAttendance("s-1001", "2026-10")).toMatchObject({
-      month: "2026-10",
+    expect(await getAttendance("s-1001", "2026-05")).toMatchObject({
+      month: "2026-05",
       records: [],
       summary: { total: 0, rate: null },
+      year: { total: 146 },
       previousMonth: null,
-      nextMonth: "2026-11",
+      nextMonth: "2026-06",
     });
     expect(await getAttendance("s-1001", "2027-02")).toMatchObject({
       records: [],
@@ -231,6 +264,17 @@ describe("receipts", () => {
     ["a receipt number instead of an ID", "s-1001", "RCT-2026-0790"],
   ])("refuses %s", async (_, childId, receiptId) => {
     await expect(getReceipt(childId, receiptId)).rejects.toMatchObject({ digest: NOT_FOUND });
+  });
+});
+
+describe("sidebar", () => {
+  it("links to this child's own pages, with a label for each", () => {
+    const nav = parentsNav("s-1002");
+    expect(nav.map((item) => [en.nav[item.key as keyof typeof en.nav], item.href, item.built])).toEqual([
+      ["Dashboard", "/parents/s-1002", true],
+      ["Attendance", "/parents/s-1002/attendance", true],
+      ["Fees", "/parents/s-1002/fees", true],
+    ]);
   });
 });
 

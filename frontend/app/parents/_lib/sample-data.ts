@@ -60,11 +60,28 @@ export const LINKED_CHILD_IDS = ["s-1001", "s-1002"];
 
 // --- Attendance: every weekday is "present" unless listed as an exception ---
 
-const FIRST_DAY = "2026-11-02";
-const CLOSED_DAYS = ["2026-11-24", "2026-12-04", "2026-12-25"];
+/** The school year opened on Monday 1 June 2026. */
+const FIRST_DAY = "2026-06-01";
+/** Public holidays that fall on a weekday. */
+const CLOSED_DAYS = [
+  "2026-07-29", // Full moon of Waso
+  "2026-10-26", // Thadingyut
+  "2026-10-27", // Thadingyut
+  "2026-11-23", // Tazaungmone
+  "2026-11-24", // Tazaungmone
+  "2026-12-04", // National Day
+  "2026-12-25", // Christmas Day
+];
 
 const ATTENDANCE_EXCEPTIONS: Record<string, Record<string, AttendanceStatus>> = {
   "s-1001": {
+    "2026-06-17": "late",
+    "2026-07-08": "excused",
+    "2026-07-09": "excused",
+    "2026-08-13": "late",
+    "2026-09-03": "absent",
+    "2026-09-22": "late",
+    "2026-10-07": "excused",
     "2026-11-10": "late",
     "2026-11-18": "excused",
     "2026-12-09": "late",
@@ -72,7 +89,14 @@ const ATTENDANCE_EXCEPTIONS: Record<string, Record<string, AttendanceStatus>> = 
     "2026-12-17": "excused",
   },
   "s-1002": {
-    // Six days missed: 70% in November, below the school minimum.
+    "2026-06-24": "late",
+    "2026-07-21": "absent",
+    "2026-08-05": "excused",
+    "2026-08-06": "excused",
+    "2026-09-16": "late",
+    "2026-10-20": "absent",
+    // Six days missed in November: 68% that month, but well above the school
+    // minimum over the year, so there is no warning.
     "2026-11-05": "absent",
     "2026-11-09": "excused",
     "2026-11-10": "excused",
@@ -83,6 +107,7 @@ const ATTENDANCE_EXCEPTIONS: Record<string, Record<string, AttendanceStatus>> = 
     "2026-12-30": "late",
   },
   "s-1003": {
+    "2026-08-19": "absent",
     "2026-11-12": "absent",
     "2026-12-02": "absent",
     "2026-12-03": "absent",

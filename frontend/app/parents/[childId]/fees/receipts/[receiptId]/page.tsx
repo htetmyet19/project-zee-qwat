@@ -1,4 +1,5 @@
 import { PrintButton } from "../../../../_components/PrintButton";
+import { SampleDataBadge } from "../../../../_components/StatusBadge";
 import { TextLink } from "../../../../_components/TextLink";
 import { getReceipt } from "../../../../_lib/data";
 import { getText } from "../../../../_lib/format";
@@ -31,6 +32,8 @@ export default async function ReceiptPage({
         {t("receipt.back")}
       </TextLink>
       <article data-print-area className="rounded-(--card-radius) border bg-card p-(--card-padding) shadow-sm">
+        {/* On paper the portal's own label is gone, so the receipt carries one. */}
+        <SampleDataBadge className="float-right hidden print:inline-flex" />
         <p className="text-muted-foreground">{receipt.schoolName}</p>
         <h1 className="text-(length:--font-size-page) font-semibold">{t("receipt.title")}</h1>
         <dl className="mt-(--space-4) divide-y border-y">

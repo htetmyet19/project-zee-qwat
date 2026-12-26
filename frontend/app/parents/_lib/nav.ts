@@ -1,11 +1,15 @@
 // Sidebar links and child-aware URLs: /parents/<childId>/<section>.
 
-import { LayoutDashboard } from "lucide-react";
+import { CalendarCheck, LayoutDashboard, Wallet } from "lucide-react";
 
 import type { NavItem } from "@/lib/nav";
 
 export function parentsNav(childId: string): NavItem[] {
-  return [{ key: "dashboard", href: `/parents/${childId}`, icon: LayoutDashboard, built: true }];
+  return [
+    { key: "dashboard", href: `/parents/${childId}`, icon: LayoutDashboard, built: true },
+    { key: "attendance", href: `/parents/${childId}/attendance`, icon: CalendarCheck, built: true },
+    { key: "fees", href: `/parents/${childId}/fees`, icon: Wallet, built: true },
+  ];
 }
 
 /**

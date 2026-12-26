@@ -6,11 +6,12 @@
 // would send every child's sample data to the browser.
 //
 // Every function that takes a child ID first checks that the child is linked to
-// the parent; an unlinked child and an unknown ID both give the same 404. With the real API, Django must make this check itself.
+// the parent; an unlinked child and an unknown ID both give the same 404. With
+// the real API, Django must make this check itself.
 
 import { notFound } from "next/navigation";
 
-import { summarizeAttendance } from "./attendance-rules";
+import { summarizeAttendance, summarizeYear } from "./attendance-rules";
 import {
   ATTENDANCE,
   CHILDREN,
@@ -64,7 +65,8 @@ export async function getDashboard(childId: string): Promise<DashboardData> {
   return {
     today: TODAY,
     child,
-    attendance: summarizeAttendance(attendance.filter((record) => record.date.startsWith(month))),
+    attendance: summarizeYear(attendance),
+    attendanceThisMonth: summarizeAttendance(attendance.filter((record) => record.date.startsWith(month))),
     attendanceToday: attendance.find((record) => record.date === TODAY)?.status ?? null,
     homework: HOMEWORK.filter((item) => mine(item) && !item.submitted).sort((a, b) =>
       a.dueDate.localeCompare(b.dueDate),
@@ -101,6 +103,7 @@ export async function getAttendance(childId: string, month?: string): Promise<At
   return {
     month: selected,
     summary: summarizeAttendance(inMonth),
+    year: summarizeYear(records),
     records: inMonth,
     previousMonth: months.find((item) => item < selected) ?? null,
     nextMonth: months.findLast((item) => item > selected) ?? null,
