@@ -24,8 +24,8 @@ describe("ADMIN_NAV", () => {
     ]);
   });
 
-  it("marks only the dashboard and users as built", () => {
-    expect(ADMIN_NAV.filter((i) => i.built).map((i) => i.key)).toEqual(["dashboard", "users"]);
+  it("marks the dashboard, users, students and academics as built", () => {
+    expect(ADMIN_NAV.filter((i) => i.built).map((i) => i.key)).toEqual(["dashboard", "users", "students", "academics"]);
   });
 
   it("gives every item its own href", () => {

@@ -503,7 +503,14 @@
       "enrol": {
         "startDate": "Start date",
         "startDateHint": "The first day in this class.",
-        "inClassFrom": "In this class from {date}"
+        "inClassFrom": "In this class from {date}",
+        "title": "Enrol in {year}",
+        "changeTitle": "Change section in {year}",
+        "section": "Section",
+        "chooseSection": "Choose a section",
+        "rollNo": "Roll number",
+        "noCurrentYear": "Set a current academic year first",
+        "noCurrentYearHint": "Students are enrolled in the current academic year."
       },
       "leave": {
         "action": "Mark as left",
@@ -515,7 +522,85 @@
         "clear": "Clear leaving date"
       },
       "leftBadge": "Left {date}",
-      "leavesBadge": "Leaves {date}"
+      "leavesBadge": "Leaves {date}",
+      "subtitle": "Add student records, enrol students in sections and link their logins.",
+      "create": "Create student",
+      "search": {
+        "label": "Search students",
+        "placeholder": "Search by admission number or name"
+      },
+      "filters": {
+        "grade": "Grade",
+        "allGrades": "All grades",
+        "section": "Section",
+        "allSections": "All sections",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "clear": "Clear filters"
+      },
+      "table": {
+        "caption": "Students",
+        "admissionNo": "Admission no.",
+        "name": "Name",
+        "class": "Class",
+        "rollNo": "Roll no.",
+        "login": "Login",
+        "status": "Status"
+      },
+      "notEnrolled": "Not enrolled",
+      "noLogin": "No login",
+      "empty": {
+        "filtered": "No students match these filters",
+        "filteredHint": "Try another search or clear the filters.",
+        "none": "Create your first student",
+        "noneHint": "Add a student record, then enrol the student in a section."
+      },
+      "forbidden": {
+        "title": "You don't have access to student records",
+        "description": "Only school admins can manage student records. Ask your school admin if you need access."
+      },
+      "loadError": {
+        "title": "We couldn't load the students",
+        "description": "Check your connection and try again."
+      },
+      "form": {
+        "createTitle": "Create student",
+        "editTitle": "Edit student",
+        "admissionNo": "Admission number",
+        "fullName": "Full name",
+        "dateOfBirth": "Date of birth",
+        "gender": "Gender",
+        "genderPlaceholder": "Choose gender",
+        "isActive": "Active",
+        "isActiveHint": "Only active students can be enrolled. An inactive student's record and class history are kept."
+      },
+      "detail": {
+        "class": "Class in {year}",
+        "noCurrentYear": "There is no current academic year.",
+        "loadError": "We couldn't load this student."
+      },
+      "actions": {
+        "enrol": "Enrol",
+        "changeSection": "Change section",
+        "linkAccount": "Link account",
+        "unlinkAccount": "Unlink account"
+      },
+      "link": {
+        "title": "Link account",
+        "description": "Choose the student login that belongs to {name}.",
+        "account": "Student account",
+        "choose": "Choose an account",
+        "none": "No unlinked student accounts. Create one in Users",
+        "goToUsers": "Go to users",
+        "linking": "Linking…",
+        "loadError": "We couldn't load the student accounts."
+      },
+      "unlink": {
+        "title": "Unlink {email}?",
+        "description": "{name} will no longer be linked to this login. The account itself isn't deleted.",
+        "unlinking": "Unlinking…"
+      },
+      "deleteTitle": "Delete {name}?"
     }
   },
   "audit": {

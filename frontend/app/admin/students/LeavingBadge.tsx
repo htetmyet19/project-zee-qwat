@@ -1,0 +1,26 @@
+"use client";
+
+// The neutral badge on an enrolment with a leaving date: "Left Oct 31, 2026",
+// or "Leaves Mar 31, 2027" while the date is still ahead. Used in the student
+// list and the student's detail dialog.
+
+import { useFormatter, useTranslations } from "next-intl";
+
+import { ToneBadge } from "@/components/StatusBadge";
+
+/** A `YYYY-MM-DD` date in the UI language, e.g. "Oct 31, 2026". */
+export function useDay(): (date: string) => string {
+  const format = useFormatter();
+  return (date) => format.dateTime(new Date(`${date}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
+}
+
+export function LeavingBadge({ endDate }: { endDate: string }) {
+  const t = useTranslations("admin.students");
+  const day = useDay();
+  const today = new Date().toLocaleDateString("en-CA");
+  return (
+    <ToneBadge tone="neutral">
+      {endDate > today ? t("leavesBadge", { date: day(endDate) }) : t("leftBadge", { date: day(endDate) })}
+    </ToneBadge>
+  );
+}
