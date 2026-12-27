@@ -160,7 +160,8 @@ export function ReportsTab() {
           error={valid ? undefined : t("reports.endBeforeStart")}
           containerClassName="sm:w-44"
         />
-        {valid && (
+        {/* A failed report with nothing on screen has no file to download either. */}
+        {valid && !(report.error && !report.data) && (
           // Fields without an error are all label + input high, so this lines up with the inputs.
           <Button variant="outline" asChild className="self-start px-(--space-4) sm:self-end">
             <a href={reportFileUrl(name, start, end, locale)} download>

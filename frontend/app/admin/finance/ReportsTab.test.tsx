@@ -232,6 +232,14 @@ describe("Reports tab", () => {
     );
   });
 
+  it("hides Download Excel while the report failed and nothing is shown", async () => {
+    stubApi(() => json(500, { message: { en: "Server error.", my: "ဆာဗာ အမှား။" }, fields: {} }));
+    await renderTab();
+
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Server error.");
+    expect(downloadLink("Download Excel")).toBeUndefined();
+  });
+
   it("shows an empty state for dates with no records", async () => {
     stubApi(() => json(200, { ...income, rows: [], totals: {}, summary: undefined }));
     await renderTab();
