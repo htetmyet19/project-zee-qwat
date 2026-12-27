@@ -128,11 +128,11 @@ test("sidebar lists 14 items and unbuilt ones show Coming soon", async ({ page }
   await expect(links.nth(0)).toHaveAccessibleName("Dashboard");
   await expect(links.nth(1)).toHaveAccessibleName("Users");
 
-  // The 12 unbuilt sections carry a "Soon" tag and open the Coming soon page.
+  // The 10 unbuilt sections carry a "Soon" tag and open the Coming soon page.
   const unbuilt = links.filter({ hasText: /Soon$/ });
-  await expect(unbuilt).toHaveCount(12);
+  await expect(unbuilt).toHaveCount(10);
 
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 10; i++) {
     const link = unbuilt.nth(i);
     const section = (await link.innerText()).replace(/Soon$/, "").trim();
     const href = await link.getAttribute("href");
