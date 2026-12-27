@@ -77,7 +77,7 @@ py -3.14 -m venv .venv
 
 ## Demo data
 
-`manage.py seed_demo` creates (or refreshes) demo data. It is safe to run again: schools are matched by code and users by email, and passwords are reset. It refuses to run unless `DJANGO_DEBUG=True`.
+`manage.py seed_demo` creates (or refreshes) demo data: 25 accounts in 3 schools, plus academic setup and student records. It is safe to run again: schools are matched by code, users by email and academic rows by their natural keys (a year by name, a section by year + grade + name, a student by admission number, and so on), and passwords are reset. It refuses to run unless `DJANGO_DEBUG=True`.
 
 Every account's password is `Demo-pass-2026`.
 
@@ -85,9 +85,20 @@ Every account's password is `Demo-pass-2026`.
 |---|---|
 | Demo Private School (`demo`) | `admin@demo.zeeqwat.test` (school admin), `finance@demo.zeeqwat.test`, `teacher1..4@demo.zeeqwat.test`, `student1..12@demo.zeeqwat.test`, `parent1..2@demo.zeeqwat.test` |
 | North Demo School (`north`) | `admin@north.zeeqwat.test` (school admin) |
+| E2E Test School (`e2e`) | `admin@e2e.zeeqwat.test` (school admin), `teacher@e2e.zeeqwat.test` (faculty), `student@e2e.zeeqwat.test` (student). Used by the Playwright suite only, so e2e runs never change the demo school. |
 | none | `super@zeeqwat.test` (super admin, Django admin only) |
 
-The command prints the full list of logins when it finishes.
+Academic data:
+
+| School | What is seeded |
+|---|---|
+| `demo` | Years 2025–2026 and 2026–2027 (current); three terms in 2026–2027; KG and Grade 1–5, each with sections A and B in 2026–2027 (12 sections, each with a class teacher and a room); 8 subjects; the curriculum (KG 5 subjects, Grades 1–5 all 8) with a teacher for every subject in every section (90 assignments); 20 students `DPS-0001`…`DPS-0020`, the first 12 linked to `student1..12`, all enrolled (`DPS-0020` joins on 2026-11-02). Grades, subjects and terms have Burmese names. |
+| `north` | 2026–2027 (current), Grade 1 section A, Myanmar and English in the curriculum, 2 enrolled students. |
+| `e2e` | 2026–2027 (current) only. |
+
+Running the command again makes 2026–2027 the current year in each of these schools and resets the seeded students' enrolments (no leaving date). Rows you added yourself are kept.
+
+The command prints a summary and the full list of logins when it finishes.
 
 ## Tests
 

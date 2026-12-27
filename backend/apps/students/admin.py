@@ -1,0 +1,16 @@
+from django.contrib import admin
+
+from .models import Enrollment, Student
+
+
+@admin.register(Student)
+class StudentAdmin(admin.ModelAdmin):
+    list_display = ("full_name", "admission_no", "school", "is_active", "user")
+    list_filter = ["school"]
+    search_fields = ["full_name", "admission_no"]
+
+
+@admin.register(Enrollment)
+class EnrollmentAdmin(admin.ModelAdmin):
+    list_display = ("student", "section", "academic_year", "roll_no", "start_date", "end_date", "school")
+    list_filter = ["school"]
