@@ -3,7 +3,15 @@ from rest_framework import serializers
 from apps.accounts.models import User
 from apps.schools.api_base import RuleError, SchoolScopedFieldsMixin, SchoolScopedSerializer
 
-from .models import AcademicYear, CurriculumEntry, Grade, Section, Subject, Term
+from .models import (
+    AcademicYear,
+    CurriculumEntry,
+    Grade,
+    Section,
+    Subject,
+    TeachingAssignment,
+    Term,
+)
 from .selectors import teacher_choices
 from .services import dates_exclude_records, term_overlaps
 
@@ -17,6 +25,8 @@ GRADE_NAME_TAKEN = "A grade with this name already exists."
 SECTION_NAME_TAKEN = "This grade already has a section with this name in this year."
 SUBJECT_NAME_TAKEN = "A subject with this name already exists."
 SUBJECT_CODE_TAKEN = "A subject with this code already exists."
+NOT_IN_CURRICULUM = "This subject isn't in this grade's curriculum for this year."
+SUBJECT_HAS_TEACHER = "This subject already has a teacher in this section."
 
 
 def _value(attrs, instance, name):
@@ -216,3 +226,47 @@ class CurriculumSetSerializer(SchoolScopedFieldsMixin, serializers.Serializer):
             "grade": Grade.objects.filter(school=school),
             "subjects": Subject.objects.filter(school=school),
         }
+
+
+class TeachingAssignmentSerializer(SchoolScopedSerializer):
+    """Who teaches a subject in a section. The year always comes from the section."""
+
+    section_name = serializers.CharField(source="section.display_name", read_only=True)
+    section_name_my = serializers.CharField(source="section.display_name_my", read_only=True)
+    subject_name = serializers.CharField(source="subject.name", read_only=True)
+    subject_name_my = BurmeseNameField(source="subject")
+    teacher_name = serializers.CharField(source="teacher.full_name", read_only=True)
+    teacher_is_active = serializers.BooleanField(source="teacher.is_active", read_only=True)
+
+    class Meta:
+        model = TeachingAssignment
+        fields = [
+            "id", "academic_year", "section", "subject", "teacher",
+            "section_name", "section_name_my", "subject_name", "subject_name_my",
+            "teacher_name", "teacher_is_active",
+        ]
+        read_only_fields = ["academic_year"]
+        validators = []
+
+    def school_querysets(self, school):
+        # On PATCH the assignment's current teacher may be re-sent even if now inactive.
+        current = self.instance.teacher if isinstance(self.instance, TeachingAssignment) else None
+        return {
+            "section": Section.objects.filter(school=school),
+            "subject": Subject.objects.filter(school=school),
+            "teacher": teacher_choices(school, current),
+        }
+
+    def validate(self, attrs):
+        section = _value(attrs, self.instance, "section")
+        subject = _value(attrs, self.instance, "subject")
+        attrs["academic_year"] = section.academic_year
+        in_curriculum = CurriculumEntry.objects.filter(
+            academic_year=section.academic_year, grade=section.grade, subject=subject
+        ).exists()
+        if not in_curriculum:
+            raise serializers.ValidationError({"subject": [NOT_IN_CURRICULUM]})
+        taken = TeachingAssignment.objects.filter(section=section, subject=subject)
+        if _others(taken, self.instance).exists():
+            raise serializers.ValidationError({"subject": [SUBJECT_HAS_TEACHER]})
+        return attrs

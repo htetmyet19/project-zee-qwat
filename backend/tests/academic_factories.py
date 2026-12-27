@@ -5,7 +5,15 @@ Each factory takes `school` from its parent where it has one.
 
 from datetime import date
 
-from apps.academics.models import AcademicYear, CurriculumEntry, Grade, Section, Subject, Term
+from apps.academics.models import (
+    AcademicYear,
+    CurriculumEntry,
+    Grade,
+    Section,
+    Subject,
+    TeachingAssignment,
+    Term,
+)
 
 
 def make_year(
@@ -51,3 +59,11 @@ def add_curriculum(year, grade, *subjects):
         )
         for subject in subjects
     ]
+
+
+def assign(section, subject, teacher):
+    """Doesn't check the curriculum."""
+    return TeachingAssignment.objects.create(
+        school=section.school, academic_year=section.academic_year, section=section,
+        subject=subject, teacher=teacher,
+    )

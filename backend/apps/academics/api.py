@@ -15,12 +15,21 @@ from apps.schools.api_base import (
 )
 from apps.schools.tenancy import SchoolScopedMixin
 
-from .models import AcademicYear, CurriculumEntry, Grade, Section, Subject, Term
+from .models import (
+    AcademicYear,
+    CurriculumEntry,
+    Grade,
+    Section,
+    Subject,
+    TeachingAssignment,
+    Term,
+)
 from .serializers import (
     END_BEFORE_START,
     GRADE_NAME_TAKEN,
     SECTION_NAME_TAKEN,
     SUBJECT_CODE_TAKEN,
+    SUBJECT_HAS_TEACHER,
     SUBJECT_NAME_TAKEN,
     TERM_NAME_TAKEN,
     TERM_OVERLAP,
@@ -32,6 +41,7 @@ from .serializers import (
     PersonOptionSerializer,
     SectionSerializer,
     SubjectSerializer,
+    TeachingAssignmentSerializer,
     TermSerializer,
 )
 from .services import set_current_year, set_curriculum, term_overlaps
@@ -150,6 +160,39 @@ class SubjectViewSet(AuditedSchoolViewSet):
         "subject_name_unique": SUBJECT_NAME_TAKEN,
         "subject_code_unique": SUBJECT_CODE_TAKEN,
     }
+
+
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter("academic_year", int),
+            OpenApiParameter("section", int),
+            OpenApiParameter("teacher", int),
+        ]
+    )
+)
+class TeachingAssignmentViewSet(AuditedSchoolViewSet):
+    """Who teaches each subject in each section, by section then subject name (one page).
+
+    ``academic_year`` is never sent: the serializer takes it from the section.
+    """
+
+    queryset = TeachingAssignment.objects.select_related(
+        "section__grade", "subject", "teacher"
+    ).order_by("section", "subject__name", "id")
+    serializer_class = TeachingAssignmentSerializer
+    pagination_class = ReferencePagination
+    audit_name = "teaching_assignment"
+    audit_fields = ("academic_year", "section", "subject", "teacher")
+    integrity_messages = {"one_teacher_per_section_subject": SUBJECT_HAS_TEACHER}
+
+    def get_queryset(self):
+        queryset = super().get_queryset()  # SchoolScopedMixin: own school only
+        if self.action == "list":
+            queryset = _filter_by_int_params(
+                queryset, self.request, "academic_year", "section", "teacher"
+            )
+        return queryset
 
 
 @extend_schema_view(

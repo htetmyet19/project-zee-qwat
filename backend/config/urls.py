@@ -10,6 +10,7 @@ from apps.academics.api import (
     SectionViewSet,
     SubjectViewSet,
     TeacherOptionsView,
+    TeachingAssignmentViewSet,
     TermViewSet,
 )
 from apps.accounts.api.admin_users import SchoolUserViewSet
@@ -25,6 +26,9 @@ admin_router.register("terms", TermViewSet, basename="admin-terms")
 admin_router.register("grades", GradeViewSet, basename="admin-grades")
 admin_router.register("sections", SectionViewSet, basename="admin-sections")
 admin_router.register("subjects", SubjectViewSet, basename="admin-subjects")
+admin_router.register(
+    "teaching-assignments", TeachingAssignmentViewSet, basename="admin-teaching-assignments"
+)
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),
