@@ -66,7 +66,7 @@ test.describe("each role lands on its portal", () => {
       await expect(page).toHaveURL(atPath(portal));
       await expect(page.getByRole("heading", { name: title })).toBeVisible();
       // Every portal renders inside the shared layout: sidebar with its home item.
-      const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home" });
+      const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home", exact: true });
       await expect(home).toHaveAttribute("aria-current", "page");
     });
   }
