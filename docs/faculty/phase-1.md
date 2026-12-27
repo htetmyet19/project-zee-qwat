@@ -116,11 +116,11 @@ Last run, 27 December 2026:
 
 | Check | Result |
 |---|---|
-| Unit tests | 328 passed |
+| Unit tests | 456 passed |
 | Type check, ESLint, production build | No problems |
-| Faculty browser tests (`e2e/faculty.spec.ts`) | 10 passed |
-| Shared browser tests (`foundation`, `user-management`) | 23 of 24 pass. The teacher1 landing test fails until request 1 is in `main` |
+| Faculty browser tests (`e2e/faculty.spec.ts`) | 11 passed |
+| All other browser tests | 38 passed: 33 on the development server, 5 on the production build |
 
-The Faculty browser tests also fail if any page logs an error or calls `/api/teacher/`. On the development server of a slow laptop, two shared tests (the parent1 landing and "deactivated user cannot log in") ran past their 5-second limit while a page opened for the first time. Both pass on the production build.
+The Faculty browser tests also fail if any page logs an error or calls `/api/teacher/`. Five tests of other modules (the student1 and parent1 landing, the Admin sidebar, an over-budget expense, "deactivated user cannot log in") went past their time limit on the development server of a slow laptop. All five pass on the production build.
 
 Screenshots (fictional data) are in `screenshots/`.
