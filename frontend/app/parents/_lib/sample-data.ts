@@ -1,7 +1,7 @@
 // ALL sample data for the Parents demo. Everyone and everything here is
 // fictional: a private high school (Grades 10 and 11) whose year runs June to
-// March. Only _lib/data.ts may import this file; delete it when the real
-// API is connected.
+// March. Only _lib/data.ts and _lib/payments-sample.ts may import this file;
+// delete it when the real API is connected.
 
 import type {
   AttendanceRecord,
@@ -12,8 +12,10 @@ import type {
   Homework,
   Invoice,
   Lesson,
+  MoneyAccount,
   Notice,
   Payment,
+  SubmittedPayment,
 } from "./types";
 
 /** The demo's fixed "today" (a Wednesday), so it looks the same on any day. */
@@ -253,4 +255,49 @@ export const PAYMENTS: Payment[] = [
   { id: "p-8", childId: "s-1002", invoiceId: "i-8", receiptNumber: "RCT-2026-0791", date: "2026-12-10", method: "bank", amount: 1000000 },
   { id: "p-9", childId: "s-1002", invoiceId: "i-9", receiptNumber: "RCT-2026-0846", date: "2026-12-22", method: "cash", amount: 80000 },
   { id: "p-10", childId: "s-1003", invoiceId: "i-10", receiptNumber: "RCT-2026-0802", date: "2026-12-14", method: "bank", amount: 1200000 },
+];
+
+// --- Payments that parents submit ---
+
+/** Obviously fake, so nobody sends real money to them. */
+export const MONEY_ACCOUNTS: MoneyAccount[] = [
+  { id: "a-bank", kind: "bank", name_en: "Demo Bank", name_my: "နမူနာ ဘဏ်", account_name: "Demo Private School", number: "0000 0000 0000 0000" },
+  { id: "a-wallet", kind: "wallet", name_en: "Demo Wallet", name_my: "နမူနာ ဝေါလက်", account_name: "Demo Private School", number: "09 000 000 000" },
+  { id: "a-cash", kind: "cash", name_en: "School office", name_my: "ကျောင်းရုံး", account_name: "", number: "" },
+];
+
+/** Newest first: one that Finance didn't accept, and one it confirmed (payment p-4). */
+export const SUBMITTED_PAYMENTS: SubmittedPayment[] = [
+  {
+    id: "sp-2",
+    student: "s-1001",
+    account: "a-bank",
+    amount: 60000,
+    date: "2026-12-23",
+    reference: "DEMO-BANK-0002",
+    payer_name: "U Tun Tun",
+    payer_phone: "09000000001",
+    payer_note: "",
+    status: "rejected",
+    note: "We could not find this transfer in the bank statement. Please check the reference number.",
+    request_key: "00000000-0000-4000-8000-000000000002",
+    requested: [{ invoice: "i-5", amount: 60000 }],
+    receipt: null,
+  },
+  {
+    id: "sp-1",
+    student: "s-1001",
+    account: "a-wallet",
+    amount: 30000,
+    date: "2026-12-22",
+    reference: "DEMO-WALLET-0001",
+    payer_name: "U Tun Tun",
+    payer_phone: "09000000001",
+    payer_note: "",
+    status: "posted",
+    note: "",
+    request_key: "00000000-0000-4000-8000-000000000001",
+    requested: [{ invoice: "i-4", amount: 30000 }],
+    receipt: { id: "p-4", number: "RCT-2026-0845" },
+  },
 ];
