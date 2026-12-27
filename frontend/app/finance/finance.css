@@ -1,0 +1,60 @@
+/* Finance only: tables that become cards on a phone, form fields the shared parts do not have, and A4 papers.
+   Colours and sizes come from styles/theme.css. */
+
+/* A plain select, textarea or file field that looks like the shared input. */
+/* In the components layer, so that utility classes can still change the width. */
+@layer components {
+.field {
+  width: 100%;
+  min-height: var(--button-height);
+  padding: 6px var(--space-3);
+  border: 1px solid var(--input-border);
+  border-radius: var(--button-radius);
+  background: var(--surface);
+  color: var(--text-primary);
+}
+.field:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand-primary) 50%, transparent); border-color: var(--brand-primary); }
+.field[aria-invalid="true"] { border: 2px solid var(--error); }
+}
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.fin-table { width: 100%; border-collapse: collapse; }
+.fin-table :is(th, td) { height: auto; white-space: normal; }
+.fin-table th { padding: var(--space-3); border-bottom: 1px solid var(--border); color: var(--text-secondary); font-weight: 600; text-align: start; white-space: nowrap; }
+.fin-table td { padding: var(--space-3); border-bottom: 1px solid var(--border); vertical-align: middle; }
+.fin-table :is(th, td):first-child { padding-inline-start: var(--space-6); }
+.fin-table :is(th, td):last-child { padding-inline-end: var(--space-6); }
+.fin-table tr:last-child td { border-bottom: 0; }
+.fin-table .end { text-align: end; }
+.fin-table td.num { white-space: nowrap; }
+.fin-table tfoot td { border-top: 2px solid var(--border); font-weight: 700; }
+@media (max-width: 700px) {
+  .fin-table.cards thead { display: none; }
+  .fin-table.cards :is(tbody, tfoot, tr, td), .fin-table.cards { display: block; }
+  .fin-table.cards tr { padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+  .fin-table.cards td { display: flex; justify-content: space-between; gap: var(--space-4); border: 0; padding: var(--space-1) var(--space-4); text-align: end; }
+  .fin-table.cards td[data-label]:not([data-label=""])::before { content: attr(data-label); flex: none; max-width: 45%; color: var(--text-secondary); text-align: start; }
+  .fin-table.cards td:empty { display: none; }
+  /* The first cell is the name of the card, so it needs no label. */
+  .fin-table.cards tbody td:first-child { display: block; text-align: start; }
+  .fin-table.cards tbody td:first-child::before { display: none; }
+}
+
+/* A4 papers: invoice, receipt, payslip, voucher. No page margin, so the browser prints no web address or date of its own. */
+.paper { width: 210mm; min-height: 296mm; padding: 14mm 15mm 10mm; font-size: 14px; line-height: 1.55; }
+html[lang="my"] .paper { line-height: 1.6; }
+.paper-table { width: 100%; border-collapse: collapse; }
+.paper-table th { background: var(--brand-accent); padding: 7px 14px; font-weight: 700; text-align: start; }
+.paper-table td { padding: 8px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.paper-table .end { text-align: end; }
+.paper-table tr { break-inside: avoid; }
+@page paper { size: A4; margin: 0; }
+
+@media print {
+  @page { margin: 14mm; }
+  body { background: var(--surface); }
+  /* The menu and the top bar of the shared layout stay off paper. */
+  body aside, body header.sticky, .no-print { display: none !important; }
+  .paper { page: paper; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .paper, .paper * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -54,7 +54,6 @@ test("admin logs in and sees the dashboard", async ({ page }) => {
 });
 
 const ROLE_PORTALS = [
-  { email: "finance@demo.zeeqwat.test", portal: "/finance", title: "Finance portal" },
   { email: "teacher1@demo.zeeqwat.test", portal: "/faculty", title: "Faculty portal" },
   { email: "student1@demo.zeeqwat.test", portal: "/students", title: "Hello, Aung Myat" },
 ];

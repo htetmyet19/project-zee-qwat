@@ -11,6 +11,7 @@ env = environ.Env(
     TRUST_X_FORWARDED_FOR=(bool, False),
     POSTGRES_HOST=(str, "localhost"),
     POSTGRES_PORT=(str, "5432"),
+    MEDIA_ROOT=(str, ""),
 )
 environ.Env.read_env(BASE_DIR.parent / ".env")
 
@@ -30,6 +31,7 @@ INSTALLED_APPS = [
     "apps.schools",
     "apps.accounts",
     "apps.audit",
+    "apps.finance",
     "apps.student_portal",
     "apps.academics",
     "apps.students",
@@ -92,6 +94,9 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+# Evidence files are private: only the permission-checked finance download view serves them.
+MEDIA_ROOT = Path(env("MEDIA_ROOT") or BASE_DIR / "media")
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
@@ -128,5 +133,8 @@ SPECTACULAR_SETTINGS = {
         "RoleEnum": "apps.accounts.models.Role",
         "SchoolRoleEnum": "apps.accounts.serializers.SCHOOL_ROLE_CHOICES",
         "UserStatusEnum": "apps.accounts.serializers.USER_STATUSES",
+        # Two modules have a field called "type".
+        "LedgerAccountTypeEnum": "apps.finance.models.Account.TYPES",
+        "StudentRequestTypeEnum": "apps.student_portal.models.RequestType",
     },
 }

@@ -48,8 +48,10 @@
   --info:    #3c4f9a;  --info-bg:    #e3e8fa;   /* scheduled / excused / info */
   --neutral: #52634c;  --neutral-bg: #edf1e6;   /* derived: inactive / draft */
 
-  /* Chart palette: not defined yet. Define and contrast-check it when the
-     first dashboard is built; don't reuse the teal values from Design System v1. */
+  /* Chart palette: checked for colour-blind separation. --chart-2 is only 2.4:1
+     on white, so a chart that uses it also shows its numbers as text. */
+  --chart-1: #2a7233;           /* first series, e.g. money in */
+  --chart-2: #d99a12;           /* second series, e.g. money out */
 
   /* Typography: --font-inter / --font-noto-myanmar are set by next/font */
   --font-family: var(--font-inter, "Inter"), var(--font-noto-myanmar, "Noto Sans Myanmar"), "Myanmar Text", Pyidaungsu, sans-serif;
