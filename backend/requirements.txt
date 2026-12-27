@@ -3,3 +3,4 @@ djangorestframework>=3.16
 drf-spectacular>=0.28
 django-environ>=0.12
 psycopg[binary]>=3.2
+openpyxl>=3.1
