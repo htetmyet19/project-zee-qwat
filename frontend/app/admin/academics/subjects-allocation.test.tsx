@@ -122,6 +122,9 @@ type Write = (url: string, method: string, body: unknown) => Promise<Response> |
 /** Milliseconds before a teaching-assignments GET answers (0: at once). */
 const slow = { assignments: 0 };
 
+/** When set, answers every curriculum GET instead of the stub's one-page list (e.g. to split it into pages). */
+const curriculumPages: { answer: ((url: string) => Promise<Response>) | null } = { answer: null };
+
 /** Teaching-assignment writes change the stub's assignments, like the API (ids from 100). */
 function writeAssignment(all: Data, url: string, method: string, body: Record<string, number>): Promise<Response> {
   const id = Number(url.split("/").at(-2));
@@ -183,6 +186,7 @@ function stubApi(data: Partial<Data> = {}, write?: Write) {
     if (path === "/api/admin/grades/") return json(200, page(all.grades));
     if (path === "/api/admin/subjects/") return json(200, page(all.subjects));
     if (path === "/api/admin/sections/") return json(200, page(all.sections));
+    if (path === "/api/admin/curriculum/" && curriculumPages.answer) return curriculumPages.answer(url);
     if (path === "/api/admin/curriculum/")
       return json(200, page(all.curriculum.filter((row) => !grade || row.grade === Number(grade))));
     if (path === "/api/admin/teaching-assignments/") {
@@ -221,6 +225,7 @@ beforeEach(() => {
   document.cookie = "csrftoken=test-token";
   nav.search = "";
   slow.assignments = 0;
+  curriculumPages.answer = null;
   window.history.replaceState(null, "", "/admin/academics");
   host = document.createElement("div");
   document.body.append(host);
@@ -405,7 +410,7 @@ describe("Academics page: Subjects & curriculum tab", () => {
     await renderPage();
 
     const save = button("Save changes");
-    expect(save.disabled).toBe(true);
+    expect(save.getAttribute("aria-disabled")).toBe("true");
     expect(labelled<HTMLInputElement>("Mathematics for Grade 5").checked).toBe(true);
     expect(labelled<HTMLInputElement>("English for Grade 6").checked).toBe(false);
 
@@ -413,7 +418,7 @@ describe("Academics page: Subjects & curriculum tab", () => {
     await click(labelled("English for Grade 6"));
     await click(labelled("English for Grade 5"));
     expect(labelled<HTMLInputElement>("English for Grade 6").checked).toBe(true);
-    expect(save.disabled).toBe(false);
+    expect(save.getAttribute("aria-disabled")).toBe("false");
     await click(save);
 
     expect(writes(fetchMock)).toEqual([
@@ -430,7 +435,7 @@ describe("Academics page: Subjects & curriculum tab", () => {
 
     await click(labelled("English for Grade 5"));
     await click(labelled("English for Grade 5"));
-    expect(button("Save changes").disabled).toBe(true);
+    expect(button("Save changes").getAttribute("aria-disabled")).toBe("true");
     expect(writes(fetchMock)).toEqual([]);
   });
 
@@ -454,6 +459,77 @@ describe("Academics page: Subjects & curriculum tab", () => {
     );
     // The unsaved ticks stay, so the admin can fix and retry.
     expect(labelled<HTMLInputElement>("ပဉ္စမတန်း အတွက် သင်္ချာ").checked).toBe(false);
+  });
+
+  it("loads every page of the curriculum, so a save keeps the subjects from page 2", async () => {
+    nav.search = "tab=subjects";
+    const fetchMock = stubApi();
+    // DRF's `next` is an absolute URL; the second page holds Grade 5's Mathematics and Grade 6's row.
+    curriculumPages.answer = (url) =>
+      url.includes("page=2")
+        ? json(200, { count: 3, next: null, previous: "x", results: [entry(52, grade5, maths), entry(53, grade6, maths)] })
+        : json(200, {
+            count: 3,
+            next: "http://localhost:8100/api/admin/curriculum/?academic_year=1&page=2",
+            previous: null,
+            results: [entry(51, grade5, english)],
+          });
+    await renderPage();
+
+    expect(requested(fetchMock, "/api/admin/curriculum/?academic_year=1&page=2")).toBe(true);
+    expect(labelled<HTMLInputElement>("Mathematics for Grade 5").checked).toBe(true);
+    expect(labelled<HTMLInputElement>("Mathematics for Grade 6").checked).toBe(true);
+
+    await click(labelled("English for Grade 5"));
+    await click(labelled("English for Grade 6"));
+    await click(button("Save changes"));
+
+    expect(writes(fetchMock)).toEqual([
+      { url: "/api/admin/curriculum/", method: "PUT", body: { academic_year: 1, grade: 5, subjects: [31] } },
+      { url: "/api/admin/curriculum/", method: "PUT", body: { academic_year: 1, grade: 6, subjects: [31, 32] } },
+    ]);
+  });
+
+  it("refuses to save while the curriculum list is incomplete", async () => {
+    nav.search = "tab=subjects";
+    const fetchMock = stubApi();
+    // The API says 5 rows but sends 3 and no next page.
+    curriculumPages.answer = () =>
+      json(200, {
+        count: 5,
+        next: null,
+        previous: null,
+        results: [entry(51, grade5, english), entry(52, grade5, maths), entry(53, grade6, maths)],
+      });
+    await renderPage();
+
+    await click(labelled("English for Grade 6"));
+    const save = button("Save changes");
+    expect(save.getAttribute("aria-disabled")).toBe("true");
+    expect(host.textContent).toContain(en.admin.academics.curriculum.notLoaded);
+    await click(save);
+
+    expect(writes(fetchMock)).toEqual([]);
+  });
+
+  it("shows the load error, with nothing to save, when a later curriculum page fails", async () => {
+    nav.search = "tab=subjects";
+    const fetchMock = stubApi();
+    curriculumPages.answer = (url) =>
+      url.includes("page=2")
+        ? json(500, { detail: "Server error." })
+        : json(200, {
+            count: 3,
+            next: "http://localhost:8100/api/admin/curriculum/?academic_year=1&page=2",
+            previous: null,
+            results: [entry(51, grade5, english)],
+          });
+    await renderPage();
+
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain(en.admin.academics.subjects.loadError);
+    expect(host.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(buttons("Save changes")).toEqual([]);
+    expect(writes(fetchMock)).toEqual([]);
   });
 });
 

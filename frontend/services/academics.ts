@@ -75,9 +75,39 @@ export function useSubjects() {
   return useReferenceList<Subject>("subjects");
 }
 
-/** Curriculum rows (one per grade and subject), filtered by year and grade, by grade order, then subject name. */
+/**
+ * Every page of a list, following `next` until it is null, as one list (`next`
+ * null). DRF's `next` is an absolute URL, so only its path and query are used:
+ * requests stay same-origin. `count` is the last page's. A page that fails
+ * fails the whole list.
+ */
+async function fetchAllPages<T>(path: string): Promise<Paginated<T>> {
+  const first = await apiFetch<Paginated<T>>(path);
+  const results = [...first.results];
+  let count = first.count;
+  let next = first.next;
+  while (next) {
+    const url = new URL(next, window.location.origin);
+    const more = await apiFetch<Paginated<T>>(`${url.pathname}${url.search}`);
+    results.push(...more.results);
+    count = more.count;
+    next = more.next;
+  }
+  return { count, next: null, previous: null, results };
+}
+
+/**
+ * Curriculum rows (one per grade and subject), filtered by year and grade, by
+ * grade order, then subject name. Unlike the other reference lists it loads
+ * every page: the curriculum grid saves each grade's whole subject set, so a
+ * missing row would be deleted. Check `results.length === count` before saving.
+ */
 export function useCurriculum(params: { academic_year?: number; grade?: number }) {
-  return useReferenceList<CurriculumEntry>("curriculum", params);
+  const qs = listQueryString(params);
+  return useQuery({
+    queryKey: [...ACADEMICS_KEY, "curriculum", qs],
+    queryFn: () => fetchAllPages<CurriculumEntry>(`/api/admin/curriculum/${qs}`),
+  });
 }
 
 /** Who teaches which subject in which section, filtered by year, section and teacher. */

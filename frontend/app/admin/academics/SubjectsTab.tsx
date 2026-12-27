@@ -153,6 +153,10 @@ export function SubjectsTab({ year }: { year: AcademicYear }) {
               grades={gradeList}
               subjects={subjectList}
               entries={curriculum.data?.results ?? []}
+              // Saving replaces whole sets: only from a fresh, complete list.
+              entriesComplete={
+                curriculum.isSuccess && curriculum.data.results.length === curriculum.data.count
+              }
             />
           )}
         </section>

@@ -488,7 +488,8 @@
         "save": "Save changes",
         "unsaved": "Unsaved changes: {grades}",
         "saved": "Changes saved.",
-        "saveError": "{grade}: {message}"
+        "saveError": "{grade}: {message}",
+        "notLoaded": "Not all of this year's curriculum has loaded, so changes can't be saved. Reload the page and try again."
       },
       "allocation": {
         "section": "Section",

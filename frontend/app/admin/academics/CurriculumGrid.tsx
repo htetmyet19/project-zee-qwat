@@ -4,7 +4,8 @@
 // subjects, one labelled checkbox per cell. Ticks are kept per grade until
 // "Save changes", which replaces each changed grade's subject set (PUT
 // curriculum/), one grade at a time in grade order, stopping at the first
-// refusal. The grid scrolls sideways in its own box with the grade column
+// refusal. Saving is refused while the year's rows are not all loaded (a
+// missing row would be deleted by the whole-set save). The grid scrolls sideways in its own box with the grade column
 // pinned. The Subjects & curriculum tab remounts it per year (React `key`).
 
 import { useLocale, useTranslations } from "next-intl";
@@ -25,6 +26,8 @@ export interface CurriculumGridProps {
   subjects: Subject[];
   /** The year's curriculum rows. */
   entries: CurriculumEntry[];
+  /** False while the rows are loading, incomplete or failed to refresh: Save is then refused. */
+  entriesComplete: boolean;
 }
 
 type IdSets = Record<number, number[]>;
@@ -44,7 +47,7 @@ function savedSets(yearId: number, entries: CurriculumEntry[]): IdSets {
   return sets;
 }
 
-export function CurriculumGrid({ yearId, grades, subjects, entries }: CurriculumGridProps) {
+export function CurriculumGrid({ yearId, grades, subjects, entries, entriesComplete }: CurriculumGridProps) {
   const t = useTranslations("admin.academics");
   const locale = useLocale();
   const text = useAcademicText();
@@ -81,6 +84,7 @@ export function CurriculumGrid({ yearId, grades, subjects, entries }: Curriculum
   }
 
   const changed = grades.filter((grade) => edits[grade.id] && !sameIds(edits[grade.id], saved[grade.id] ?? []));
+  const canSave = !saving && changed.length > 0 && entriesComplete;
 
   function gradeName(grade: Grade): string {
     return localName(grade.name, grade.name_my, locale);
@@ -92,6 +96,7 @@ export function CurriculumGrid({ yearId, grades, subjects, entries }: Curriculum
   }
 
   async function saveChanges() {
+    if (!canSave) return;
     setSaving(true);
     setError(null);
     setSavedNotice(false);
@@ -186,10 +191,16 @@ export function CurriculumGrid({ yearId, grades, subjects, entries }: Curriculum
               ? t("curriculum.saved")
               : null}
         </p>
-        <Button onClick={saveChanges} disabled={saving || changed.length === 0} className="shrink-0 px-(--space-4)">
+        {/* aria-disabled rather than disabled, so focus stays on the button after a save. */}
+        <Button
+          onClick={() => void saveChanges()}
+          aria-disabled={!canSave}
+          className="shrink-0 px-(--space-4) aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        >
           {saving ? t("actions.saving") : t("curriculum.save")}
         </Button>
       </div>
+      {!entriesComplete && <FormAlert>{t("curriculum.notLoaded")}</FormAlert>}
       {error && <FormAlert>{error}</FormAlert>}
     </div>
   );
