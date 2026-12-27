@@ -75,6 +75,10 @@ The backend app split is a **proposal**: the team should confirm it before build
 
 To run only the Students tests: `.venv/Scripts/python -m pytest tests/student_portal` in `backend/`, and `npx vitest run app/students` in `frontend/`.
 
+## Faculty module
+
+After `seed_demo`, also run `.venv/Scripts/python manage.py seed_faculty_demo` from `backend/`, then sign in as `teacher1@demo.zeeqwat.test`. What works and what is still open: [docs/faculty/phase-1.md](docs/faculty/phase-1.md).
+
 ## Technology
 
 | Layer | Choice |
