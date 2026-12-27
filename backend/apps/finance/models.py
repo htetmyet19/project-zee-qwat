@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 
-from apps.common.models import Named, Permanent, SchoolOwned
+from apps.finance.base import Named, Permanent, SchoolOwned
 
 ZERO = Decimal(0)
 

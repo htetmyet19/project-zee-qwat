@@ -33,9 +33,6 @@ INSTALLED_APPS = [
     "apps.schools",
     "apps.accounts",
     "apps.audit",
-    "apps.academics",
-    "apps.students",
-    "apps.faculty",
     "apps.finance",
     "apps.student_portal",
 ]

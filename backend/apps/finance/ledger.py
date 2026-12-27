@@ -6,7 +6,7 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
-from apps.common.errors import fail
+from apps.finance.errors import fail
 from apps.schools.models import School
 
 from .history import audit

@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.common.errors import fail
+from apps.finance.errors import fail
 from apps.students.models import Student
 
 from . import ledger

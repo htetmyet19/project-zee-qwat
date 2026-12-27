@@ -8,7 +8,7 @@ from django.db.models import F, Q, Sum
 from django.utils import timezone
 from openpyxl import load_workbook
 
-from apps.common.errors import fail
+from apps.finance.errors import fail
 
 from . import ledger
 from .history import audit

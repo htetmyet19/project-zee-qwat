@@ -15,8 +15,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
 from apps.audit.models import AuditLog
-from apps.common.api import SchoolViewSet
-from apps.common.errors import fail, handler
+from apps.finance.api_base import SchoolViewSet
+from apps.finance.errors import fail, handler
 from apps.students.models import Student
 
 from . import approvals, billing, ledger, operations, reports, sheets

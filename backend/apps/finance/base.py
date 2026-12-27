@@ -14,7 +14,7 @@ class Named(models.Model):
 
 
 class SchoolOwned(models.Model):
-    """Every tenant record carries its school. API views filter on it (see apps.common.api)."""
+    """Every tenant record carries its school. API views filter on it (see apps.finance.api_base)."""
 
     school = models.ForeignKey("schools.School", models.PROTECT, related_name="+", editable=False)
     created_at = models.DateTimeField(auto_now_add=True)

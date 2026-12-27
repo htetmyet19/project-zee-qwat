@@ -1,7 +1,7 @@
 """One place for every approval rule: who may decide, what they decide on, and what happens next."""
 from django.utils import timezone
 
-from apps.common.errors import fail
+from apps.finance.errors import fail
 
 from . import billing, ledger, operations
 from .access import ADMIN, MANAGER, position

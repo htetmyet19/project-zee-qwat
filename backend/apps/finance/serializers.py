@@ -8,8 +8,8 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from apps.academics.models import AcademicYear, Grade
-from apps.common.api import SchoolRef, SchoolSerializer
-from apps.common.errors import fail
+from apps.finance.api_base import SchoolRef, SchoolSerializer
+from apps.finance.errors import fail
 from apps.students.models import Student
 
 from . import approvals

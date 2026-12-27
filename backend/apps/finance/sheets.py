@@ -14,7 +14,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
-from apps.common.errors import BizError, fail
+from apps.finance.errors import BizError, fail
 from apps.faculty.models import Staff
 from apps.students.models import Student
 
