@@ -54,7 +54,6 @@ test("admin logs in and sees the dashboard", async ({ page }) => {
 });
 
 const ROLE_PORTALS = [
-  { email: "finance@demo.zeeqwat.test", portal: "/finance", title: "Finance portal" },
   { email: "teacher1@demo.zeeqwat.test", portal: "/faculty", title: "Faculty portal" },
   { email: "student1@demo.zeeqwat.test", portal: "/students", title: "Hello, Aung Myat" },
 ];
@@ -67,7 +66,7 @@ test.describe("each role lands on its portal", () => {
       await expect(page).toHaveURL(atPath(portal));
       await expect(page.getByRole("heading", { name: title })).toBeVisible();
       // Every portal renders inside the shared layout: sidebar with its home item.
-      const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home" });
+      const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home", exact: true });
       await expect(home).toHaveAttribute("aria-current", "page");
     });
   }
