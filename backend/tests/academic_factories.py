@@ -14,6 +14,7 @@ from apps.academics.models import (
     TeachingAssignment,
     Term,
 )
+from apps.students.models import Enrollment, Gender, Student
 
 
 def make_year(
@@ -66,4 +67,29 @@ def assign(section, subject, teacher):
     return TeachingAssignment.objects.create(
         school=section.school, academic_year=section.academic_year, section=section,
         subject=subject, teacher=teacher,
+    )
+
+
+def make_student(
+    school,
+    admission_no="DPS-0001",
+    full_name="Aung Myat",
+    is_active=True,
+    user=None,
+    admission_date=None,
+):
+    return Student.objects.create(
+        school=school, admission_no=admission_no, full_name=full_name,
+        date_of_birth=date(2016, 4, 12), gender=Gender.MALE, admission_date=admission_date,
+        is_active=is_active, user=user,
+    )
+
+
+def enrol(student, section, roll_no=None, start_date=None, end_date=None):
+    """``start_date=None`` means the year's start date (not the API's "today" default)."""
+    year = section.academic_year
+    return Enrollment.objects.create(
+        school=student.school, academic_year=year, section=section, student=student,
+        roll_no=roll_no, start_date=start_date if start_date is not None else year.start_date,
+        end_date=end_date,
     )
