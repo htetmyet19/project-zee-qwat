@@ -119,7 +119,44 @@ type Data = {
 };
 type Write = (url: string, method: string, body: unknown) => Promise<Response> | undefined;
 
-/** GETs answer from `data` (filtered like the API); writes go to `write` (default: 200 with the body sent). */
+/** Milliseconds before a teaching-assignments GET answers (0: at once). */
+const slow = { assignments: 0 };
+
+/** Teaching-assignment writes change the stub's assignments, like the API (ids from 100). */
+function writeAssignment(all: Data, url: string, method: string, body: Record<string, number>): Promise<Response> {
+  const id = Number(url.split("/").at(-2));
+  if (method === "DELETE") {
+    all.assignments = all.assignments.filter((row) => row.id !== id);
+    return json(204, null);
+  }
+  const teacher = teachers.find((person) => person.id === body.teacher)!;
+  if (method === "PATCH") {
+    all.assignments = all.assignments.map((row) =>
+      row.id === id ? { ...row, teacher: teacher.id, teacher_name: teacher.full_name, teacher_is_active: true } : row,
+    );
+    return json(200, all.assignments.find((row) => row.id === id));
+  }
+  const subject = [english, maths].find((item) => item.id === body.subject)!;
+  const created: TeachingAssignment = {
+    ...mathsForA,
+    id: 100 + all.assignments.length,
+    section: body.section,
+    subject: subject.id,
+    subject_name: subject.name,
+    subject_name_my: subject.name_my || subject.name,
+    teacher: teacher.id,
+    teacher_name: teacher.full_name,
+    teacher_is_active: true,
+  };
+  all.assignments = [...all.assignments, created];
+  return json(201, created);
+}
+
+/**
+ * GETs answer from `data` (filtered like the API). Writes go to `write`
+ * first; if it returns undefined, teaching-assignment writes update the stub
+ * and others answer 200 with the body sent.
+ */
 function stubApi(data: Partial<Data> = {}, write?: Write) {
   const all: Data = {
     grades: [grade5, grade6],
@@ -133,7 +170,10 @@ function stubApi(data: Partial<Data> = {}, write?: Write) {
     const method = init?.method ?? "GET";
     if (method !== "GET") {
       const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
-      return write?.(url, method, body) ?? json(method === "DELETE" ? 204 : 200, method === "DELETE" ? null : body);
+      const answer = write?.(url, method, body);
+      if (answer) return answer;
+      if (url.startsWith("/api/admin/teaching-assignments/")) return writeAssignment(all, url, method, body ?? {});
+      return json(method === "DELETE" ? 204 : 200, method === "DELETE" ? null : body);
     }
     const [path, qs] = url.split("?");
     const params = new URLSearchParams(qs);
@@ -145,8 +185,14 @@ function stubApi(data: Partial<Data> = {}, write?: Write) {
     if (path === "/api/admin/sections/") return json(200, page(all.sections));
     if (path === "/api/admin/curriculum/")
       return json(200, page(all.curriculum.filter((row) => !grade || row.grade === Number(grade))));
-    if (path === "/api/admin/teaching-assignments/")
-      return json(200, page(all.assignments.filter((row) => !section || row.section === Number(section))));
+    if (path === "/api/admin/teaching-assignments/") {
+      // Read now: the answer is what the server had when the request arrived.
+      const answer = page(all.assignments.filter((row) => !section || row.section === Number(section)));
+      if (slow.assignments === 0) return json(200, answer);
+      return new Promise<Response>((resolve) =>
+        setTimeout(() => resolve(new Response(JSON.stringify(answer), { status: 200 })), slow.assignments),
+      );
+    }
     if (path === "/api/admin/teacher-options/") return json(200, teachers);
     return json(404, { detail: "Not found." });
   });
@@ -174,6 +220,7 @@ let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   document.cookie = "csrftoken=test-token";
   nav.search = "";
+  slow.assignments = 0;
   window.history.replaceState(null, "", "/admin/academics");
   host = document.createElement("div");
   document.body.append(host);
@@ -450,46 +497,59 @@ describe("Academics page: Teacher allocation tab", () => {
     expect(classTeacher.textContent).toContain("Teacher inactive");
   });
 
-  it("assigns a teacher to an unassigned subject", async () => {
+  it("stages a change until Save changes, then assigns the teacher", async () => {
     nav.search = "tab=allocation";
     const fetchMock = stubApi();
     await renderPage();
 
+    const save = button("Save changes");
+    expect(save.getAttribute("aria-disabled")).toBe("true");
     await choose(labelled("Teacher for English"), "8");
+    expect(writes(fetchMock)).toEqual([]);
+    expect(host.textContent).toContain("Unsaved changes: English");
+    expect(save.getAttribute("aria-disabled")).toBe("false");
+
+    await click(save);
 
     expect(writes(fetchMock)).toEqual([
       { url: "/api/admin/teaching-assignments/", method: "POST", body: { section: 21, subject: 32, teacher: 8 } },
     ]);
+    expect(labelled<HTMLSelectElement>("Teacher for English").value).toBe("8");
+    expect(save.getAttribute("aria-disabled")).toBe("true");
+    expect(host.textContent).toContain("Changes saved.");
   });
 
-  it("shows the row as saving, keeping the new choice, while the change is sent", async () => {
-    nav.search = "tab=allocation";
-    const fetchMock = stubApi({}, () => new Promise<Response>(() => {}));
-    await renderPage();
-
-    const englishSelect = labelled<HTMLSelectElement>("Teacher for English");
-    await choose(englishSelect, "8");
-    // A second change while the first is saving is not sent.
-    await choose(englishSelect, "9");
-
-    const englishRow = englishSelect.closest("li")!;
-    expect(englishRow.querySelector('[role="status"]')?.textContent).toBe("Saving…");
-    expect(englishSelect.value).toBe("8");
-    expect(englishSelect.getAttribute("aria-disabled")).toBe("true");
-    expect(labelled<HTMLSelectElement>("Teacher for Mathematics").closest("li")!.querySelector('[role="status"]')?.textContent).toBe("");
-    expect(writes(fetchMock)).toHaveLength(1);
-  });
-
-  it("changes an assigned teacher", async () => {
+  it("does nothing when Save changes is pressed with nothing changed", async () => {
     nav.search = "tab=allocation";
     const fetchMock = stubApi();
     await renderPage();
 
     await choose(labelled("Teacher for Mathematics"), "9");
+    await choose(labelled("Teacher for Mathematics"), "7");
+    await click(button("Save changes"));
+
+    expect(writes(fetchMock)).toEqual([]);
+  });
+
+  it("saves two changed rows one after the other, in row order", async () => {
+    nav.search = "tab=allocation";
+    const fetchMock = stubApi();
+    await renderPage();
+
+    // Mathematics first, then English: the saves still follow the rows (English, Mathematics).
+    await choose(labelled("Teacher for Mathematics"), "9");
+    await choose(labelled("Teacher for English"), "8");
+    await click(button("Save changes"));
 
     expect(writes(fetchMock)).toEqual([
+      { url: "/api/admin/teaching-assignments/", method: "POST", body: { section: 21, subject: 32, teacher: 8 } },
       { url: "/api/admin/teaching-assignments/41/", method: "PATCH", body: { teacher: 9 } },
     ]);
+    expect(labelled<HTMLSelectElement>("Teacher for Mathematics").value).toBe("9");
+    // The inactive teacher was replaced: no warning left on that row.
+    expect(labelled<HTMLSelectElement>("Teacher for Mathematics").closest("li")!.textContent).not.toContain(
+      "Teacher inactive",
+    );
   });
 
   it("removes the assignment when set to Not assigned", async () => {
@@ -498,10 +558,88 @@ describe("Academics page: Teacher allocation tab", () => {
     await renderPage();
 
     await choose(labelled("Teacher for Mathematics"), "");
+    await click(button("Save changes"));
 
     expect(writes(fetchMock)).toEqual([
       { url: "/api/admin/teaching-assignments/41/", method: "DELETE", body: undefined },
     ]);
+    expect(labelled<HTMLSelectElement>("Teacher for Mathematics").value).toBe("");
+  });
+
+  it("stops at a refused second row: keeps the first, shows the error on the second and keeps it staged", async () => {
+    nav.search = "tab=allocation";
+    const fetchMock = stubApi({}, (url, method) =>
+      method === "PATCH" ? json(400, { subject: ["This subject isn't in this grade's curriculum for this year."] }) : undefined,
+    );
+    await renderPage();
+
+    await choose(labelled("Teacher for English"), "8");
+    await choose(labelled("Teacher for Mathematics"), "9");
+    await click(button("Save changes"));
+
+    expect(writes(fetchMock)).toEqual([
+      { url: "/api/admin/teaching-assignments/", method: "POST", body: { section: 21, subject: 32, teacher: 8 } },
+      { url: "/api/admin/teaching-assignments/41/", method: "PATCH", body: { teacher: 9 } },
+    ]);
+    const englishSelect = labelled<HTMLSelectElement>("Teacher for English");
+    const mathsSelect = labelled<HTMLSelectElement>("Teacher for Mathematics");
+    expect(englishSelect.value).toBe("8");
+    expect(errorFor(englishSelect)).toBeNull();
+    expect(errorFor(mathsSelect)).toBe("This subject isn't in this grade's curriculum for this year.");
+    expect(mathsSelect.value).toBe("9");
+    expect(host.textContent).toContain("Unsaved changes: Mathematics");
+    expect(button("Save changes").getAttribute("aria-disabled")).toBe("false");
+  });
+
+  it("waits for the refreshed assignments, so the next save uses their ids", async () => {
+    nav.search = "tab=allocation";
+    const fetchMock = stubApi();
+    await renderPage();
+    slow.assignments = 500;
+
+    await choose(labelled("Teacher for English"), "8");
+    await choose(labelled("Teacher for Mathematics"), "");
+    await click(button("Save changes"));
+
+    // The writes are done, but the list hasn't come back: still saving, and changes wait.
+    expect(writes(fetchMock)).toHaveLength(2);
+    expect(button("Saving…").getAttribute("aria-disabled")).toBe("true");
+    expect(labelled<HTMLSelectElement>("Teacher for English").getAttribute("aria-disabled")).toBe("true");
+    await choose(labelled("Teacher for English"), "9");
+    expect(labelled<HTMLSelectElement>("Teacher for English").value).toBe("8");
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    });
+    await flush();
+    expect(host.textContent).toContain("Changes saved.");
+
+    await choose(labelled("Teacher for English"), "9");
+    await choose(labelled("Teacher for Mathematics"), "8");
+    await click(button("Save changes"));
+
+    // No second POST for English, and no PATCH of the deleted assignment 41.
+    expect(writes(fetchMock)).toEqual([
+      { url: "/api/admin/teaching-assignments/", method: "POST", body: { section: 21, subject: 32, teacher: 8 } },
+      { url: "/api/admin/teaching-assignments/41/", method: "DELETE", body: undefined },
+      { url: "/api/admin/teaching-assignments/101/", method: "PATCH", body: { teacher: 9 } },
+      { url: "/api/admin/teaching-assignments/", method: "POST", body: { section: 21, subject: 31, teacher: 8 } },
+    ]);
+  });
+
+  it("shows Saving… and keeps the staged choices while the changes are sent", async () => {
+    nav.search = "tab=allocation";
+    stubApi({}, () => new Promise<Response>(() => {}));
+    await renderPage();
+
+    const englishSelect = labelled<HTMLSelectElement>("Teacher for English");
+    await choose(englishSelect, "8");
+    await click(button("Save changes"));
+    await choose(englishSelect, "9");
+
+    expect(host.querySelector('[role="status"]')?.textContent).toBe("Saving…");
+    expect(englishSelect.value).toBe("8");
+    expect(englishSelect.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("shows a refused change on its row, in Burmese", async () => {
@@ -511,9 +649,10 @@ describe("Academics page: Teacher allocation tab", () => {
 
     const englishSelect = labelled<HTMLSelectElement>("English အတွက် ဆရာ/ဆရာမ");
     await choose(englishSelect, "8");
+    await click(button("ပြောင်းလဲမှုများကို သိမ်းမည်"));
 
     expect(errorFor(englishSelect)).toBe(my.admin.academics.messages.subjectHasTeacher);
-    expect(englishSelect.value).toBe("");
+    expect(englishSelect.value).toBe("8");
   });
 
   it("shows the chosen section's subjects", async () => {

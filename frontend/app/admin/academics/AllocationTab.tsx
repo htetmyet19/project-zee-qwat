@@ -1,9 +1,10 @@
 "use client";
 
 // Academics > Teacher allocation: pick a section of the selected year, then
-// choose a teacher for each subject of its grade's curriculum. Each change
-// saves at once: a first teacher creates the assignment, another teacher
-// updates it, "Not assigned" deletes it. Teachers whose account was
+// choose a teacher for each subject of its grade's curriculum. Choices are
+// staged until "Save changes", which sends each changed row in turn: a first
+// teacher creates the assignment, another teacher updates it, "Not assigned"
+// deletes it. Teachers whose account was
 // deactivated keep their assignments (and class teacher slots), marked
 // "Teacher inactive" so the admin can reassign; the pickers list active
 // teachers only, plus the row's current teacher.
@@ -15,7 +16,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
 import { useDeleteErrorText } from "@/components/academics/DeleteRecordModal";
-import { useAcademicText } from "@/components/academics/form-errors";
+import { FormAlert, useAcademicText } from "@/components/academics/form-errors";
 import { SetupEmptyState } from "@/components/academics/SetupEmptyState";
 import { nativeSelectClassName } from "@/components/academics/YearSelect";
 import { EmptyState } from "@/components/EmptyState";
@@ -101,14 +102,31 @@ export function AllocationTab({ year }: { year: AcademicYear }) {
   );
 }
 
+/** Each staged row's choice by subject id: a teacher id as text, or "" for "Not assigned". */
+type Staged = Record<number, string>;
+
+function savedValue(row: AllocationRow): string {
+  return row.assignment ? String(row.assignment.teacher) : "";
+}
+
 function SectionAllocation({ year, section }: { year: AcademicYear; section: Section }) {
   const t = useTranslations("admin.academics");
   const tCommon = useTranslations("common");
   const locale = useLocale();
   const searchParams = useSearchParams();
+  const text = useAcademicText();
+  const deleteErrorText = useDeleteErrorText();
   const curriculum = useCurriculum({ academic_year: year.id, grade: section.grade });
   const assignments = useTeachingAssignments({ academic_year: year.id, section: section.id });
   const teacherOptions = useTeacherOptions();
+  const save = useSaveRecord<TeachingAssignment>("teaching-assignments");
+  const remove = useDeleteRecord("teaching-assignments");
+  const [staged, setStaged] = useState<Staged>({});
+  const [saving, setSaving] = useState(false);
+  // The refused row's message, by subject id (one at most: saving stops there).
+  const [rowErrors, setRowErrors] = useState<Record<number, string>>({});
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [reloadFailed, setReloadFailed] = useState(false);
 
   const queries = [curriculum, assignments, teacherOptions];
   if (queries.some((query) => query.isPending)) {
@@ -169,6 +187,84 @@ function SectionAllocation({ year, section }: { year: AcademicYear; section: Sec
     );
   }
 
+  function subjectName(row: AllocationRow): string {
+    return localName(row.subject_name, row.subject_name_my, locale);
+  }
+
+  function valueFor(row: AllocationRow): string {
+    return staged[row.subject] ?? savedValue(row);
+  }
+
+  // Rows whose choice differs from the saved assignment, in row (curriculum) order.
+  const changed = rows.filter((row) => staged[row.subject] !== undefined && staged[row.subject] !== savedValue(row));
+  const canSave = !saving && changed.length > 0;
+
+  function choose(row: AllocationRow, value: string) {
+    // While saving, the pickers keep showing what is being saved (they're controlled).
+    if (saving) return;
+    setSavedNotice(false);
+    setRowErrors((current) => {
+      const rest = { ...current };
+      delete rest[row.subject];
+      return rest;
+    });
+    setStaged((current) => ({ ...current, [row.subject]: value }));
+  }
+
+  /** Sends one row's change: DELETE, PATCH {teacher} or POST, by what's saved now. */
+  async function send(row: AllocationRow, value: string) {
+    if (value === "") {
+      if (row.assignment) await remove.mutateAsync(row.assignment.id);
+    } else if (row.assignment) {
+      await save.mutateAsync({ id: row.assignment.id, data: { teacher: Number(value) } });
+    } else {
+      await save.mutateAsync({ data: { section: section.id, subject: row.subject, teacher: Number(value) } });
+    }
+  }
+
+  async function saveChanges() {
+    if (!canSave) return;
+    setSaving(true);
+    setRowErrors({});
+    setSavedNotice(false);
+    setReloadFailed(false);
+    const done: number[] = [];
+    let failed = false;
+    for (const row of changed) {
+      const value = staged[row.subject];
+      try {
+        await send(row, value);
+        done.push(row.subject);
+      } catch (err) {
+        let message: string;
+        if (value === "") {
+          message = deleteErrorText(err);
+        } else {
+          const raw = err instanceof ApiError ? errorMessage(err) : undefined;
+          message = raw ? text(raw) : t("saveFailed");
+        }
+        setRowErrors({ [row.subject]: message });
+        failed = true;
+        break;
+      }
+    }
+    // Wait for the fresh assignments before dropping the saved rows' staged
+    // choices, so the next save works on the current assignment ids.
+    if (done.length > 0) {
+      const fresh = await assignments.refetch();
+      if (fresh.isError) setReloadFailed(true);
+    }
+    setStaged((current) => {
+      const rest = { ...current };
+      for (const subject of done) delete rest[subject];
+      return rest;
+    });
+    setSaving(false);
+    setSavedNotice(!failed);
+  }
+
+  const listSeparator = locale === "my" ? "၊ " : ", ";
+
   return (
     <div className="flex flex-col gap-(--space-4)">
       {classTeacher}
@@ -178,47 +274,64 @@ function SectionAllocation({ year, section }: { year: AcademicYear; section: Sec
         className="flex flex-col divide-y rounded-(--card-radius) border bg-card"
       >
         {rows.map((row) => (
-          <AllocationRowItem key={row.subject} section={section} row={row} teachers={teachers} />
+          <AllocationRowItem
+            key={row.subject}
+            row={row}
+            subjectName={subjectName(row)}
+            value={valueFor(row)}
+            onChange={(value) => choose(row, value)}
+            busy={saving}
+            error={rowErrors[row.subject]}
+            teachers={teachers}
+          />
         ))}
       </ul>
+      {reloadFailed && <FormAlert>{t("allocation.reloadFailed")}</FormAlert>}
+      <div className="flex flex-col gap-(--space-3) sm:flex-row sm:items-center sm:justify-between">
+        <p role="status" className="min-w-0 text-muted-foreground wrap-break-word">
+          {saving
+            ? t("actions.saving")
+            : changed.length > 0
+              ? t("allocation.unsaved", { subjects: changed.map(subjectName).join(listSeparator) })
+              : savedNotice
+                ? t("allocation.saved")
+                : null}
+        </p>
+        {/* aria-disabled rather than disabled, so focus stays on the button after a save. */}
+        <Button
+          onClick={() => void saveChanges()}
+          aria-disabled={!canSave}
+          className="shrink-0 px-(--space-4) aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        >
+          {saving ? t("actions.saving") : t("allocation.save")}
+        </Button>
+      </div>
     </div>
   );
 }
 
 interface AllocationRowItemProps {
-  section: Section;
   row: AllocationRow;
+  subjectName: string;
+  /** The staged choice, else the saved teacher: a teacher id as text, or "" for "Not assigned". */
+  value: string;
+  onChange: (value: string) => void;
+  /** Saving: changes are ignored until it's done. */
+  busy: boolean;
+  error?: string;
   teachers: PersonOption[];
 }
 
-/** One subject: its teacher picker, saving as soon as it changes. */
-function AllocationRowItem({ section, row, teachers }: AllocationRowItemProps) {
+/** One subject and its teacher picker. Changes are staged until "Save changes". */
+function AllocationRowItem({ row, subjectName, value, onChange, busy, error, teachers }: AllocationRowItemProps) {
   const t = useTranslations("admin.academics");
-  const locale = useLocale();
-  const text = useAcademicText();
-  const deleteErrorText = useDeleteErrorText();
-  const save = useSaveRecord<TeachingAssignment>("teaching-assignments");
-  const remove = useDeleteRecord("teaching-assignments");
-  const [error, setError] = useState<string | null>(null);
   const selectId = useId();
   const errorId = `${selectId}-error`;
-
   const { assignment } = row;
-  const serverValue = assignment ? String(assignment.teacher) : "";
-  // The choice being saved, shown until the refetched assignment matches it
-  // (so the picker doesn't jump back while the list refreshes).
-  const [pendingValue, setPendingValue] = useState<string | null>(null);
-  const [seenServerValue, setSeenServerValue] = useState(serverValue);
-  if (serverValue !== seenServerValue) {
-    setSeenServerValue(serverValue);
-    setPendingValue(null);
-  }
-
-  const subjectName = localName(row.subject_name, row.subject_name_my, locale);
-  const saving = save.isPending || remove.isPending;
 
   const options = teachers.map((teacher) => ({ id: teacher.id, label: teacher.full_name }));
-  // The current teacher, when the active-teacher list doesn't have them (deactivated).
+  // The saved teacher, when the active-teacher list doesn't have them
+  // (deactivated), stays a choice so the row can be kept unchanged.
   if (assignment && !options.some((option) => option.id === assignment.teacher)) {
     options.unshift({
       id: assignment.teacher,
@@ -226,30 +339,6 @@ function AllocationRowItem({ section, row, teachers }: AllocationRowItemProps) {
         ? assignment.teacher_name
         : t("sections.teacherInactiveOption", { name: assignment.teacher_name }),
     });
-  }
-
-  async function change(value: string) {
-    // While a save runs, the picker keeps showing that choice (it's controlled).
-    if (saving || value === serverValue) return;
-    setError(null);
-    setPendingValue(value);
-    try {
-      if (value === "") {
-        if (assignment) await remove.mutateAsync(assignment.id);
-      } else if (assignment) {
-        await save.mutateAsync({ id: assignment.id, data: { teacher: Number(value) } });
-      } else {
-        await save.mutateAsync({ data: { section: section.id, subject: row.subject, teacher: Number(value) } });
-      }
-    } catch (err) {
-      setPendingValue(null);
-      if (value === "") {
-        setError(deleteErrorText(err));
-        return;
-      }
-      const message = err instanceof ApiError ? errorMessage(err) : undefined;
-      setError(message ? text(message) : t("saveFailed"));
-    }
   }
 
   return (
@@ -263,10 +352,10 @@ function AllocationRowItem({ section, row, teachers }: AllocationRowItemProps) {
           <select
             id={selectId}
             aria-label={t("allocation.teacherFor", { subject: subjectName })}
-            value={pendingValue ?? serverValue}
-            onChange={(event) => void change(event.target.value)}
-            // Not `disabled`: that would drop keyboard focus while saving. Changes wait instead.
-            aria-disabled={saving || undefined}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            // Not `disabled`: that would drop keyboard focus while saving.
+            aria-disabled={busy || undefined}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
             className={`${nativeSelectClassName} sm:w-64`}
@@ -278,10 +367,6 @@ function AllocationRowItem({ section, row, teachers }: AllocationRowItemProps) {
               </option>
             ))}
           </select>
-          {/* Always rendered, so screen readers announce the change. */}
-          <span role="status" className="text-(length:--font-size-caption) text-muted-foreground empty:hidden">
-            {saving ? t("actions.saving") : ""}
-          </span>
         </div>
       </div>
       {error && (

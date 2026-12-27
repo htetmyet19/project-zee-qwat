@@ -497,7 +497,11 @@
         "notAssigned": "Not assigned",
         "noCurriculum": "Choose the subjects for {grade} first",
         "noTeachers": "There are no active teachers yet. Add faculty accounts on the Users page.",
-        "loadError": "We couldn't load the teacher allocation."
+        "loadError": "We couldn't load the teacher allocation.",
+        "save": "Save changes",
+        "unsaved": "Unsaved changes: {subjects}",
+        "saved": "Changes saved.",
+        "reloadFailed": "The changes were saved, but we couldn't reload the teachers. Reload the page before making more changes."
       },
       "setup": {
         "year": {
