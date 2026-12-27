@@ -8,10 +8,11 @@
 // - the manager makes two event budgets dated 2090 (Finance's overlap check
 //   skips event budgets, and 2090 keeps them out of this month's reports and
 //   the budget in force today), named with this run's RUN number;
-// - a `finally` rejects through the API any of the two still waiting, so a
-//   failed run leaves nothing for the next one. A failed cleanup is logged and
-//   never hides the flow's own error. Finance has no delete for budgets, so
-//   each run leaves one approved and one rejected "E2E" event budget;
+// - `afterEach` rejects through the API any of the two still waiting, from a
+//   fresh window signed in as the demo admin, so a failed or timed-out run
+//   leaves nothing for the next one. A failed cleanup is logged and never hides
+//   the flow's own error. Finance has no delete for budgets, so each run leaves
+//   one approved and one rejected "E2E" event budget;
 // - demo accounts always sign in with the correct password, so the login
 //   lockout (5 failures per email + IP) is never tripped;
 // - the other tests only read.
@@ -27,7 +28,13 @@ const RUN = Date.now().toString().slice(-6);
 // A hung click or fill fails in 10 s instead of running to the test timeout.
 test.use({ actionTimeout: 10_000 });
 
+// The budgets the flow test made. Kept here, not in the test, so `afterEach`
+// can clean up even after a timeout (when the test's own code stops midway).
+const createdBudgets: number[] = [];
+
 test.afterEach(async ({ browser }) => {
+  // Before the windows close: cleanup opens its own window in the same browser.
+  await rejectLeftoverBudgets(browser);
   await Promise.all(browser.contexts().map((context) => context.close()));
 });
 
@@ -67,99 +74,105 @@ function api(page: Page) {
 
 type Budget = { id: number; status: string; approval: { needs: string | null; note: string } };
 
-test("admin approves and rejects Finance requests in Oversight", async ({ browser }) => {
-  const ids: number[] = [];
-  const adminPage = await newPage(browser);
+/** Rejects, as the demo admin, any budget the flow made that is still waiting. Logs failures, never throws. */
+async function rejectLeftoverBudgets(browser: Browser) {
+  const ids = createdBudgets.splice(0);
+  if (ids.length === 0) return;
   try {
-    // 1–2. The manager sends two event budgets to the school admin.
-    const manager = await newPage(browser);
-    await signIn(manager, MANAGER, "/finance", "/login?next=%2Ffinance");
-    const lookups = await api(manager).get("lookups/");
-    expect(lookups.status()).toBe(200);
-    const category: number = (await lookups.json()).expense_categories[0].id;
-    for (const name of [`E2E approve ${RUN}`, `E2E reject ${RUN}`]) {
-      const answer = await api(manager).post("budgets/", {
-        name_en: name,
-        name_my: `E2E ဘတ်ဂျက် ${RUN}`,
-        kind: "event",
-        start: "2090-01-01",
-        end: "2090-01-31",
-        lines: [{ category, amount: "50000" }],
-      });
-      expect(answer.status(), await answer.text()).toBe(201);
-      const budget = (await answer.json()) as Budget;
-      ids.push(budget.id);
-      expect(budget.status).toBe("submitted");
-      expect(budget.approval.needs).toBe("admin");
-    }
-    const [approveId, rejectId] = ids;
-
-    // 3. The dashboard card shows a number and leads to Finance oversight.
-    const page = adminPage;
+    const page = await newPage(browser);
     await signIn(page, DEMO_ADMIN, "/admin");
-    const card = page.getByRole("link", { name: /Finance approvals waiting/ });
-    await expect(card.locator("dd")).toHaveText(/^\d[\d,]*\+?$/);
-    await card.click();
-    await expect(page).toHaveURL((url) => url.pathname === "/admin/finance");
-
-    // 4. Approve the first budget from its dialog.
-    const posts: string[] = [];
-    page.on("request", (request) => {
-      if (request.method() === "POST" && request.url().includes("/api/finance/approvals/")) posts.push(request.url());
-    });
-    await page.getByLabel("Type", { exact: true }).selectOption({ label: "Budget" });
-    const approveRow = page.getByRole("row", { name: new RegExp(`Budget · E2E approve ${RUN}`) });
-    await expect(approveRow.getByText("Needs you")).toBeVisible();
-    await approveRow.click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText(`E2E approve ${RUN}`, { exact: true }).first()).toBeVisible();
-    await expect(dialog.getByText("Event", { exact: true })).toBeVisible();
-    await expect(dialog.getByRole("cell", { name: "50,000", exact: true }).first()).toBeVisible();
-    await dialog.getByRole("button", { name: "Approve", exact: true }).click();
-    await expect(dialog).toBeHidden();
-    await expect(page.getByRole("status").filter({ hasText: `Approved: Budget · E2E approve ${RUN}.` })).toBeVisible();
-    await expect(approveRow).toHaveCount(0);
-
-    // 5. Finance has it as approved.
-    const approved = (await (await api(page).get(`budgets/${approveId}/`)).json()) as Budget;
-    expect(approved.status).toBe("approved");
-
-    // 6. Rejecting needs a reason; nothing is sent without one.
-    const rejectRow = page.getByRole("row", { name: new RegExp(`Budget · E2E reject ${RUN}`) });
-    await rejectRow.click();
-    await dialog.getByRole("button", { name: "Reject", exact: true }).click();
-    const sentBefore = posts.length;
-    await dialog.getByRole("button", { name: "Reject request" }).click();
-    await expect(dialog.getByText("Write the reason for rejecting.")).toBeVisible();
-    expect(posts.length).toBe(sentBefore);
-    await dialog.getByLabel("Reason for rejecting").fill(`Not needed (E2E ${RUN})`);
-    await dialog.getByRole("button", { name: "Reject request" }).click();
-    await expect(dialog).toBeHidden();
-    await expect(rejectRow).toHaveCount(0);
-
-    // 7. Finance has it as rejected, with the reason.
-    const rejected = (await (await api(page).get(`budgets/${rejectId}/`)).json()) as Budget;
-    expect(rejected.status).toBe("rejected");
-    expect(rejected.approval.note).toBe(`Not needed (E2E ${RUN})`);
-  } finally {
-    // Reject whatever is still waiting, so a failed run leaves nothing to decide.
-    try {
-      if (ids.length > 0) {
-        if (!new URL(adminPage.url(), "http://x").pathname.startsWith("/admin")) {
-          await signIn(adminPage, DEMO_ADMIN, "/admin");
-        }
-        for (const id of ids) {
-          const budget = (await (await api(adminPage).get(`budgets/${id}/`)).json()) as Budget;
-          if (budget.status === "submitted") {
-            const answer = await api(adminPage).post(`approvals/budget/${id}/reject/`, { note: `E2E cleanup ${RUN}` });
-            if (!answer.ok()) console.warn(`Cleanup: budget ${id} answered ${answer.status()}: ${await answer.text()}`);
-          }
-        }
+    for (const id of ids) {
+      const current = await api(page).get(`budgets/${id}/`);
+      if (!current.ok()) {
+        console.warn(`Cleanup: budget ${id} answered ${current.status()}: ${await current.text()}`);
+        continue;
       }
-    } catch (error) {
-      console.warn(`Cleanup failed: ${String(error)}`);
+      if (((await current.json()) as Budget).status !== "submitted") continue;
+      const answer = await api(page).post(`approvals/budget/${id}/reject/`, { note: `E2E cleanup ${RUN}` });
+      if (!answer.ok()) console.warn(`Cleanup: budget ${id} answered ${answer.status()}: ${await answer.text()}`);
     }
+  } catch (error) {
+    console.warn(`Cleanup failed: ${String(error)}`);
   }
+}
+
+test("admin approves and rejects Finance requests in Oversight", async ({ browser }) => {
+  // Two sign-ins, two decisions and four API checks: more than the default 30 s on a cold server.
+  test.setTimeout(90_000);
+  // 1–2. The manager sends two event budgets to the school admin.
+  const manager = await newPage(browser);
+  await signIn(manager, MANAGER, "/finance", "/login?next=%2Ffinance");
+  const lookups = await api(manager).get("lookups/");
+  expect(lookups.status()).toBe(200);
+  const category: number = (await lookups.json()).expense_categories[0].id;
+  for (const name of [`E2E approve ${RUN}`, `E2E reject ${RUN}`]) {
+    const answer = await api(manager).post("budgets/", {
+      name_en: name,
+      name_my: `E2E ဘတ်ဂျက် ${RUN}`,
+      kind: "event",
+      start: "2090-01-01",
+      end: "2090-01-31",
+      lines: [{ category, amount: "50000" }],
+    });
+    expect(answer.status(), await answer.text()).toBe(201);
+    const budget = (await answer.json()) as Budget;
+    createdBudgets.push(budget.id);
+    expect(budget.status).toBe("submitted");
+    expect(budget.approval.needs).toBe("admin");
+  }
+  const [approveId, rejectId] = createdBudgets;
+
+  // 3. The dashboard card shows a number and leads to Finance oversight.
+  const page = await newPage(browser);
+  await signIn(page, DEMO_ADMIN, "/admin");
+  const card = page.getByRole("link", { name: /Finance approvals waiting/ });
+  await expect(card.locator("dd")).toHaveText(/^\d[\d,]*\+?$/);
+  await card.click();
+  await expect(page).toHaveURL((url) => url.pathname === "/admin/finance");
+
+  // 4. Approve the first budget from its dialog.
+  const posts: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().includes("/api/finance/approvals/")) posts.push(request.url());
+  });
+  await page.getByLabel("Type", { exact: true }).selectOption({ label: "Budget" });
+  const approveRow = page.getByRole("row", { name: new RegExp(`Budget · E2E approve ${RUN}`) });
+  await expect(approveRow.getByText("Needs you")).toBeVisible();
+  await approveRow.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(`E2E approve ${RUN}`, { exact: true }).first()).toBeVisible();
+  await expect(dialog.getByText("Event", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("cell", { name: "50,000", exact: true }).first()).toBeVisible();
+  await dialog.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: `Approved: Budget · E2E approve ${RUN}.` })).toBeVisible();
+  await expect(approveRow).toHaveCount(0);
+
+  // 5. Finance has it as approved.
+  const approvedAnswer = await api(page).get(`budgets/${approveId}/`);
+  expect(approvedAnswer.status(), await approvedAnswer.text()).toBe(200);
+  const approved = (await approvedAnswer.json()) as Budget;
+  expect(approved.status).toBe("approved");
+
+  // 6. Rejecting needs a reason; nothing is sent without one.
+  const rejectRow = page.getByRole("row", { name: new RegExp(`Budget · E2E reject ${RUN}`) });
+  await rejectRow.click();
+  await dialog.getByRole("button", { name: "Reject", exact: true }).click();
+  const sentBefore = posts.length;
+  await dialog.getByRole("button", { name: "Reject request" }).click();
+  await expect(dialog.getByText("Write the reason for rejecting.")).toBeVisible();
+  expect(posts.length).toBe(sentBefore);
+  await dialog.getByLabel("Reason for rejecting").fill(`Not needed (E2E ${RUN})`);
+  await dialog.getByRole("button", { name: "Reject request" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(rejectRow).toHaveCount(0);
+
+  // 7. Finance has it as rejected, with the reason.
+  const rejectedAnswer = await api(page).get(`budgets/${rejectId}/`);
+  expect(rejectedAnswer.status(), await rejectedAnswer.text()).toBe(200);
+  const rejected = (await rejectedAnswer.json()) as Budget;
+  expect(rejected.status).toBe("rejected");
+  expect(rejected.approval.note).toBe(`Not needed (E2E ${RUN})`);
 });
 
 test("money and reports show the demo school's figures", async ({ browser }) => {
@@ -234,6 +247,6 @@ test("a school without Finance sees a calm state", async ({ browser }) => {
   for (const tab of ["Approvals", "Money", "Reports"]) {
     await page.getByRole("tab", { name: tab }).click();
     await expect(page.getByRole("tabpanel").getByText("Finance isn't set up for this school yet")).toBeVisible();
+    await expect(main.getByRole("alert")).toHaveCount(0);
   }
-  await expect(main.getByRole("alert")).toHaveCount(0);
 });
