@@ -16,6 +16,7 @@ from apps.accounts.api.admin_users import SchoolUserViewSet
 from apps.accounts.api.dashboard import DashboardSummaryView
 from apps.accounts.urls import auth_urls
 from apps.audit.api import AuditLogViewSet
+from apps.students.api import EnrollmentViewSet, StudentViewSet
 
 admin_router = SimpleRouter()
 admin_router.register("users", SchoolUserViewSet, basename="admin-users")
@@ -25,6 +26,8 @@ admin_router.register("terms", TermViewSet, basename="admin-terms")
 admin_router.register("grades", GradeViewSet, basename="admin-grades")
 admin_router.register("sections", SectionViewSet, basename="admin-sections")
 admin_router.register("subjects", SubjectViewSet, basename="admin-subjects")
+admin_router.register("students", StudentViewSet, basename="admin-students")
+admin_router.register("enrollments", EnrollmentViewSet, basename="admin-enrollments")
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),

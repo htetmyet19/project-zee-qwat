@@ -42,8 +42,16 @@ def set_current_year(*, actor, year: AcademicYear, ip: str | None = None) -> Aca
 
 
 def dates_exclude_records(year: AcademicYear, start: date, end: date) -> bool:
-    """True when new dates ``start``..``end`` would leave one of the year's terms outside."""
-    return year.terms.filter(Q(start_date__lt=start) | Q(end_date__gt=end)).exists()
+    """True when new dates ``start``..``end`` would leave a term or an enrolment outside.
+
+    Enrolments are read through the reverse relation ``year.enrollments``, so this
+    app never imports the students app.
+    """
+    if year.terms.filter(Q(start_date__lt=start) | Q(end_date__gt=end)).exists():
+        return True
+    return year.enrollments.filter(
+        Q(start_date__lt=start) | Q(start_date__gt=end) | Q(end_date__gt=end)
+    ).exists()
 
 
 def term_overlaps(
