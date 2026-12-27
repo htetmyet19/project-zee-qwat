@@ -10,6 +10,7 @@ from apps.academics.models import Section
 from apps.academics.selectors import current_academic_year
 from apps.accounts.models import LoginEvent, Role, User
 from apps.audit.models import AuditLog
+from apps.finance.models import FinanceMember
 from apps.schools.models import School
 from apps.students.models import Enrollment, Student
 from apps.students.selectors import enrolled_student_count
@@ -47,7 +48,7 @@ def test_seed_bulk_creates_fifty_accounts_per_role(seeded):
     assert teacher.role == Role.FACULTY and teacher.school == seeded
     assert teacher.check_password("Demo-pass-2026") and teacher.is_active and teacher.status == "active"
     assert User.objects.filter(email="bulk-parent-050@demo.zeeqwat.test", role=Role.PARENT).exists()
-    assert not User.objects.filter(email__startswith="bulk-finance-", finance_member__isnull=False).exists()
+    assert not FinanceMember.objects.filter(user__email__startswith="bulk-finance-").exists()
 
 
 def test_seed_bulk_enrols_fifty_linked_students(seeded):
