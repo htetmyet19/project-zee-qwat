@@ -22,13 +22,13 @@ const me: Me = {
 
 const summary: DashboardSummary = { students: 12, teachers: 4, staff: 2 };
 
-/** `/api/auth/me/` answers `me`; the summary answers `status` with `body`. */
+/** `/api/auth/me/` answers `me` and Finance's approvals `[]`; the summary answers `status` with `body`. */
 function mockApi(status: number, body: unknown) {
-  const fetchMock = vi.fn(async (path: string) =>
-    path === "/api/auth/me/"
-      ? new Response(JSON.stringify(me), { status: 200 })
-      : new Response(JSON.stringify(body), { status }),
-  );
+  const fetchMock = vi.fn(async (path: string) => {
+    if (path === "/api/auth/me/") return new Response(JSON.stringify(me), { status: 200 });
+    if (path === "/api/finance/approvals/") return new Response(JSON.stringify([]), { status: 200 });
+    return new Response(JSON.stringify(body), { status });
+  });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -84,6 +84,7 @@ describe("Admin dashboard", () => {
       ["Total students", "12"],
       ["Total teachers", "4"],
       ["Total staff", "2"],
+      ["Finance approvals waiting", "0"],
     ]);
     expect(host.querySelector("h1")!.textContent).toBe("Welcome, Daw Admin");
     expect(host.textContent).toContain("Demo School");
@@ -99,6 +100,7 @@ describe("Admin dashboard", () => {
       ["Total students", "Loading…"],
       ["Total teachers", "Loading…"],
       ["Total staff", "Loading…"],
+      ["Finance approvals waiting", "Loading…"],
     ]);
   });
 
