@@ -120,7 +120,7 @@ function DecisionDialog({
     if (mode === "reject") focusReason("note");
   }, [mode, focusReason]);
 
-  const label =t("approvals.requestLabel", { type: kindLabel(row, locale), subject: pickLang(row.subject, locale) });
+  const label = t("approvals.requestLabel", { type: kindLabel(row, locale), subject: pickLang(row.subject, locale) });
   const sending = decide.isPending || approveForm.formState.isSubmitting || rejectForm.formState.isSubmitting;
 
   // Finance decides who may decide; Admin only reads it. The details win once loaded.
