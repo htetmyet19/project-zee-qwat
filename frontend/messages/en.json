@@ -177,6 +177,12 @@
       "loadError": {
         "title": "We couldn't load the school summary",
         "description": "Check your connection and try again."
+      },
+      "financeCard": {
+        "label": "Finance approvals waiting",
+        "needYou": "{count, plural, one {# needs you} other {# need you}}",
+        "notSetUp": "Finance isn't set up yet",
+        "loadError": "Couldn't load approvals"
       }
     },
     "users": {
@@ -658,6 +664,179 @@
         "unlinking": "Unlinking…"
       },
       "deleteTitle": "Delete {name}?"
+    },
+    "financeOversight": {
+      "subtitle": "Approve what's waiting, see where the money is and read the Finance reports.",
+      "tabs": {
+        "label": "Finance oversight",
+        "approvals": "Approvals",
+        "money": "Money",
+        "reports": "Reports"
+      },
+      "notSetUp": {
+        "title": "Finance isn't set up for this school yet",
+        "description": "Approvals, money and reports appear here once Finance is set up for your school."
+      },
+      "forbidden": {
+        "title": "You don't have access to Finance oversight",
+        "description": "Only school admins can see this page."
+      },
+      "loadError": {
+        "title": "We couldn't load Finance",
+        "description": "Check your connection and try again."
+      },
+      "amountKs": "{amount} Ks",
+      "genericError": "Something went wrong. Try again.",
+      "errors": {
+        "reasonRequired": "Write the reason for rejecting.",
+        "tooLong": "Use 250 characters or fewer."
+      },
+      "approvals": {
+        "typeFilter": "Type",
+        "allTypes": "All types",
+        "requestLabel": "{type} · {subject}",
+        "caption": "Requests waiting for a decision, newest first",
+        "columns": {
+          "request": "Request",
+          "amount": "Amount (Ks)",
+          "by": "Asked by",
+          "at": "Sent"
+        },
+        "needsYou": "Needs you",
+        "empty": {
+          "title": "Nothing is waiting for a decision",
+          "description": "New requests from the Finance office appear here."
+        },
+        "emptyFiltered": "Nothing of this type is waiting.",
+        "showAll": "Show all types",
+        "kinds": {
+          "expense": "Expense",
+          "budget": "Budget",
+          "reconciliation": "Cash or bank closing",
+          "journal": "Journal entry",
+          "settings": "Finance settings"
+        },
+        "capped": "Finance shows the newest 50 of each type. Decide some to see the rest.",
+        "approved": "Approved: {item}.",
+        "rejected": "Rejected: {item}."
+      },
+      "decision": {
+        "facts": {
+          "type": "Type",
+          "what": "What",
+          "amount": "Amount",
+          "by": "Asked by",
+          "at": "Sent on"
+        },
+        "laterUpdate": "More details for this type come in a later update.",
+        "detailError": "We couldn't load the details. Try again before approving.",
+        "alreadyDecided": "This request was already decided.",
+        "cannotDecide": "You can't decide this request. Another approver has to.",
+        "note": "Note",
+        "approve": "Approve",
+        "reject": "Reject",
+        "rejectTitle": "Reject {item}",
+        "reason": "Reason for rejecting",
+        "reasonHint": "The Finance office sees this reason.",
+        "confirmReject": "Reject request",
+        "back": "Back",
+        "sending": "Sending…"
+      },
+      "details": {
+        "number": "Number",
+        "kind": "Kind",
+        "expenseKinds": {
+          "purchase": "Purchase",
+          "expense": "Expense",
+          "petty_cash": "Petty cash"
+        },
+        "category": "Category",
+        "supplier": "Shop or supplier",
+        "date": "Date",
+        "description": "What it is for",
+        "eventBudget": "Event budget",
+        "overBudget": "More than the budget",
+        "receipt": "Open the receipt or bill",
+        "name": "Name",
+        "budgetKinds": {
+          "annual": "Whole year",
+          "term": "One term",
+          "event": "Event"
+        },
+        "dates": "Dates",
+        "dateRange": "{start} – {end}",
+        "revises": "Replaces",
+        "lines": "Budget lines",
+        "planned": "Planned (Ks)",
+        "totalPlanned": "Total planned",
+        "moneyAccount": "Cash or bank account",
+        "counted": "Counted",
+        "expected": "Expected",
+        "difference": "Difference",
+        "note": "Note",
+        "memo": "What happened",
+        "ledgerAccount": "Account",
+        "debit": "Debit (Ks)",
+        "credit": "Credit (Ks)",
+        "effectiveFrom": "In force from",
+        "expenseLimit": "Expense limit",
+        "refundLimit": "Refund limit",
+        "discountAmountLimit": "Discount limit (Ks)",
+        "discountPercentLimit": "Discount limit (%)",
+        "rounding": "Round amounts to",
+        "invoicePrefix": "Invoice prefix",
+        "receiptPrefix": "Receipt prefix"
+      },
+      "money": {
+        "total": "Money in all accounts (Ks)",
+        "spent": "Spent this month (Ks)",
+        "toPay": "Approved expenses still to pay",
+        "asOf": "Figures for {date}",
+        "accounts": "Balance by payment method",
+        "columns": {
+          "account": "Payment method",
+          "kind": "Kind",
+          "balance": "Balance (Ks)"
+        },
+        "kinds": {
+          "cash": "Cash",
+          "bank": "Bank",
+          "wallet": "Mobile wallet"
+        },
+        "totalRow": "Total",
+        "noAccounts": "No active payment methods.",
+        "budget": {
+          "title": "Budget in force today",
+          "used": "Used {used} of {planned} Ks ({percent})",
+          "hint": "Used means paid, plus approved and not paid yet.",
+          "none": "No approved budget covers today."
+        },
+        "over": {
+          "title": "Budget lines that are over",
+          "columns": {
+            "budget": "Budget",
+            "category": "Category",
+            "over": "Over by (Ks)"
+          },
+          "none": "No budget line is over."
+        }
+      },
+      "reports": {
+        "report": "Report",
+        "names": {
+          "income": "Income and expense",
+          "cashFlow": "Cash flow",
+          "trialBalance": "Trial balance",
+          "budget": "Budget and actual"
+        },
+        "start": "Start date",
+        "end": "End date",
+        "endBeforeStart": "The end date is before the start date.",
+        "trialBalanceHint": "The trial balance shows every account up to the end date.",
+        "download": "Download Excel",
+        "total": "Total",
+        "empty": "Nothing was recorded in these dates."
+      }
     }
   },
   "audit": {
