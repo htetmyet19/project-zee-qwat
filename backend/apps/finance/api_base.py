@@ -3,6 +3,7 @@ from rest_framework import mixins, pagination, serializers, viewsets
 
 from apps.schools.tenancy import SchoolScopedMixin
 
+from .base import code_of, names
 from .errors import handler
 
 
@@ -29,10 +30,9 @@ class SchoolRef(serializers.PrimaryKeyRelatedField):
         return queryset.filter(school_id=self.context["request"].user.school_id)
 
     def to_representation(self, value):
-        text = str(value)
-        out = {"id": value.pk, "en": getattr(value, "name_en", None) or getattr(value, "full_name", None) or text, "my": getattr(value, "name_my", None) or getattr(value, "full_name", None) or text}
-        if getattr(value, "code", None):
-            out["code"] = value.code
+        out = {"id": value.pk, **names(value)}
+        if code_of(value):
+            out["code"] = code_of(value)
         return out
 
 

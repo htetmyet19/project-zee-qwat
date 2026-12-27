@@ -15,7 +15,7 @@ export type InvoiceDetail = Invoice & {
   payments: { id: number; number: string; date: string; amount: string }[];
   part: { order: number; count: number; late_fee: string; grace_days: number; year: Both } | null;
   created_by: Ref | null;
-  follow_ups: { id: number; created_at: string; kind: string; note: string; created_by: Ref }[];
+  follow_ups: { id: number; created_at: string; note: string; created_by: Ref }[];
 };
 
 export function InvoiceLines({ invoice }: { invoice: InvoiceDetail }) {
@@ -53,7 +53,7 @@ export function InvoiceModal({ id, onClose, action }: { id: number; onClose: () 
         <>
           <Facts items={[
             [t("common.student"), `${data.student.code} ${both(data.student.name_en, data.student.name_my)}`],
-            [t("common.grade"), pick(data.student.grade)],
+            [t("common.class"), pick(data.student.section)],
             [t("common.billDate"), date(data.issue_date)],
             [t("common.payBy"), date(data.due_date)],
           ]} />

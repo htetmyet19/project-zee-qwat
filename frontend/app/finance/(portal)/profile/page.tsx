@@ -8,7 +8,9 @@ import { POSITION_NAMES, useUser } from "@/lib/finance/session";
 
 /** The same rights as in docs/finance.md. The server decides; this only explains. */
 const RIGHTS: { text: Text; roles: Position[] }[] = [
+  { text: "profile.takePaymentsAndPrintReceipts", roles: EVERYONE },
   { text: "profile.recordExpensesAndCountTheCash", roles: EVERYONE },
+  { text: "profile.sendBillsFeePricesAndDiscounts", roles: OFFICE },
   { text: "profile.prepareBudgetsAndAccountRecords", roles: OFFICE },
   { text: "profile.approveRequestsFromOtherPeople", roles: DECIDERS },
 ];

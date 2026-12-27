@@ -13,8 +13,8 @@ describe("navFor", () => {
   it("hides office pages from the cashier, and when the position is not known", () => {
     for (const position of ["cashier", null] as const) {
       expect(keys(position)).not.toContain("payroll");
-      expect(keys(position)).not.toContain("reports");
-      expect(keys(position)).toContain("expenses");
+      expect(keys(position)).not.toContain("concessions");
+      expect(keys(position)).toContain("collection");
     }
   });
 });

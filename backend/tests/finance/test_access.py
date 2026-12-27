@@ -1,4 +1,5 @@
 import threading
+import uuid
 
 import pytest
 from django.db import connection
@@ -6,14 +7,14 @@ from django.urls import get_resolver
 from rest_framework.exceptions import APIException
 from rest_framework.test import APIClient
 
-from apps.finance import approvals, operations
-from apps.finance.models import Account, Expense, ExpenseCategory, FinanceMember, JournalEntry
+from apps.finance import approvals, billing, operations
+from apps.finance.models import Account, Expense, ExpenseCategory, FinanceMember, Invoice, JournalEntry, Payment
 
 from .conftest import read_file
 from .test_operations import fund, spend
 
 LISTS = [
-    "suppliers", "expense-categories", "expenses", "budgets", "reconciliations", "statement", "accounts", "journals", "periods",
+    "students", "fee-categories", "fee-structures", "invoices", "payments", "extensions", "concessions", "corrections", "suppliers", "expense-categories", "expenses", "budgets", "reconciliations", "statement", "accounts", "journals", "periods",
     "settings", "money-accounts", "audit",
 ]
 
@@ -41,6 +42,8 @@ def test_evidence_is_private(desk, other):
 def test_no_list_or_record_leaks_to_another_school(desk, other):
     fund(desk)
     spend(desk, 100)
+    desk.bill()
+    desk.pay(100)
     found = 0
     for name in LISTS:
         mine = {r["id"] for r in rows(desk.call("admin", "get", name))}
@@ -49,7 +52,7 @@ def test_no_list_or_record_leaks_to_another_school(desk, other):
         for pk in list(mine)[:1]:
             found += 1
             assert other.call("admin", "get", f"{name}/{pk}", ok=False).status_code == 404, name
-    assert found > 6
+    assert found > 10
 
 
 def test_writes_cannot_point_at_another_school(desk, other):
@@ -65,7 +68,30 @@ def test_writes_cannot_point_at_another_school(desk, other):
     for path, data in tries:
         assert other.call("manager", "post", path, data, ok=False).status_code == 400, path
     assert spend(other, 5, ok=False, category=category.pk).status_code == 400
-    assert not JournalEntry.objects.exists() and not Expense.objects.exists()
+    pay = {"student": desk.student.pk, "account": other.cash.pk, "date": today, "amount": 5, "request_key": str(uuid.uuid4())}
+    charge = {"category": other.fees["other"].pk, "amount": 5, "date": today, "due_date": today}
+    fees = {
+        "academic_year": other.year.pk, "grade": other.grade.pk, "effective_from": today,
+        "items": [{"category": other.fees["tuition"].pk, "amount": 5}], "installments": [{"percent": 100, "due_date": today}],
+    }
+    for path, data in (
+        ("payments", pay), ("payments", {**pay, "student": other.student.pk, "account": desk.cash.pk}),
+        ("invoices/charge", {**charge, "student": desk.student.pk}),
+        ("invoices/charge", {**charge, "student": other.student.pk, "category": desk.fees["other"].pk}),
+        ("invoices/bill", {"installment": desk.parts[0].pk, "date": today}),
+        ("fee-structures", {**fees, "grade": desk.grade.pk}), ("fee-structures", {**fees, "academic_year": desk.year.pk}),
+    ):
+        assert other.call("manager", "post", path, data, ok=False).status_code == 400, path
+    assert other.call("manager", "post", f"students/{desk.student.pk}/options", {"categories": []}, ok=False).status_code == 404
+    assert not JournalEntry.objects.exists() and not Expense.objects.exists() and not Payment.objects.exists()
+
+    invoice = desk.bill()
+    for path, data in (
+        ("extensions", {"invoice": invoice.pk, "new_due_date": "2099-01-01", "reason": "x"}),
+        ("corrections", {"kind": "credit_note", "invoice": invoice.pk, "amount": 5, "reason": "x"}),
+    ):
+        assert other.call("manager", "post", path, data, ok=False).status_code == 400, path
+    assert other.call("manager", "post", f"invoices/{invoice.pk}/follow-up", {"note": "x"}, ok=False).status_code == 404
 
     item = spend(desk, 100).data
     desk.approve("manager", "expense", item["id"])
@@ -91,6 +117,15 @@ def test_nobody_approves_their_own_request(desk):
     assert desk.balance("5010") == 0
 
 
+def test_large_refunds_and_discounts_need_the_admin(desk):
+    invoice = desk.bill()
+    Invoice.objects.filter(pk=invoice.pk).update(total=900000, balance=900000)
+    item = desk.call("clerk", "post", "corrections", {"kind": "credit_note", "invoice": invoice.pk, "amount": 200000, "reason": "x"}).data
+    assert item["approval"]["needs"] == "admin"
+    assert desk.approve("manager", "correction", item["id"], ok=False).status_code == 400
+    desk.approve("admin", "correction", item["id"])
+
+
 def test_large_expenses_need_the_admin(desk):
     limit = desk.call("clerk", "get", "settings/current").data["expense_limit"]
     item = spend(desk, int(float(limit)) + 1).data
@@ -103,10 +138,12 @@ def test_roles_only_open_their_own_screens(desk):
     for role in ("faculty", "parent"):
         for name in LISTS + ["me", "lookups", "dashboard", "approvals", "reports/income"]:
             assert desk.call(role, "get", name, ok=False).status_code == 403, name
-    for name in ("journals", "accounts", "budgets", "audit", "settings", "approvals", "reports/income"):
+    for name in ("journals", "accounts", "budgets", "audit", "settings", "concessions", "fee-categories", "approvals"):
         assert desk.call("cashier", "get", name, ok=False).status_code == 403, name
     data = desk.call("cashier", "get", "dashboard").data
-    assert data["spent"] is None and data["trend"] == [] and data["budget"] is None
+    assert data["spent"] is None and data["budget"] is None and all(m["spent"] is None for m in data["trend"])
+    assert desk.call("cashier", "get", "reports/income", ok=False).status_code == 404
+    desk.call("cashier", "get", "reports/collections")
     assert desk.call("clerk", "get", "audit", ok=False).status_code == 403
     assert desk.call("clerk", "get", "reports/unknown", ok=False).status_code == 404
     assert APIClient().get("/api/finance/expenses/").status_code == 401
@@ -123,6 +160,29 @@ def test_a_finance_user_without_a_position_is_a_clerk_who_cannot_approve(desk):
 def test_errors_come_in_both_languages(desk):
     data = desk.call("cashier", "post", "expenses", {}, ok=False).data
     assert data["fields"]["amount"]["my"] == "ဤအကွက်ကို ဖြည့်ပါ" and data["message"]["en"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_cashiers_at_once_cannot_overpay_an_invoice(desk):
+    invoice = desk.bill()
+    errors = []
+
+    def work():
+        try:
+            for _ in range(3):
+                billing.record_payment(desk.student, desk.users["cashier"], desk.cash, desk.today, 20000, uuid.uuid4())
+        except Exception as error:
+            errors.append(error)
+        finally:
+            connection.close()
+
+    threads = [threading.Thread(target=work) for _ in range(4)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    invoice.refresh_from_db()
+    assert not errors and invoice.balance == 0 and invoice.paid == invoice.total
+    assert desk.balance("1000") == 240000 and -desk.balance("2100") == 240000 - invoice.total
+    assert len(set(Payment.objects.values_list("number", flat=True))) == 12
 
 
 @pytest.mark.django_db(transaction=True)
@@ -188,7 +248,7 @@ def test_a_school_admin_reads_and_approves_but_writes_nothing_else(desk):
             path = prefix if not extra else f"{prefix}/{extra.url_path}" if not extra.detail else f"{prefix}/1/{extra.url_path}"
             assert desk.call("admin", method, path, {}, ok=False).status_code == 403, path
             tried += 1
-    assert tried > 15
+    assert tried > 28
     assert spend(desk, 100, role="admin", ok=False).status_code == 403
     payout = {"account": desk.bank.pk, "date": today}
     assert desk.call("admin", "post", f"expenses/{expense['id']}/pay", payout, ok=False).status_code == 403

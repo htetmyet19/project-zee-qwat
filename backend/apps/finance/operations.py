@@ -14,7 +14,8 @@ from . import ledger
 from .history import audit
 from .ledger import check_funds, lock, money_transaction, next_number, post, posted_lines
 from .models import (
-    ZERO, Budget, Expense, FiscalPeriod, JournalEntry, JournalLine, MoneyAccount, Reconciliation, StatementLine,
+    ZERO, Budget, Expense, FiscalPeriod, JournalEntry, JournalLine, MoneyAccount, Payment, Reconciliation,
+    StatementLine,
 )
 
 # ---------- Budgets and expenses ----------
@@ -268,6 +269,8 @@ def create_reconciliation(school, user, account, date, counted, note=""):
 
 def approve_reconciliation(item, user):
     account = lock(item.account)
+    if Payment.objects.filter(account=account, status="pending", date__lte=item.date).exists():
+        fail("Check the waiting transfers for this account first.", "ဤငွေစာရင်း၏ မစစ်ရသေးသော ငွေလွှဲများကို အရင်စစ်ပါ။")
     if ledger.ledger_balance(account.ledger, item.date) != item.expected:
         fail(
             "New entries were posted after this count. Reject it and count again.",
@@ -291,13 +294,14 @@ def closing_blocks(period):
     if FiscalPeriod.objects.filter(school=school, start__lt=period.start, status="open").exists():
         blocks.append({"en": "Close the earlier periods first.", "my": "အရင်ကာလများကို အရင်ပိတ်ပါ။"})
     waiting = (
-        Expense.objects.filter(school=school, status="submitted", date__lte=end).count()
+        Payment.objects.filter(school=school, status="pending", date__lte=end).count()
+        + Expense.objects.filter(school=school, status="submitted", date__lte=end).count()
         + JournalEntry.objects.filter(school=school, status="submitted", date__lte=end).count()
     )
     if waiting:
         blocks.append({
-            "en": f"{waiting} expenses or journals are still waiting for a decision.",
-            "my": f"ဆုံးဖြတ်ချက်စောင့်နေသော စရိတ် သို့မဟုတ် စာရင်း {waiting} ခု ရှိနေပါသည်။",
+            "en": f"{waiting} payments, expenses or journals are still waiting for a decision.",
+            "my": f"ဆုံးဖြတ်ချက်စောင့်နေသော ငွေပေးချေမှု၊ စရိတ် သို့မဟုတ် စာရင်း {waiting} ခု ရှိနေပါသည်။",
         })
     for account in MoneyAccount.objects.filter(school=school):
         used = posted_lines(school, end=end).filter(account=account.ledger).exists()

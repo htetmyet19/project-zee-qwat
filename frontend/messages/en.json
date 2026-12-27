@@ -1826,7 +1826,6 @@
       "inUseFrom": "In use from",
       "lateFee": "Late fee",
       "schoolYear": "School year",
-      "branch": "Branch",
       "close": "Close",
       "cancel": "Cancel",
       "month": "Month",
@@ -1846,7 +1845,8 @@
       "schoolClerk": "School clerk",
       "financeManager": "Finance manager",
       "cashier": "Cashier",
-      "qrCodeOf": "QR code of {name}"
+      "qrCodeOf": "QR code of {name}",
+      "class": "Class"
     },
     "budgets": {
       "wholeYear": "Whole year",
@@ -1908,7 +1908,6 @@
       "youRecordedThisAnotherPersonChecks": "You recorded this. Another person checks it.",
       "transferNotFound": "Transfer not found",
       "reject": "Reject",
-      "rejectedTheGuardianWasTold": "Rejected. The guardian was told.",
       "followTheThreeStepsTheReceipt": "Follow the three steps. The receipt is made for you.",
       "lookInTheBankOrWallet": "Look in the bank or wallet. Did this money arrive?",
       "findAnEarlierPaymentAndPrint": "Find an earlier payment and print its receipt again.",
@@ -1917,7 +1916,8 @@
       "pastPayments": "Past payments",
       "sendTheMoneyTo": "Send the money to",
       "showTheQrCodeToThe": "Show the QR code to the family. After they pay, fill in the transfer number below.",
-      "giveThisNumberToTheFamily": "Give this number to the family. After they pay, fill in the transfer number below."
+      "giveThisNumberToTheFamily": "Give this number to the family. After they pay, fill in the transfer number below.",
+      "rejected": "The transfer was rejected"
     },
     "concessions": {
       "scholarship": "Scholarship",
@@ -2044,13 +2044,16 @@
       "payment": "Payment",
       "partOfTheFee": "Part of the fee",
       "billsSent": "Bills sent",
-      "allBranches": "All branches",
       "daysBeforeTheLateFee": "Days before the late fee",
       "feesForTheWholeYear": "Fees for the whole year",
       "howItIsSplitIntoPayments": "How it is split into payments",
       "dueDate": "Due date",
       "chargeOnceWithTheFirstPayment": "Charge once, with the first payment",
-      "onlyForStudentsWhoChooseIt": "Only for students who choose it"
+      "onlyForStudentsWhoChooseIt": "Only for students who choose it",
+      "joinsDuringTheYear": "A student who joins during the year",
+      "payFromTheMonthOfJoining": "Students who join during the year pay only from the month they join",
+      "paysFromThatMonth": "Pays from the month of joining",
+      "paysTheWholeYear": "Pays for the whole year"
     },
     "ledger": {
       "asset": "Asset",
@@ -2092,10 +2095,7 @@
       "itMustFollowDirectlyAfterThe": "It must follow directly after the last month in the list."
     },
     "outstanding": {
-      "theReminderIsInTheFamilys": "The reminder is in the family's messages",
-      "callTheFamilySendAReminder": "Call the family, send a reminder, or take the payment. Press a name to see the bill.",
       "addLateFees": "Add late fees",
-      "remindAllLateFamilies": "Remind all late families",
       "late": "Late",
       "everyoneWhoOwes": "Everyone who owes",
       "askedForMoreTime": "Asked for more time",
@@ -2106,18 +2106,16 @@
       "hasToPay": "Has to pay",
       "daysLate": "Days late: {dueDate}",
       "by": "by",
-      "remind": "Remind",
       "takePayment": "Take payment",
       "askForMoreTime": "Ask for more time",
       "askForMoreTime2": "Ask for more time",
       "newDueDate": "New due date",
-      "remindAllLateFamilies2": "Remind all late families?",
-      "sendReminders": "Send reminders",
-      "eachLateBillGetsOneMessage": "Each late bill gets one message in the parent portal. Families already reminded today do not get another one.",
       "addLateFees2": "Add late fees?",
       "lateFeesAdded": "Late fees added",
       "addLateFees3": "Add late fees",
-      "everyBillThatIsPastIts": "Every bill that is past its extra days gets the late fee set in the fee prices. A bill gets it only once."
+      "everyBillThatIsPastIts": "Every bill that is past its extra days gets the late fee set in the fee prices. A bill gets it only once.",
+      "callTheFamilyAndWriteANote": "Call the family, write down what they say, or take the payment. Press a name to see the bill.",
+      "callsAndNotes": "Calls and notes"
     },
     "dashboard": {
       "seeWhoStillOwes": "See who still owes",
@@ -2152,7 +2150,7 @@
       "ofThisYearsPlan": "of this year's plan",
       "whereTheMoneyIs": "Where the money is",
       "findAStudent": "Find a student",
-      "searchHint": "Student name, ID or phone"
+      "searchHint": "Student name or ID"
     },
     "payroll": {
       "backToAllMonths": "Back to all months",
@@ -2217,7 +2215,8 @@
       "notWithThisAccount": "not with this account",
       "emailForSigningIn": "Email for signing in",
       "recordExpensesAndCountTheCash": "Record expenses and count the cash",
-      "prepareBudgetsAndAccountRecords": "Prepare budgets and write account records"
+      "prepareBudgetsAndAccountRecords": "Prepare budgets and write account records",
+      "sendBillsFeePricesAndDiscounts": "Send bills, prepare fee prices and discounts"
     },
     "reconciliation": {
       "countedOn": "Counted on",
@@ -2294,7 +2293,6 @@
       "doBothSidesOfTheBooks": "Do both sides of the books match?",
       "reports": "Reports",
       "chooseWhatYouWantToKnow": "Choose what you want to know. You can print it or open it in Excel.",
-      "everyBranch": "Every branch",
       "theLastSixMonths": "The last six months"
     },
     "settings": {
@@ -2533,8 +2531,8 @@
       "on": "On",
       "off": "Off",
       "chooseAnotherStudent": "Choose another student",
-      "nameIdOrPhone": "Name, ID or phone",
-      "noStudentFound": "No student found"
+      "noStudentFound": "No student found",
+      "nameOrStudentId": "Name or student ID"
     },
     "months": {
       "1": "Jan",

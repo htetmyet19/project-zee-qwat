@@ -71,6 +71,43 @@ test.afterEach(async ({ browser }) => {
   await Promise.all(browser.contexts().map((context) => context.close()));
 });
 
+test("cash payment with Burmese digits, then a printed receipt in both languages", async ({ browser }) => {
+  const page = await as(browser, "cashier", "collection");
+  await field(page, "Find the student").fill("DPS-0005");
+  await page.getByRole("button", { name: /DPS-0005/ }).click();
+  await field(page, "Amount received").fill("၁၀၀၀၀");
+  await expect(field(page, "Amount received")).toHaveValue("10,000");
+  await page.getByRole("radio", { name: "Cash office" }).check();
+  await page.getByRole("button", { name: /^Take payment and make receipt/ }).click();
+  await expect(page.getByText("Payment received")).toBeVisible();
+  const [paper] = await Promise.all([page.context().waitForEvent("page"), page.getByRole("link", { name: "Print receipt" }).click()]);
+  await expect(paper.getByText("Amount received")).toBeVisible();
+  await press(paper, "မြန်မာ");
+  await expect(paper.getByText("လက်ခံရရှိငွေ")).toBeVisible();
+});
+
+test("a transfer is checked by another person", async ({ browser }) => {
+  const page = await as(browser, "finance", "collection?tab=check");
+  await press(page, "Money arrived");
+  await toast(page, "The receipt is ready");
+  await press(page, "Not found");
+  await dialog(page).getByRole("button", { name: "Reject" }).click();
+  await expect(page.getByText("Fill in this field")).toBeVisible();
+  await field(page, "Reason").fill("Not in the account");
+  await dialog(page).getByRole("button", { name: "Reject" }).click();
+  await toast(page, "The transfer was rejected");
+});
+
+test("a refund is approved and paid back", async ({ browser }) => {
+  const page = await as(browser, "manager", "refunds");
+  await approveFirst(page);
+  await press(page, "Pay back");
+  await dialog(page).getByRole("radio", { name: "Cash office" }).check();
+  await dialog(page).getByRole("button", { name: "Pay", exact: true }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByText("Done").first()).toBeVisible();
+});
+
 test("an over-budget expense goes to the admin, is paid, and has a voucher", async ({ browser }) => {
   await approveAsAdmin(browser, "expense");
   const page = await as(browser, "manager", "expenses");
@@ -108,6 +145,107 @@ test("a cash count with a difference asks why, and an open month stays open", as
   await expect(page.getByText("The period has not ended yet.")).toBeVisible();
 });
 
+test("a new fee structure starts as a copy", async ({ browser }) => {
+  const page = await as(browser, "manager", "fees");
+  await page.getByRole("button", { name: "Copy and change" }).first().click();
+  await press(page, "Submit for approval");
+  await toast(page, "Sent to the school admin");
+});
+
+test("from who still owes to a payment for that student", async ({ browser }) => {
+  const page = await as(browser, "manager", "outstanding");
+  const name = await page.locator("tbody tr").first().locator("td button").first().innerText();
+  await press(page, "Calls and notes");
+  await dialog(page).getByLabel("Add a note about a call").fill("They will come on Monday");
+  await press(page, "Add");
+  await toast(page, "Note saved");
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toBeHidden();
+  await page.getByRole("link", { name: "Take payment" }).first().click();
+  await page.waitForURL(/collection\?student=/);
+  await page.getByRole("button", { name: /^All of it/ }).click();
+  await expect(page.getByRole("main")).toContainText(name);
+  await expect(field(page, "Amount received")).not.toHaveValue("");
+  await page.getByRole("button", { name: /^Take payment and make receipt/ }).click();
+  await expect(page.getByText("Fill in this field")).toBeVisible();
+  await expect(page.getByText("Payment received")).toBeHidden();
+});
+
+test("the bill preview shows who already has a bill", async ({ browser }) => {
+  const page = await as(browser, "finance", "billing");
+  await press(page, "Send bills to a grade");
+  await dialog(page).getByLabel("Grade").selectOption({ index: 1 });
+  await field(page, "Which payment").selectOption({ index: 1 });
+  await press(page, "Next: check the list");
+  await expect(page.getByText("Already billed").first()).toBeVisible();
+});
+
+test("a discount for one student", async ({ browser }) => {
+  const page = await as(browser, "manager", "concessions");
+  await press(page, "New discount");
+  await field(page, "Student").fill("DPS-0005");
+  await page.getByRole("button", { name: /DPS-0005/ }).click();
+  await field(page, "Kind of discount").selectOption("sibling");
+  await page.getByLabel("Percent", { exact: true }).fill("10");
+  await field(page, "Reason").fill("Brother in the school");
+  await press(page, "Send for approval");
+  await toast(page, "Sent for approval");
+});
+
+test("Excel: lists are downloaded; a file is checked, corrected and saved once", async ({ browser }) => {
+  const page = await as(browser, "finance", "excel");
+  const download = async (name: string | RegExp) => {
+    const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name }).first().click()]);
+    expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
+  };
+  await download(/Everything in one Excel file/);
+  await press(page, "Add data");
+  await download("Get the Excel form");
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Yangon" }).format(new Date());
+  const csv = (code: string) => ({ name: "payments.csv", mimeType: "text/csv", buffer: Buffer.from(`Student ID,Date,Amount,Paid by\nDPS-0006,${day},1500,Cash office\n${code},${day},2500,Cash office\n`) });
+  const input = page.locator("input[type=file]");
+  await input.setInputFiles(csv("S999"));
+  await expect(page.getByText(/Rows that need fixing: 1/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Save/ })).toHaveCount(0);
+  await input.setInputFiles(csv("DPS-0007"));
+  await press(page, "Save rows: 2");
+  await expect(page.getByText("Rows saved: 2")).toBeVisible();
+  await press(page, "Add another file");
+  await input.setInputFiles(csv("DPS-0007"));
+  await expect(page.getByText(/There is nothing to save/)).toBeVisible();
+});
+
+test("a button that needs more says what is missing", async ({ browser }) => {
+  const page = await as(browser, "finance", "collection");
+  const saved: string[] = [];
+  page.on("request", (r) => { if (r.method() !== "GET") saved.push(r.url()); });
+  await field(page, "Find the student").fill("DPS-0005");
+  await page.getByRole("main").getByRole("button", { name: /DPS-0005/ }).click();
+  await press(page, "Take payment and make receipt");
+  await expect(page.getByText("Fill in this field")).toHaveCount(1);
+  await field(page, "Amount received").fill("1000");
+  await page.getByRole("button", { name: /^Take payment and make receipt/ }).click();
+  await expect(page.getByRole("group", { name: "Money went to" }).getByText("Fill in this field")).toBeVisible();
+  await page.goto("/finance/billing?do=bill");
+  await press(page, "Next: check the list");
+  await expect(dialog(page).getByText("Fill in this field")).toBeVisible();
+  await page.goto("/finance/reconciliation");
+  await press(page, "Count Cash office");
+  await press(page, "Send for approval");
+  await expect(dialog(page).getByText("Fill in this field")).toBeVisible();
+  expect(saved).toEqual([]);
+});
+
+test("the dashboard finds a student and shows the calendar", async ({ browser }) => {
+  const page = await as(browser, "cashier", "");
+  await page.getByRole("button", { name: /20 Dec 2026, bills are due/ }).click();
+  await expect(page.getByText("Unpaid and due")).toBeVisible();
+  await page.getByRole("main").getByLabel("Find a student").fill("DPS-0005");
+  await page.getByRole("button", { name: /DPS-0005/ }).click();
+  await page.waitForURL(/collection\?student=/);
+  await expect(page.getByLabel("Amount received")).toBeVisible();
+});
+
 test("the clerk lands on the dashboard; pages that are not built yet say so", async ({ browser }) => {
   const page = await as(browser, "finance", "");
   await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
@@ -117,8 +255,8 @@ test("the clerk lands on the dashboard; pages that are not built yet say so", as
   await page.getByRole("main").getByRole("link", { name: "Record an expense" }).click();
   await expect(dialog(page).getByText("Picture of the bill")).toBeVisible();
   await page.goto("/finance");
-  await menu.getByRole("link", { name: /^Take a payment/ }).click();
-  await expect(page.getByRole("heading", { name: "Take a payment" })).toBeVisible();
+  await menu.getByRole("link", { name: /^Salaries/ }).click();
+  await expect(page.getByRole("heading", { name: "Salaries" })).toBeVisible();
   await expect(page.getByRole("main").getByText("Coming soon")).toBeVisible();
 });
 
@@ -159,6 +297,7 @@ test("a record in the account book needs equal sides", async ({ browser }) => {
 test("a report opens and is saved as an Excel file", async ({ browser }) => {
   const page = await as(browser, "finance", "reports");
   await press(page, "This year");
+  await page.getByRole("button", { name: /^Income and spending/ }).click();
   await expect(page.getByRole("cell", { name: "Other fee income" })).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Excel", exact: true }).click()]);
   expect(file.suggestedFilename()).toMatch(/^income-.*\.xlsx$/);
@@ -168,44 +307,54 @@ test("the cashier does not see office pages in the menu", async ({ browser }) =>
   const page = await as(browser, "cashier", "");
   const menu = page.getByRole("navigation", { name: "Main navigation" });
   await expect(menu.getByRole("link", { name: "Expenses" })).toBeVisible();
-  for (const name of ["Budget", "Reports", "Account book"]) await expect(menu.getByRole("link", { name })).toHaveCount(0);
+  for (const name of ["Budget", "Discounts", "Account book"]) await expect(menu.getByRole("link", { name })).toHaveCount(0);
   await expect(page.getByText("Money spent")).toHaveCount(0);
 });
 
-test("a count without a number says what is missing", async ({ browser }) => {
-  const page = await as(browser, "finance", "reconciliation");
-  const saved: string[] = [];
-  page.on("request", (r) => { if (r.method() !== "GET") saved.push(r.url()); });
-  await press(page, "Count Cash office");
-  await press(page, "Send for approval");
-  await expect(dialog(page).getByText("Fill in this field")).toBeVisible();
-  expect(saved).toEqual([]);
-});
-
-test("KBZPay, AYA Pay and QR code: a payment method is added and changed in Settings", async ({ browser }) => {
-  const page = await as(browser, "manager", "settings");
-  await press(page, "Payment methods");
-  await press(page, "Add a payment method");
-  await expect(dialog(page).getByRole("radio", { name: "KBZPay" })).toHaveCount(0); // it is already in use
-  await dialog(page).getByRole("radio", { name: "WavePay" }).check();
-  await field(page, "Account or phone number").fill("09 777");
-  await dialog(page).getByLabel("Picture of the QR code").setInputFiles(PICTURE);
-  await press(page, "Save");
-  const row = page.getByRole("row", { name: /WavePay/ });
+test("KBZPay, AYA Pay and QR code: added in Settings and shown to the family", async ({ browser }) => {
+  const manager = await as(browser, "manager", "settings");
+  await press(manager, "Payment methods");
+  await press(manager, "Add a payment method");
+  await expect(dialog(manager).getByRole("radio", { name: "KBZPay" })).toHaveCount(0); // it is already in use
+  await dialog(manager).getByRole("radio", { name: "WavePay" }).check();
+  await field(manager, "Account or phone number").fill("09 777");
+  await dialog(manager).getByLabel("Picture of the QR code").setInputFiles(PICTURE);
+  await press(manager, "Save");
+  const row = manager.getByRole("row", { name: /WavePay/ });
   await expect(row.getByRole("img", { name: "QR code of WavePay" })).toBeVisible();
   await row.getByRole("button", { name: "Change" }).click();
-  await field(page, "Account or phone number").fill("09 888");
-  await press(page, "Save");
+  await field(manager, "Account or phone number").fill("09 888");
+  await press(manager, "Save");
   await expect(row).toContainText("09 888");
+
+  const page = await as(browser, "cashier", "collection");
+  await field(page, "Find the student").fill("DPS-0005");
+  await page.getByRole("main").getByRole("button", { name: /DPS-0005/ }).click();
+  await field(page, "Amount received").fill("1000");
+  await page.getByRole("radio", { name: "AYA Pay" }).check();
+  await expect(page.getByRole("img", { name: "QR code of AYA Pay" })).toBeVisible();
+  await page.getByRole("radio", { name: "QR code (MMQR)" }).check();
+  await expect(page.getByRole("img", { name: "QR code of QR code (MMQR)" })).toBeVisible();
+  await field(page, "Transfer number").fill("E2E-QR-1");
+  await page.getByRole("button", { name: /^Record transfer/ }).click();
+  await expect(page.getByText("Another person must check")).toBeVisible();
 });
 
-test("no page is wider than a phone", async ({ browser }) => {
-  const page = await as(browser, "manager", "");
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["", "expenses", "budgets", "reconciliation", "reports", "ledger", "settings", "profile", "payroll"]) {
-    await page.goto(`/finance/${path}`);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByText("Loading", { exact: false })).toHaveCount(0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
-  }
-});
+// In three groups: opening every page in one test can run out of time on a slow computer.
+const PHONE_PAGES = {
+  "daily work": ["", "collection", "collection?tab=list", "outstanding", "billing", "concessions"],
+  "money out": ["refunds", "fees", "excel", "expenses", "budgets", "reconciliation"],
+  office: ["reports", "ledger", "settings", "profile", "payroll"],
+};
+for (const [group, paths] of Object.entries(PHONE_PAGES)) {
+  test(`no page is wider than a phone: ${group}`, async ({ browser }) => {
+    const page = await as(browser, "manager", "");
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const path of paths) {
+      await page.goto(`/finance/${path}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByText("Loading", { exact: false })).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
+    }
+  });
+}
