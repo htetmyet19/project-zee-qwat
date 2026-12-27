@@ -182,9 +182,9 @@ for s in students_in_section(section, on_date=day):   # attendance for one day
 ```
 
 **Dates**
-- A student is **on roll on a date D** when `start_date ≤ D` and `end_date` is empty or `≥ D`. `end_date` is the **last day at school**, so the student is still on roll that day.
+- A student is **on roll on a date D** when `start_date ≤ D ≤ end_date`, where an empty `end_date` means the **enrolment's year's end date**. So D must also be inside that year. `end_date` is the **last day at school**, so the student is still on roll that day.
 - `students_in_section` / `students_in_grade` **without a date** give the current list: active students who haven't left before today. Start dates are ignored, so a class set up before the year starts is listed in full.
-- **With a date**, only the dates decide (`is_active` is ignored), so a past day's list stays the same after a student is deactivated. A date before the year starts gives an empty list.
+- **With a date**, only the dates decide (`is_active` is ignored), so a past day's list stays the same after a student is deactivated. A date outside the year (before it starts or after it ends) gives an empty list, even for students with no leaving date.
 - A student has **one enrolment per year**. If they change section mid-year, the helpers show only the latest section; the audit log has the history.
 
 **The teacher rule**

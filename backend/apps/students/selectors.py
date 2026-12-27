@@ -20,15 +20,17 @@ def _on_roll(enrollments: QuerySet[Enrollment], on_date: date | None) -> QuerySe
 
     - ``on_date=None``: the current list. Active students who haven't left before
       today (``end_date`` null or ``>= today``); ``start_date`` is ignored.
-    - ``on_date=D``: on roll on D (``start_date <= D`` and ``end_date`` null or
-      ``>= D``); ``is_active`` is ignored.
+    - ``on_date=D``: on roll on D, which must also be inside the enrolment's year:
+      ``start_date <= D <= coalesce(end_date, academic_year.end_date)``. A date
+      after the year ends gives nobody, even for an enrolment with no end date.
+      ``is_active`` is ignored.
     """
     if on_date is None:
         today = timezone.localdate()
         return enrollments.filter(student__is_active=True).filter(
             Q(end_date__isnull=True) | Q(end_date__gte=today)
         )
-    return enrollments.filter(start_date__lte=on_date).filter(
+    return enrollments.filter(start_date__lte=on_date, academic_year__end_date__gte=on_date).filter(
         Q(end_date__isnull=True) | Q(end_date__gte=on_date)
     )
 

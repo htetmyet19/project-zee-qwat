@@ -118,7 +118,7 @@ Apps: `backend/apps/academics/` (years, terms, grades, sections, subjects, curri
 
 - `start_date` is the first day in the class. `end_date` is the **last day at school** (the leaving date), or empty while the student stays. Both must be inside the year, and `end_date` can't be before `start_date`. A leaving date in the future is allowed.
 - **Default start date:** today, if today is inside the year; otherwise the year's start date. So a student enrolled mid-year gets the real joining date, and a class set up before the year starts (or back-filled for a past year) covers the whole year. The enrolment form shows the default, and the admin can change it.
-- A student is **on roll on a date** when `start_date ≤ date` and (`end_date` is empty or `end_date ≥ date`).
+- A student is **on roll on a date** when `start_date ≤ date ≤ coalesce(end_date, academic_year.end_date)`: an empty `end_date` means the end of the enrolment's year, so a date after the year ends puts nobody on roll.
 - Setting a leaving date doesn't deactivate the student record, and the record and the enrolment are kept. Deactivating is a separate admin action.
 - **Limitation:** there is still one enrolment per student per year. Moving a student to another section mid-year edits the same enrolment, so the enrolment shows only the latest section. The audit log keeps the history of section changes. A full transfer and withdrawal workflow is a non-goal.
 

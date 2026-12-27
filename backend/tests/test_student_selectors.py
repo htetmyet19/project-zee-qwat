@@ -57,6 +57,8 @@ def test_students_in_section_current_list_and_on_date(school, monkeypatch):
     assert names(on_date=date(2026, 7, 1)) == ["Aye", "Mya", "Nu", "Off"]   # a date: who was on roll; is_active ignored
     assert names(on_date=date(2027, 1, 5)) == ["Aye", "Kyaw"]
     assert names(on_date=date(2026, 5, 31)) == []                    # before the year starts
+    assert names(on_date=date(2027, 3, 31)) == ["Aye", "Kyaw"]       # the year's last day: open enrolments on roll
+    assert names(on_date=date(2027, 4, 1)) == []                     # after the year ends: nobody, even with no end date
 
 
 def test_students_in_section_has_no_duplicates_across_years(school):
@@ -86,6 +88,8 @@ def test_students_in_grade_across_sections(school, other_school, monkeypatch):
     assert names() == ["Aye", "Zaw"]
     assert names(on_date=date(2026, 6, 15)) == ["Aye", "Left", "Zaw"]
     assert names(year=prev) == ["Old"]
+    assert names(year=prev, on_date=date(2026, 3, 31)) == ["Old"]    # the year's last day
+    assert names(year=prev, on_date=date(2026, 7, 1)) == []          # after that year: its open enrolment is off roll
     assert list(students_in_grade(make_grade(other_school))) == []      # no current year there
 
 
