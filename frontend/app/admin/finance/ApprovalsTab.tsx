@@ -25,6 +25,7 @@ import {
   countWaiting,
   formatAmount,
   formatDateTime,
+  isKnownKind,
   kindLabel,
   kindOptions,
   pickLang,
@@ -50,8 +51,10 @@ export function ApprovalsTab() {
   const options = kindOptions(rows, locale);
   // A kind from the URL with nothing waiting (a shared link, or its last row
   // was just decided) stays selected, so the empty message matches the filter.
+  // A kind Admin knows keeps its translated name; only an unknown one shows its raw value.
   if (filters.kind && !options.some((option) => option.value === filters.kind)) {
-    options.push({ value: filters.kind, label: filters.kind });
+    const label = isKnownKind(filters.kind) ? t(`approvals.kinds.${filters.kind}`) : filters.kind;
+    options.push({ value: filters.kind, label });
   }
   const { capped } = countWaiting(rows);
 

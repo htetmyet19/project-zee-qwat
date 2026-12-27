@@ -253,6 +253,22 @@ describe("Finance approvals tab", () => {
     expect(window.location.search).not.toContain("kind");
   });
 
+  it("names a known type with nothing waiting in the UI language, not by its raw kind", async () => {
+    setTestUrl("/admin/finance", "?kind=budget");
+    stubApi([expense9, journal3]);
+    await renderTab("my");
+
+    const selected = typeSelect().options[typeSelect().selectedIndex];
+    expect(typeSelect().value).toBe("budget");
+    expect(selected.textContent).toBe(my.admin.financeOversight.approvals.kinds.budget);
+    expect(selected.textContent).not.toBe("budget");
+
+    act(() => root.unmount());
+    root = createRoot(host);
+    await renderTab("en");
+    expect(typeSelect().options[typeSelect().selectedIndex].textContent).toBe("Budget");
+  });
+
   it("notes Finance's 50-row cap", async () => {
     stubApi(Array.from({ length: 50 }, (_, i) => ({ ...expense9, id: 100 + i })));
     await renderTab();

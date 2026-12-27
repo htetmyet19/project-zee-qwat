@@ -709,6 +709,13 @@
         },
         "emptyFiltered": "Nothing of this type is waiting.",
         "showAll": "Show all types",
+        "kinds": {
+          "expense": "Expense",
+          "budget": "Budget",
+          "reconciliation": "Cash or bank closing",
+          "journal": "Journal entry",
+          "settings": "Finance settings"
+        },
         "capped": "Finance shows the newest 50 of each type. Decide some to see the rest.",
         "approved": "Approved: {item}.",
         "rejected": "Rejected: {item}."
