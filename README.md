@@ -2,7 +2,7 @@
 
 Capstone project: a school ERP for private schools in Myanmar, with five role-based portals in one shared application.
 
-> **Status:** the shared foundation is built on `dev/admin` (Part 1 of the Admin module): login with roles, school isolation, an audit log, demo data, and the shared portal layout in the green **Padauk** theme. The Finance, Faculty, Students and Parents portals are placeholders until each team builds its own. Next: Admin user management (Part 2).
+> **Status:** the Admin module's shared foundation (Part 1: login with roles, school isolation, an audit log, demo data and the shared portal layout in the green **Padauk** theme) and user management (Part 2: create, edit, activate, deactivate and reset users, one-time activation links, login history and the audit log page) are built. The Students and Parents portals are in progress, as are Finance and Faculty. Next for Admin: academic setup (Part 3).
 
 ## Run locally
 

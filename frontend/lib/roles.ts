@@ -1,9 +1,18 @@
 // Which portal each role lives in. Shared by the proxy (server) and the login
 // page (browser), so keep it free of server- or browser-only imports.
 
-import type { Role } from "@/types/api";
+import type { Role, SchoolRole } from "@/types/api";
 
 export type PortalRole = Exclude<Role, "super_admin">;
+
+/** Roles a school admin can assign, in display order (backend `SCHOOL_ROLES`). */
+export const SCHOOL_ROLES = [
+  "school_admin",
+  "finance",
+  "faculty",
+  "student",
+  "parent",
+] as const satisfies readonly SchoolRole[];
 
 export const PORTAL_PATHS: Record<PortalRole, string> = {
   school_admin: "/admin",

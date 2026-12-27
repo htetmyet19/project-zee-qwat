@@ -162,7 +162,7 @@ test("top bar shows breadcrumb, disabled search, empty notifications and profile
   // Search is visible but disabled, and says why.
   const search = banner.getByRole("searchbox", { name: "Search" });
   await expect(search).toBeDisabled();
-  await expect(search).toHaveAccessibleDescription("Search arrives with user management.");
+  await expect(search).toHaveAccessibleDescription("Search across the app is coming soon.");
 
   // Notifications: an honest empty state; Escape closes it and returns focus to the bell.
   const bell = banner.getByRole("button", { name: "Notifications" });

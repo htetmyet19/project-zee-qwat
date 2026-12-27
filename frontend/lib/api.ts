@@ -4,6 +4,13 @@
 
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
 
+/**
+ * Rows per page of every paginated list API: DRF's `PAGE_SIZE` in
+ * backend/config/settings.py (lib/api.test.ts checks they match). The API
+ * doesn't send it, so pass it to <Pagination pageSize>.
+ */
+export const DRF_PAGE_SIZE = 20;
+
 export class ApiError extends Error {
   status: number;
   /** Parsed JSON body, the raw text if the body isn't JSON, or `null` if empty. */

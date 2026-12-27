@@ -131,8 +131,15 @@ PASSWORD_RESET_TIMEOUT = 259200  # 72 hours
 SPECTACULAR_SETTINGS = {
     "TITLE": "ZeeQwat API",
     "VERSION": "0.1.0",
-    # Two modules have a field called "type".
+    # Two choice sets share the field name "role": every role (read) and the
+    # roles a school admin may assign (write). Name both explicitly.
+    # "status" is shared too: a user's status (Admin) and a student request's
+    # status (Students), so the user one gets its own name.
     "ENUM_NAME_OVERRIDES": {
+        "RoleEnum": "apps.accounts.models.Role",
+        "SchoolRoleEnum": "apps.accounts.serializers.SCHOOL_ROLE_CHOICES",
+        "UserStatusEnum": "apps.accounts.serializers.USER_STATUSES",
+        # Two modules have a field called "type".
         "LedgerAccountTypeEnum": "apps.finance.models.Account.TYPES",
         "StudentRequestTypeEnum": "apps.student_portal.models.RequestType",
     },

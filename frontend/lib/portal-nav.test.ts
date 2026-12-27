@@ -6,6 +6,10 @@ import my from "@/messages/my.json";
 import { PORTAL_NAV } from "./portal-nav";
 
 describe("PORTAL_NAV", () => {
+  it("covers the portals that still use it (Students has its own STUDENT_NAV)", () => {
+    expect(Object.keys(PORTAL_NAV)).toEqual(["finance", "faculty", "parents"]);
+  });
+
   it("gives each placeholder portal a home item at its own root", () => {
     const placeholders = Object.entries(PORTAL_NAV).filter(([portal]) => portal !== "finance");
     for (const [portal, nav] of placeholders) {

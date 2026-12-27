@@ -1,6 +1,18 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiError, apiFetch, ensureCsrf, getCookie } from "./api";
+import { ApiError, apiFetch, DRF_PAGE_SIZE, ensureCsrf, getCookie } from "./api";
+
+describe("DRF_PAGE_SIZE", () => {
+  it("matches PAGE_SIZE in the backend settings", () => {
+    const settings = readFileSync(join(process.cwd(), "..", "backend", "config", "settings.py"), "utf8");
+    const match = settings.match(/"PAGE_SIZE":\s*(\d+)/);
+    expect(match, "PAGE_SIZE in backend/config/settings.py").not.toBeNull();
+    expect(DRF_PAGE_SIZE).toBe(Number(match![1]));
+  });
+});
 
 describe("lib/api", () => {
   it("reads a cookie by name", () => {
