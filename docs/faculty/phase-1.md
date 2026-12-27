@@ -116,11 +116,11 @@ Last run, 27 December 2026:
 
 | Check | Result |
 |---|---|
-| Unit tests | 456 passed |
+| Unit tests | 553 passed |
 | Type check, ESLint, production build | No problems |
 | Faculty browser tests (`e2e/faculty.spec.ts`) | 11 passed |
-| All other browser tests | 38 passed: 33 on the development server, 5 on the production build |
+| Browser tests of the other modules | 51 passed |
 
-The Faculty browser tests also fail if any page logs an error or calls `/api/teacher/`. Five tests of other modules (the student1 and parent1 landing, the Admin sidebar, an over-budget expense, "deactivated user cannot log in") went past their time limit on the development server of a slow laptop. All five pass on the production build.
+The Faculty browser tests also fail if any page logs an error or calls `/api/teacher/`. On a slow laptop, eight tests of other modules went past their time limit once on the development server. All eight passed when run again: five on the production build, three on the development server.
 
 Screenshots (fictional data) are in `screenshots/`.
