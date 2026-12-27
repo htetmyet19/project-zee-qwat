@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import en from "@/messages/en.json";
 import my from "@/messages/my.json";
@@ -19,6 +19,8 @@ const receipt = (childId: string, receiptId: string, language: Language = "en") 
   renderIn(language, () =>
     ReceiptPage({ params: Promise.resolve({ childId, receiptId }), searchParams: Promise.resolve({}) }),
   );
+
+afterEach(() => vi.unstubAllEnvs());
 
 const row = (host: HTMLElement, text: string) =>
   [...host.querySelectorAll("li")].find((item) => item.textContent?.includes(text))!;
@@ -61,12 +63,13 @@ describe("fees page", () => {
     const pay = async (childId: string) =>
       [...(await fees(childId)).querySelectorAll('a[href*="/fees/pay/"][data-slot=button]')].map((link) => [
         link.textContent,
+        link.getAttribute("aria-label"),
         link.getAttribute("href"),
       ]);
     expect(await pay("s-1001")).toEqual([
-      ["Pay: Term 2 tuition", "/parents/s-1001/fees/pay/i-3"],
-      ["Pay: Examination fee", "/parents/s-1001/fees/pay/i-4"],
-      ["Pay: Science lab fee", "/parents/s-1001/fees/pay/i-5"],
+      ["Pay", "Pay: Term 2 tuition", "/parents/s-1001/fees/pay/i-3"],
+      ["Pay", "Pay: Examination fee", "/parents/s-1001/fees/pay/i-4"],
+      ["Pay", "Pay: Science lab fee", "/parents/s-1001/fees/pay/i-5"],
     ]);
     expect(await pay("s-1002")).toEqual([]);
   });
@@ -84,6 +87,34 @@ describe("fees page", () => {
     expect(rejected.querySelector("a")?.getAttribute("href")).toBe("/parents/s-1001/fees/pay/i-5?from=sp-2");
 
     expect((await fees("s-1002")).textContent).toContain(en.parents.submitted.empty);
+  });
+
+  it.each(["en", "my"] as const)("shows nothing about submitting in a production build (%s)", async (language) => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_PARENTS_SAMPLE_DATA", undefined);
+    const { fees: text, submitted } = (language === "my" ? my : en).parents;
+    const host = await fees("s-1001", language);
+    expect(host.querySelector('a[href*="/fees/pay/"]')).toBeNull();
+    for (const hidden of [text.note, submitted.title, submitted.demo, "DEMO-BANK-0002"]) {
+      expect(host.textContent).not.toContain(hidden);
+    }
+    // The rest of the page stays.
+    expect(host.textContent).toContain(text.balance);
+    expect(row(host, "RCT-2026-0845")).toBeDefined();
+  });
+
+  it("shows everything in a production build made for the demo", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_PARENTS_SAMPLE_DATA", "1");
+    const host = await fees("s-1001");
+    expect(host.querySelectorAll('a[href*="/fees/pay/"][data-slot=button]')).toHaveLength(3);
+    expect(host.textContent).toContain(en.parents.fees.note);
+    expect(host.textContent).toContain(en.parents.submitted.title);
+  });
+
+  it("says that a submitted payment is only a demo", () => {
+    expect(en.parents.submitted.sent).toMatch(/^Demo: /);
+    expect(my.parents.submitted.sent).toMatch(/^နမူနာ - /);
   });
 
   it("shows a cancelled payment as Cancelled, not as its receipt", async () => {

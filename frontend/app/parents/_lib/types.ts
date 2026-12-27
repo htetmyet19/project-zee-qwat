@@ -150,8 +150,8 @@ export interface FeesData {
   payments: { id: string; receiptNumber: string; date: string; method: PaymentMethod; amount: number; invoiceTitle: string }[];
 }
 
-// Submitted payments use Finance's own names (backend/apps/finance on
-// dev/finance), so the sample version can be replaced by its API.
+// Finance has no payments yet: it only has MoneyAccount, without account_name.
+// The names below are the proposal for Finance PR 2 in docs/parents/finance-api.md.
 
 /** One of the school's ways to receive money. */
 export interface MoneyAccount {
@@ -203,6 +203,7 @@ export interface PaymentError {
     | "dateRequired"
     | "dateInvalid"
     | "dateFuture"
+    | "dateOld"
     | "referenceRequired"
     | "referenceLong"
     | "referenceUsed"

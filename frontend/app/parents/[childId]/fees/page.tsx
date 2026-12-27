@@ -10,13 +10,14 @@ import { SubmittedPayments } from "../../_components/SubmittedPayments";
 import { TextLink } from "../../_components/TextLink";
 import { getFees } from "../../_lib/data";
 import { getText, useText } from "../../_lib/format";
-import { availableFor, getAccounts, getPayments, waitingFor } from "../../_lib/payments";
+import { availableFor, getAccounts, getPayments, paymentsAreOpen, waitingFor } from "../../_lib/payments";
 import type { FeesData, InvoiceView } from "../../_lib/types";
 
 export default async function FeesPage({ params, searchParams }: PageProps<"/parents/[childId]/fees">) {
   const { childId } = await params;
   const { submitted } = await searchParams;
   const { summary, invoices, payments } = await getFees(childId);
+  const canSubmit = paymentsAreOpen();
   const sent = await getPayments(childId);
   const { t, formatDate, formatMoney } = await getText();
 
@@ -34,10 +35,12 @@ export default async function FeesPage({ params, searchParams }: PageProps<"/par
           {summary.overdue === 0 && t("fees.nothingOverdue")}
         </StatCard>
       </div>
-      <p className="flex items-start gap-(--space-2) rounded-(--card-radius) bg-(--info-bg) px-(--space-4) py-(--space-3) text-(--info)">
-        <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-        {t("fees.note")}
-      </p>
+      {canSubmit && (
+        <p className="flex items-start gap-(--space-2) rounded-(--card-radius) bg-(--info-bg) px-(--space-4) py-(--space-3) text-(--info)">
+          <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {t("fees.note")}
+        </p>
+      )}
       <Card title={t("fees.invoices")}>
         {invoices.length > 0 ? (
           <ul className="divide-y">
@@ -47,7 +50,7 @@ export default async function FeesPage({ params, searchParams }: PageProps<"/par
                 childId={childId}
                 invoice={invoice}
                 waiting={waitingFor(invoice.id, sent)}
-                canPay={availableFor(invoice, sent) > 0}
+                canPay={canSubmit && availableFor(invoice, sent) > 0}
               />
             ))}
           </ul>
@@ -55,7 +58,9 @@ export default async function FeesPage({ params, searchParams }: PageProps<"/par
           <p className="text-muted-foreground">{t("fees.noInvoices")}</p>
         )}
       </Card>
-      <SubmittedPayments childId={childId} payments={sent} invoices={invoices} accounts={await getAccounts()} />
+      {canSubmit && (
+        <SubmittedPayments childId={childId} payments={sent} invoices={invoices} accounts={await getAccounts()} />
+      )}
       <PaymentsCard childId={childId} payments={payments} />
     </div>
   );
@@ -102,9 +107,11 @@ function InvoiceRow({
       <div className="flex shrink-0 justify-end empty:hidden @2xl:w-28 @2xl:empty:flex">
         {canPay && (
           <Button asChild>
-            <Link href={`/parents/${childId}/fees/pay/${invoice.id}`}>
+            <Link
+              href={`/parents/${childId}/fees/pay/${invoice.id}`}
+              aria-label={t("fees.payInvoice", { title: invoice.title })}
+            >
               {t("fees.pay")}
-              <span className="sr-only">: {invoice.title}</span>
             </Link>
           </Button>
         )}

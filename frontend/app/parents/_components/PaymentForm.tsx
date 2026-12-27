@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 
 import { useText } from "../_lib/format";
 import { submitPaymentAction } from "../_lib/payment-actions";
-import { checkPayment } from "../_lib/payment-rules";
+import { checkPayment, earliestDate } from "../_lib/payment-rules";
 import { checkProof, PROOF_EXTENSIONS } from "../_lib/proof";
 import type {
   MoneyAccount,
@@ -275,7 +275,7 @@ export function PaymentForm({
                       hint={t("pay.hints.date", { date: formatDate(today) })}
                       error={errorText(errors.date)}
                     >
-                      {(control) => <Input {...control} {...input("date")} type="date" max={today} />}
+                      {(control) => <Input {...control} {...input("date")} type="date" min={earliestDate(today)} max={today} />}
                     </FormField>
                     <FormField
                       name="reference"

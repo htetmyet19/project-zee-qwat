@@ -3,8 +3,10 @@
 // accounts, like foundation.spec.ts.
 //
 // Submitted payments stay in the frontend server's memory, so every test uses
-// a new reference number and a small amount, and reads what can still be paid
-// from the page. Restart the frontend to clear them.
+// a new reference number and only 1 MMK, and reads what can still be paid from
+// the page. So thousands of runs fit before the frontend must be restarted.
+//
+// A production build must be made with NEXT_PUBLIC_PARENTS_SAMPLE_DATA=1.
 
 import { expect, type Page, test } from "@playwright/test";
 
@@ -27,7 +29,7 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/\/parents\/s-1001$/);
 }
 
-async function fillForm(page: Page, reference: string, amount = "1000", { parents: { pay, fees } }: Messages = en) {
+async function fillForm(page: Page, reference: string, amount = "1", { parents: { pay, fees } }: Messages = en) {
   await page.getByRole("radio", { name: fees.method.bank }).check();
   await page.getByLabel(pay.fields.amount).fill(amount);
   await page.getByLabel(pay.fields.date).fill("2026-12-29");
@@ -72,7 +74,7 @@ for (const [size, viewport] of [
       expect(await fits(page)).toBe(true);
       await page.locator(`a[href="${PAY}"]`).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(pay.title);
-      await fillForm(page, reference, "1000", messages);
+      await fillForm(page, reference, "1", messages);
       await expect(page.getByText(pay.demoAccount)).toBeVisible();
       await expect(page.getByText(pay.warning)).toBeVisible();
       expect(await fits(page)).toBe(true);
@@ -114,7 +116,7 @@ test("a payment can be submitted with only the keyboard", async ({ page }) => {
   await tabTo("[name=account]");
   await page.keyboard.press("Space");
   await tabTo("#pay-amount");
-  await page.keyboard.type("1000");
+  await page.keyboard.type("1");
   await tabTo("#pay-date");
   await page.keyboard.type("12292026");
   await tabTo("#pay-reference");
@@ -157,7 +159,7 @@ test("a double click, a refresh and Back never submit twice", async ({ page }) =
   await fillForm(page, reference.toLowerCase());
   await review(page);
   await submit(page);
-  await expect(page.locator("#pay-reference-error")).toHaveText("This reference number has already been used.");
+  await expect(page.locator("#pay-reference-error")).toHaveText(en.parents.pay.errors.referenceUsed);
   await expect(page.locator("#pay-reference")).toBeFocused();
   const second = newReference();
   await page.locator("#pay-reference").fill(second);
@@ -196,7 +198,9 @@ test("mistakes are shown beside their fields and nothing typed is lost", async (
   await page.getByLabel(en.parents.pay.fields.date).fill("2026-12-31");
   await page.getByLabel(en.parents.pay.fields.payer_phone).fill("12345");
   await review(page);
-  await expect(page.locator("#pay-amount-error")).toContainText("You can pay up to");
+  await expect(page.locator("#pay-amount-error")).toHaveText(
+    en.parents.pay.errors.amountTooMuch.replace("{max}", en.parents.money.replace("{amount}", most.toLocaleString("en-US"))),
+  );
   await expect(page.locator("#pay-amount")).toBeFocused();
   await expect(page.locator("#pay-date-error")).toHaveText(en.parents.pay.errors.dateFuture);
   await expect(page.locator("#pay-payer_phone-error")).toHaveText(en.parents.pay.errors.phoneInvalid);
@@ -223,14 +227,14 @@ test("two payments can't be more than the remaining amount together", async ({ p
   await page.goto(PAY);
   await other.goto(PAY);
   const most = await available(page);
-  await fillForm(page, first, "1000");
+  await fillForm(page, first, "1");
   await fillForm(other, second, String(most)); // Fits when it is typed, not when it is sent.
   await review(page);
   await review(other);
   await submit(page);
   await expect(submitted(page, first)).toHaveCount(1);
   await submit(other);
-  await expect(other.locator("#pay-amount-error")).toContainText((most - 1000).toLocaleString("en-US"));
+  await expect(other.locator("#pay-amount-error")).toContainText((most - 1).toLocaleString("en-US"));
   await expect(other.locator("#pay-reference")).toHaveValue(second);
   await other.goto(FEES);
   await expect(submitted(other, second)).toHaveCount(0);

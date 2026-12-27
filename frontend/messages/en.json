@@ -492,6 +492,7 @@
       },
       "receipt": "Receipt {number}",
       "pay": "Pay",
+      "payInvoice": "Pay: {title}",
       "waiting": "{amount} waiting for Finance to check"
     },
     "submitted": {
@@ -506,7 +507,7 @@
       "reference": "Reference {reference}",
       "reason": "Reason: {note}",
       "again": "Submit again",
-      "sent": "Payment submitted. Waiting for Finance to check.",
+      "sent": "Demo: payment submitted. Waiting for Finance to check.",
       "sentHint": "Your balance has not changed. You get a receipt after Finance confirms the payment.",
       "demo": "Demo: submitted payments are not sent to the school. They disappear when the app restarts."
     },
@@ -558,6 +559,7 @@
         "dateRequired": "Enter the transfer date.",
         "dateInvalid": "Enter a valid date.",
         "dateFuture": "The date can't be in the future.",
+        "dateOld": "The date can't be more than 90 days ago.",
         "referenceRequired": "Enter the reference number.",
         "referenceLong": "Use 80 characters or fewer.",
         "referenceUsed": "This reference number has already been used.",

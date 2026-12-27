@@ -39,7 +39,10 @@ export function SubmittedPayments({
                   <PaymentStatusBadge status={payment.status} />
                   <p>{invoice?.title}</p>
                   <p className="text-muted-foreground">
-                    {formatDate(payment.date)}, {locale === "my" ? account?.name_my : account?.name_en}
+                    {t("fees.paidOn", {
+                      date: formatDate(payment.date),
+                      method: (locale === "my" ? account?.name_my : account?.name_en) ?? "",
+                    })}
                   </p>
                   <p className="wrap-anywhere text-muted-foreground">
                     {t("submitted.reference", { reference: payment.reference })}

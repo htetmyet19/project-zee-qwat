@@ -1,19 +1,25 @@
 import { randomUUID } from "node:crypto";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getFees } from "./data";
-import { getInvoiceToPay, getPayments, submitPayment } from "./payments";
+import { getInvoiceToPay, getPayments, paymentsAreOpen, submitPayment } from "./payments";
 import { clearSubmitted, setStatusForTest } from "./payments-sample";
 import type { PaymentDraft } from "./types";
 
-const user = vi.hoisted(() => ({ me: null as null | { id: number; role: string } }));
+const user = vi.hoisted(() => ({ me: null as null | { id: number; role: string; school?: { id: number } }, asked: 0 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ cookie: "sessionid=x" }) }));
-vi.mock("@/lib/server-me", () => ({ fetchMeWithCookie: async () => user.me }));
+vi.mock("@/lib/server-me", () => ({
+  fetchMeWithCookie: async () => {
+    user.asked++;
+    return user.me;
+  },
+}));
 
 const NOT_FOUND = { digest: "NEXT_HTTP_ERROR_FALLBACK;404" };
-const PARENT = { id: 1, role: "parent" };
-const OTHER_PARENT = { id: 2, role: "parent" };
+const PARENT = { id: 1, role: "parent", school: { id: 1 } };
+const OTHER_PARENT = { id: 2, role: "parent", school: { id: 1 } };
+const OTHER_SCHOOL_PARENT = { id: 3, role: "parent", school: { id: 2 } };
 
 const draft = (change: Partial<PaymentDraft> = {}): PaymentDraft => ({
   account: "a-bank",
@@ -32,7 +38,9 @@ const send = (change?: Partial<PaymentDraft>, key: string = randomUUID(), childI
 beforeEach(() => {
   clearSubmitted();
   user.me = PARENT;
+  user.asked = 0;
 });
+afterEach(() => vi.unstubAllEnvs());
 
 describe("submitting a payment", () => {
   it("waits for Finance: same balance, no receipt", async () => {
@@ -123,6 +131,13 @@ describe("reference numbers", () => {
     expect(await send({ reference: "Tx-1" })).toEqual(USED);
   });
 
+  it("can be the same in another school", async () => {
+    await send();
+    user.me = OTHER_SCHOOL_PARENT;
+    expect(await send()).toMatchObject({ ok: true });
+    expect(await send()).toEqual(USED);
+  });
+
   it("can't repeat a confirmed one", async () => {
     const confirmed = (await getPayments("s-1001")).find((payment) => payment.status === "posted")!;
     expect(await send({ account: confirmed.account, reference: confirmed.reference.toLowerCase() })).toEqual(USED);
@@ -140,7 +155,44 @@ describe("reference numbers", () => {
   });
 });
 
+describe("sample payments in a production build", () => {
+  const production = (sampleData?: string) => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_PARENTS_SAMPLE_DATA", sampleData);
+  };
+
+  it.each([undefined, "", "0", "true"])("are off when the setting is %j", async (setting) => {
+    production(setting);
+    expect(paymentsAreOpen()).toBe(false);
+    expect(await getPayments("s-1001")).toEqual([]);
+    await expect(getInvoiceToPay("s-1001", "i-3")).rejects.toMatchObject(NOT_FOUND);
+    // A payment sent straight to the server is refused, and nothing is kept.
+    expect(await send()).toEqual({ ok: false, errors: {}, form: "failed" });
+    vi.unstubAllEnvs();
+    expect(await getPayments("s-1001")).toHaveLength(2);
+  });
+
+  it("are on when the setting is 1", async () => {
+    production("1");
+    expect(paymentsAreOpen()).toBe(true);
+    expect(await getInvoiceToPay("s-1001", "i-3")).toMatchObject({ available: 500000 });
+    expect(await send()).toMatchObject({ ok: true });
+    expect(await getPayments("s-1001")).toHaveLength(3);
+  });
+
+  it("are on in development without any setting", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_PARENTS_SAMPLE_DATA", undefined);
+    expect(paymentsAreOpen()).toBe(true);
+  });
+});
+
 describe("who can see and pay what", () => {
+  it("asks who is signed in only once for each payment", async () => {
+    await send();
+    expect(user.asked).toBe(1);
+  });
+
   it("keeps each parent's submissions apart", async () => {
     await send();
     expect(await getPayments("s-1001")).toHaveLength(3);

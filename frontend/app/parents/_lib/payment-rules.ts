@@ -7,6 +7,8 @@ import type { MoneyAccount, PaymentDraft, PaymentError, PaymentErrors, PaymentVa
 export const MAX_REFERENCE = 80;
 export const MAX_NAME = 120;
 export const MAX_NOTE = 250;
+/** Older transfers are for the school office. */
+export const MAX_DAYS_AGO = 90;
 
 export interface PaymentLimits {
   accounts: MoneyAccount[];
@@ -81,6 +83,13 @@ function checkAmount(typed: string, amount: number | null, available: number): P
   return amount > available ? { code: "amountTooMuch", max: available } : null;
 }
 
+/** The earliest transfer date a parent can enter. */
+export function earliestDate(today: string): string {
+  const date = new Date(today);
+  date.setUTCDate(date.getUTCDate() - MAX_DAYS_AGO);
+  return date.toISOString().slice(0, 10);
+}
+
 function checkDate(date: string, today: string): PaymentError | null {
   if (date === "") {
     return { code: "dateRequired" };
@@ -90,7 +99,10 @@ function checkDate(date: string, today: string): PaymentError | null {
   if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== date) {
     return { code: "dateInvalid" };
   }
-  return date > today ? { code: "dateFuture" } : null;
+  if (date > today) {
+    return { code: "dateFuture" };
+  }
+  return date < earliestDate(today) ? { code: "dateOld" } : null;
 }
 
 function checkText(

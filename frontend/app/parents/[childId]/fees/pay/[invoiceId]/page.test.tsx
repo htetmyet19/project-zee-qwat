@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { submitPayment } from "../../../../_lib/payments";
 import { clearSubmitted } from "../../../../_lib/payments-sample";
@@ -32,6 +32,7 @@ const send = (amount: string, reference: string) =>
   });
 
 beforeEach(clearSubmitted);
+afterEach(() => vi.unstubAllEnvs());
 
 describe("pay page", () => {
   it("shows the invoice and the three methods", async () => {
@@ -96,6 +97,14 @@ describe("pay page", () => {
     expect(text).toContain(my.parents.pay.title);
     expect(text).toContain(my.parents.pay.fields.reference);
     expect(text).toContain(my.parents.pay.demoAccount);
+  });
+
+  it("is not found in a production build, unless it was made for the demo", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_PARENTS_SAMPLE_DATA", undefined);
+    await expect(pay("s-1001", "i-3")).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+    vi.stubEnv("NEXT_PUBLIC_PARENTS_SAMPLE_DATA", "1");
+    expect((await pay("s-1001", "i-3")).querySelector("form")).not.toBeNull();
   });
 
   it("refuses another child's invoice", async () => {

@@ -64,6 +64,8 @@ describe("checkPayment", () => {
     ["30/12/2026", "dateInvalid"],
     ["0026-12-30", "dateInvalid"],
     ["2026-12-31", "dateFuture"],
+    ["2026-10-01", undefined], // 90 days ago
+    ["2026-09-30", "dateOld"],
     ["2026-12-30", undefined],
   ])("checks the date %j against the demo's today", (date, expected) => {
     expect(code("date", date)).toBe(expected);

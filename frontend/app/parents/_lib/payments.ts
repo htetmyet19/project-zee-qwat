@@ -3,13 +3,23 @@
 //
 // To connect Finance, replace what comes from ./payments-sample with requests
 // to its API and keep the functions below. Finance must then make every check
-// here itself; see "parents-finance-api.md", given to the Finance team.
+// here itself; see docs/parents/finance-api.md, a proposal for Finance PR 2.
 
 import { notFound } from "next/navigation";
 
+import type { Me } from "@/types/api";
+
 import { getFees } from "./data";
 import { checkPayment } from "./payment-rules";
-import { ACCOUNTS, findByRequestKey, isReferenceUsed, listPayments, savePayment, TODAY } from "./payments-sample";
+import {
+  ACCOUNTS,
+  findByRequestKey,
+  isReferenceUsed,
+  listPayments,
+  samplePaymentsAllowed,
+  savePayment,
+  TODAY,
+} from "./payments-sample";
 import { getSignedInParent } from "./signed-in-parent";
 import type {
   InvoiceToPay,
@@ -23,6 +33,11 @@ import type {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Whether parents can submit payments. When not, the pages show nothing about it. */
+export function paymentsAreOpen(): boolean {
+  return samplePaymentsAllowed();
+}
+
 /** The school's active accounts. */
 export async function getAccounts(): Promise<MoneyAccount[]> {
   return ACCOUNTS;
@@ -32,18 +47,21 @@ export async function getAccounts(): Promise<MoneyAccount[]> {
 export async function getPayments(childId: string): Promise<SubmittedPayment[]> {
   const parent = await getSignedInParent();
   await getFees(childId); // Not found unless the child is linked.
-  return listPayments(parent.id, childId);
+  return paymentsAreOpen() ? listPayments(parent, childId) : [];
 }
 
 /** One invoice of a linked child, with what can still be paid. Anything else is not found. */
 export async function getInvoiceToPay(childId: string, invoiceId: string): Promise<InvoiceToPay> {
-  const parent = await getSignedInParent();
+  return findInvoiceToPay(await getSignedInParent(), childId, invoiceId);
+}
+
+async function findInvoiceToPay(parent: Me, childId: string, invoiceId: string): Promise<InvoiceToPay> {
   const { invoices } = await getFees(childId);
   const invoice = invoices.find((item) => item.id === invoiceId);
-  if (!invoice) {
+  if (!invoice || !paymentsAreOpen()) {
     notFound();
   }
-  const payments = listPayments(parent.id, childId);
+  const payments = listPayments(parent, childId);
   return {
     invoice,
     waiting: waitingFor(invoice.id, payments),
@@ -77,11 +95,14 @@ export async function submitPayment(
   draft: PaymentDraft,
 ): Promise<SubmitResult> {
   const parent = await getSignedInParent();
+  if (!paymentsAreOpen()) {
+    return { ok: false, errors: {}, form: "failed" };
+  }
   const accounts = await getAccounts();
-  const { invoice, today } = await getInvoiceToPay(childId, invoiceId);
+  const { invoice, today } = await findInvoiceToPay(parent, childId, invoiceId);
   // No "await" from here to savePayment, so nothing else can run in between and
   // two payments sent at the same moment can't both fit in the same amount.
-  const available = availableFor(invoice, listPayments(parent.id, childId));
+  const available = availableFor(invoice, listPayments(parent, childId));
 
   if (typeof requestKey !== "string" || !UUID.test(requestKey)) {
     return { ok: false, errors: {}, form: "failed" };
@@ -89,7 +110,7 @@ export async function submitPayment(
   const typed = onlyText(draft);
 
   // A double click or a repeated request gets the payment it already made.
-  const before = findByRequestKey(parent.id, requestKey);
+  const before = findByRequestKey(parent, requestKey);
   if (before) {
     const { values } = checkPayment(typed, { accounts, today, available: Infinity });
     return values && before.student === childId && isSame(before, invoiceId, values)
@@ -104,10 +125,10 @@ export async function submitPayment(
   if (!values) {
     return { ok: false, errors };
   }
-  if (isReferenceUsed(values.account, values.reference)) {
+  if (isReferenceUsed(parent, values.account, values.reference)) {
     return { ok: false, errors: { reference: { code: "referenceUsed" } } };
   }
-  const { id } = savePayment(parent.id, {
+  const { id } = savePayment(parent, {
     ...values,
     student: childId,
     request_key: requestKey,
