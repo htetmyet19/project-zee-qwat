@@ -1,3 +1,5 @@
+from typing import Literal
+
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.db import models
 from django.db.models import Q
@@ -53,6 +55,14 @@ class User(AbstractBaseUser, PermissionsMixin):
     def save(self, *args, **kwargs):
         self.email = self.email.strip().lower()
         super().save(*args, **kwargs)
+
+    @property
+    def status(self) -> Literal["active", "pending", "inactive"]:
+        if not self.is_active:
+            return "inactive"
+        if not self.has_usable_password():
+            return "pending"  # created or reset, waiting for the user to set a password
+        return "active"
 
     def __str__(self):
         return self.email

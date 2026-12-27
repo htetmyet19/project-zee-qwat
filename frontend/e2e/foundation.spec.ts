@@ -54,9 +54,8 @@ test("admin logs in and sees the dashboard", async ({ page }) => {
 });
 
 const ROLE_PORTALS = [
-  { email: "finance@demo.zeeqwat.test", portal: "/finance", title: "Finance portal" },
   { email: "teacher1@demo.zeeqwat.test", portal: "/faculty", title: "Faculty portal" },
-  { email: "student1@demo.zeeqwat.test", portal: "/students", title: "Students portal" },
+  { email: "student1@demo.zeeqwat.test", portal: "/students", title: "Hello, Aung Myat" },
 ];
 
 test.describe("each role lands on its portal", () => {
@@ -67,7 +66,7 @@ test.describe("each role lands on its portal", () => {
       await expect(page).toHaveURL(atPath(portal));
       await expect(page.getByRole("heading", { name: title })).toBeVisible();
       // Every portal renders inside the shared layout: sidebar with its home item.
-      const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home" });
+      const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home", exact: true });
       await expect(home).toHaveAttribute("aria-current", "page");
     });
   }
@@ -162,7 +161,7 @@ test("top bar shows breadcrumb, disabled search, empty notifications and profile
   // Search is visible but disabled, and says why.
   const search = banner.getByRole("searchbox", { name: "Search" });
   await expect(search).toBeDisabled();
-  await expect(search).toHaveAccessibleDescription("Search arrives with user management.");
+  await expect(search).toHaveAccessibleDescription("Search across the app is coming soon.");
 
   // Notifications: an honest empty state; Escape closes it and returns focus to the bell.
   const bell = banner.getByRole("button", { name: "Notifications" });

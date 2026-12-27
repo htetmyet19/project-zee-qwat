@@ -11,6 +11,7 @@ env = environ.Env(
     TRUST_X_FORWARDED_FOR=(bool, False),
     POSTGRES_HOST=(str, "localhost"),
     POSTGRES_PORT=(str, "5432"),
+    MEDIA_ROOT=(str, ""),
 )
 environ.Env.read_env(BASE_DIR.parent / ".env")
 
@@ -30,6 +31,8 @@ INSTALLED_APPS = [
     "apps.schools",
     "apps.accounts",
     "apps.audit",
+    "apps.finance",
+    "apps.student_portal",
 ]
 
 MIDDLEWARE = [
@@ -89,6 +92,9 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+# Evidence files are private: only the permission-checked finance download view serves them.
+MEDIA_ROOT = Path(env("MEDIA_ROOT") or BASE_DIR / "media")
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
@@ -114,4 +120,19 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = "ZeeQwat <no-reply@zeeqwat.test>"
 PASSWORD_RESET_TIMEOUT = 259200  # 72 hours
 
-SPECTACULAR_SETTINGS = {"TITLE": "ZeeQwat API", "VERSION": "0.1.0"}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "ZeeQwat API",
+    "VERSION": "0.1.0",
+    # Two choice sets share the field name "role": every role (read) and the
+    # roles a school admin may assign (write). Name both explicitly.
+    # "status" is shared too: a user's status (Admin) and a student request's
+    # status (Students), so the user one gets its own name.
+    "ENUM_NAME_OVERRIDES": {
+        "RoleEnum": "apps.accounts.models.Role",
+        "SchoolRoleEnum": "apps.accounts.serializers.SCHOOL_ROLE_CHOICES",
+        "UserStatusEnum": "apps.accounts.serializers.USER_STATUSES",
+        # Two modules have a field called "type".
+        "LedgerAccountTypeEnum": "apps.finance.models.Account.TYPES",
+        "StudentRequestTypeEnum": "apps.student_portal.models.RequestType",
+    },
+}

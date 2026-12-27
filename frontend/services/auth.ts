@@ -29,3 +29,20 @@ export function useMe() {
     queryFn: () => apiFetch<Me>("/api/auth/me/"),
   });
 }
+
+/**
+ * Sets the password of a pending account from its one-time activation link
+ * (`/activate?uid=..&token=..`). Fetches a fresh CSRF cookie first: the
+ * visitor is signed out and may never have loaded another page. Throws
+ * `ApiError` 400 with `{"password": [msg, ...], "password_codes": [code, ...]}`
+ * for a weak password (codes such as `password_too_short`), or `{"detail": msg}`
+ * (or a DRF field error for a malformed link) when the link is invalid, used
+ * or expired.
+ */
+export async function activateAccount(uid: string, token: string, password: string): Promise<void> {
+  await ensureCsrf();
+  await apiFetch<unknown>("/api/auth/activate/", {
+    method: "POST",
+    body: JSON.stringify({ uid, token, password }),
+  });
+}

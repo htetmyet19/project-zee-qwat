@@ -2,7 +2,7 @@
 
 Capstone project: a school ERP for private schools in Myanmar, with five role-based portals in one shared application.
 
-> **Status:** the shared foundation is built on `dev/admin` (Part 1 of the Admin module): login with roles, school isolation, an audit log, demo data, and the shared portal layout in the green **Padauk** theme. The Finance, Faculty, Students and Parents portals are placeholders until each team builds its own. Next: Admin user management (Part 2).
+> **Status:** the Admin module's shared foundation (Part 1: login with roles, school isolation, an audit log, demo data and the shared portal layout in the green **Padauk** theme) and user management (Part 2: create, edit, activate, deactivate and reset users, one-time activation links, login history and the audit log page) are built. The Students and Parents portals are in progress, as are Finance and Faculty. Next for Admin: academic setup (Part 3).
 
 ## Run locally
 
@@ -60,6 +60,20 @@ Open http://localhost:3000. The browser talks only to Next.js, which forwards `/
 | Parents | Aent Htoo Kae | `dev/parents` | `frontend/app/parents` | reads data for linked children |
 
 The backend app split is a **proposal**: the team should confirm it before building. Git and repository control: Htet Myet.
+
+## Students module (work in progress)
+
+> The Students module is **not finished**. Most pages show labelled sample data; Leave & Requests uses the real database. See the [progress document](docs/modules/students/progress.md).
+
+1. Follow [Run locally](#run-locally). After `seed_demo`, also run this from `backend/`:
+
+   ```bash
+   .venv/Scripts/python manage.py seed_student_demo
+   ```
+
+2. Sign in as `student1@demo.zeeqwat.test`. Switch to Burmese in the account menu at the top right.
+
+To run only the Students tests: `.venv/Scripts/python -m pytest tests/student_portal` in `backend/`, and `npx vitest run app/students` in `frontend/`.
 
 ## Technology
 

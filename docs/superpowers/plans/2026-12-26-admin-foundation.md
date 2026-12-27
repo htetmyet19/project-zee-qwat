@@ -317,7 +317,7 @@ def test_is_school_admin_denies_super_admin(db):
     - `GET csrf/` → 200 and sets the `csrftoken` cookie (`ensure_csrf_cookie`)
     - `POST login/` with `{email, password}`. Possible responses: 200 Me, 400 `{"detail": "Invalid email or password."}`, or 429 `{"detail": "Too many failed attempts. Try again in 15 minutes."}`. The view is wrapped in `csrf_protect`.
     - `POST logout/` → 204
-    - `GET me/` → 200 Me, or 403 when signed out
+    - `GET me/` → 200 Me, or 401 when signed out (403 stays for "signed in but not allowed")
 
 - [ ] **Step 1: Write the failing tests.** All use the `make_user` fixture. The default faculty user is `faculty@demo.test` / `Str0ng-pass-123`.
 
@@ -377,11 +377,11 @@ def test_lockout_expires_after_15_minutes(api_client, make_user):
     assert api_client.post("/api/auth/login/", {"email": "faculty@demo.test", "password": "Str0ng-pass-123"}, format="json").status_code == 200
 
 def test_me_requires_login(api_client, db):
-    assert api_client.get("/api/auth/me/").status_code == 403
+    assert api_client.get("/api/auth/me/").status_code == 401
 
 def test_logout_ends_session(admin_client):
     assert admin_client.post("/api/auth/logout/").status_code == 204
-    assert admin_client.get("/api/auth/me/").status_code == 403
+    assert admin_client.get("/api/auth/me/").status_code == 401
 ```
 
 - [ ] **Step 2: Run the tests to verify they fail.** `.venv/Scripts/python -m pytest tests/test_auth_api.py -v`. Expected: 404s or ImportError.
@@ -690,9 +690,17 @@ Don't merge. The Git lead decides after a teammate review.
 
 ---
 
-# Part 2: User Management (PR 2, branch `admin/user-management`)
+# Part 2: User Management (PR 2)
 
-**Before Task 10:** `git checkout dev/admin && git checkout -b admin/user-management`.
+**Branches (updated after Part 1 merged, 2026-12-26):** Part 1 is merged into `main` (PR #2). Part 2 runs as two parallel tracks in separate git worktrees: **Track A** (backend, Tasks 10→11→12→13) on branch `admin/um-backend`, and **Track B** (frontend, Tasks 14→15→16) on branch `admin/um-frontend`. Track B builds against the API contract in Tasks 12–13. Both tracks merge into `dev/admin`, then Task 17 runs the e2e suite against the combined app and opens PR 2.
+
+**Rules added during Part 1 that every Part 2 task must follow** (they postdate the task text below):
+- **Bilingual text.** All new UI text goes in BOTH `frontend/messages/en.json` and `messages/my.json`: natural, professional Burmese in Myanmar Unicode, the `-ပါသည်` / `-ပါ` register, with the glossary in `docs/i18n.md`. The parity and no-Zawgyi tests enforce this.
+- **401 vs 403.** Signed out = **401**; the global handler in `app/providers.tsx` redirects to `/login?next=…`. Signed in but not allowed = **403**.
+- **Phones.** New pages must work at 390 px wide: no horizontal scroll, and tables scroll inside their own container.
+- **School isolation.** `SchoolScopedMixin` forces the user's school on create and update and fails closed on read. Views put the mixin first, and serializers keep `school` read-only.
+- **Shared components.** DataTable, StatCard, StatusBadge, FormInput, Modal, SearchBar, Pagination, Loading and EmptyState are built here as SHARED components in `frontend/components/` for every team. The team guide says they're "coming with Admin Part 2".
+- **Audit and requests.** `AuditLog.changes` uses `DjangoJSONEncoder`. `apiFetch` only sets the JSON Content-Type for string bodies.
 
 ### Task 10: Activation links
 
@@ -977,7 +985,7 @@ def test_deactivated_user_session_stops_working(admin_client, make_user):
     c = APIClient(); c.force_login(u)
     assert c.get("/api/auth/me/").status_code == 200
     admin_client.post(f"/api/admin/users/{u.id}/deactivate/")
-    assert c.get("/api/auth/me/").status_code == 403
+    assert c.get("/api/auth/me/").status_code == 401
 ```
 
 - [ ] **Step 2: Run the tests to verify they fail.** Expected: 404 on every route.
