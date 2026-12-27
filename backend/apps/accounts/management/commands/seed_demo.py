@@ -1,17 +1,26 @@
-"""Seed the development database with demo schools and one account per role.
+"""Seed the development database with demo schools, one account per role and
+academic demo data (see ``_demo_academics``).
 
-Safe to run repeatedly: schools are matched by code and users by email, so a
-second run updates the same rows (and resets their passwords) instead of
-creating duplicates. Refuses to run unless DEBUG is on.
+Safe to run repeatedly: schools are matched by code, users by email and academic
+rows by their natural keys, so a second run updates the same rows (and resets
+passwords) instead of creating duplicates. Refuses to run unless DEBUG is on.
+
+The schools and accounts (with their passwords) are refreshed in their own
+transaction first, so a failure in the academic data can't undo a password reset.
+
+The third school, "E2E Test School" (``e2e``), is for the Playwright suite, so
+e2e runs never change Demo Private School.
 """
 
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from apps.accounts.models import Role, User
 from apps.schools.models import School
+
+from ._demo_academics import SUMMARY, seed_academics
 
 DEMO_PASSWORD = "Demo-pass-2026"
 
@@ -40,12 +49,15 @@ class Command(BaseCommand):
         if not settings.DEBUG:
             raise CommandError("seed_demo only runs with DEBUG=True (development databases).")
 
-        # Hash once: 22 PBKDF2 hashes would make every run (and test) slow.
+        # Hash once: 25 PBKDF2 hashes would make every run (and test) slow.
         password_hash = make_password(DEMO_PASSWORD)
 
+        # Accounts and passwords first, in their own transaction: they must survive
+        # a failure in the academic data below.
         with transaction.atomic():
             demo = self._school("demo", "Demo Private School")
             north = self._school("north", "North Demo School")
+            e2e = self._school("e2e", "E2E Test School")
 
             accounts = [
                 ("admin@demo.zeeqwat.test", "Daw Thandar Win", Role.SCHOOL_ADMIN, demo),
@@ -65,12 +77,16 @@ class Command(BaseCommand):
             ]
             accounts += [
                 ("admin@north.zeeqwat.test", "Daw Nwe Nwe", Role.SCHOOL_ADMIN, north),
+                ("admin@e2e.zeeqwat.test", "E2E Admin", Role.SCHOOL_ADMIN, e2e),
+                ("teacher@e2e.zeeqwat.test", "E2E Teacher", Role.FACULTY, e2e),
+                ("student@e2e.zeeqwat.test", "E2E Student", Role.STUDENT, e2e),
                 ("super@zeeqwat.test", "Super Admin", Role.SUPER_ADMIN, None),
             ]
 
+            users = {}
             for email, full_name, role, school in accounts:
                 is_super = role == Role.SUPER_ADMIN
-                User.objects.update_or_create(
+                users[email], _ = User.objects.update_or_create(
                     email=email,
                     defaults={
                         "full_name": full_name,
@@ -83,7 +99,24 @@ class Command(BaseCommand):
                     },
                 )
 
-        self.stdout.write(self.style.SUCCESS(f"Seeded {len(accounts)} demo accounts in 2 schools."))
+            teachers = [
+                users[f"teacher{i}@demo.zeeqwat.test"] for i in range(1, len(TEACHER_NAMES) + 1)
+            ]
+            student_users = [
+                users[f"student{i}@demo.zeeqwat.test"] for i in range(1, len(STUDENT_NAMES) + 1)
+            ]
+
+        try:
+            with transaction.atomic():
+                seed_academics(demo, north, e2e, teachers, student_users)
+        except IntegrityError as exc:
+            raise CommandError(
+                "The demo accounts and passwords were refreshed, but the academic demo data "
+                f"could not be: {exc}"
+            ) from exc
+
+        self.stdout.write(self.style.SUCCESS(f"Seeded {len(accounts)} demo accounts in 3 schools."))
+        self.stdout.write(SUMMARY)
         self.stdout.write(f"Password for every account: {DEMO_PASSWORD}")
         for email, full_name, role, school in accounts:
             where = school.code if school else "-"

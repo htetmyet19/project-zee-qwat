@@ -121,3 +121,165 @@ export interface DashboardSummary {
   teachers: number;
   staff: number;
 }
+
+// ---- Academic setup and student records (admin slice 3) ----
+// Shapes from the plan's API contract (docs/superpowers/plans/2026-12-27-academic-setup.md).
+// Dates are "YYYY-MM-DD". Every `name_my` is a string, "" when not set, never null.
+
+/** `/api/admin/academic-years/`. `is_current` changes only through `set-current/`. */
+export interface AcademicYear {
+  id: number;
+  /** e.g. "2026–2027" (en dash). */
+  name: string;
+  name_my: string;
+  start_date: string;
+  end_date: string;
+  is_current: boolean;
+}
+
+/** `/api/admin/terms/`. `academic_year` is set on create only. */
+export interface Term {
+  id: number;
+  academic_year: number;
+  name: string;
+  name_my: string;
+  start_date: string;
+  end_date: string;
+}
+
+/** `/api/admin/grades/`, ordered by `order`, then `name`. */
+export interface Grade {
+  id: number;
+  name: string;
+  name_my: string;
+  order: number;
+}
+
+/** `/api/admin/sections/`. `academic_year` and `grade` are set on create only. */
+export interface Section {
+  id: number;
+  academic_year: number;
+  grade: number;
+  name: string;
+  name_my: string;
+  /** "" when not set. */
+  room: string;
+  class_teacher: number | null;
+  grade_name: string;
+  /** Never blank: the grade's `name_my`, else its `name`. */
+  grade_name_my: string;
+  class_teacher_name: string | null;
+  /** `null` with no class teacher, else whether that teacher's account is active. */
+  class_teacher_is_active: boolean | null;
+  /** e.g. "Grade 5 A". */
+  display_name: string;
+  /** Never blank, e.g. "ပဉ္စမတန်း A". */
+  display_name_my: string;
+}
+
+/** `/api/admin/subjects/`. */
+export interface Subject {
+  id: number;
+  name: string;
+  name_my: string;
+  /** "" when not set. */
+  code: string;
+}
+
+/** `GET /api/admin/curriculum/` rows. */
+export interface CurriculumEntry {
+  id: number;
+  academic_year: number;
+  grade: number;
+  subject: number;
+  subject_name: string;
+  /** Never blank: the subject's `name_my`, else its `name`. */
+  subject_name_my: string;
+}
+
+/** Body and response of `PUT /api/admin/curriculum/`: the grade's whole subject set (sorted ids in the response). */
+export interface CurriculumSet {
+  academic_year: number;
+  grade: number;
+  subjects: number[];
+}
+
+/** `/api/admin/teaching-assignments/`. `academic_year` comes from the section. */
+export interface TeachingAssignment {
+  id: number;
+  academic_year: number;
+  section: number;
+  subject: number;
+  teacher: number;
+  section_name: string;
+  /** Never blank: the section's `display_name_my`. */
+  section_name_my: string;
+  subject_name: string;
+  /** Never blank: the subject's `name_my`, else its `name`. */
+  subject_name_my: string;
+  teacher_name: string;
+  teacher_is_active: boolean;
+}
+
+/** `GET /api/admin/teacher-options/` and `GET /api/admin/students/account-options/` (plain arrays), and a student's `user`. */
+export interface PersonOption {
+  id: number;
+  full_name: string;
+  email: string;
+}
+
+export type Gender = "male" | "female" | "other";
+
+/** A student's enrolment in the selected year (default: the current year), including one with an `end_date`. */
+export interface StudentEnrollmentSummary {
+  id: number;
+  academic_year: number;
+  section: number;
+  section_name: string;
+  section_name_my: string;
+  grade: number;
+  roll_no: number | null;
+  start_date: string;
+  /** The last day at school, or `null`. */
+  end_date: string | null;
+}
+
+/** `/api/admin/students/`. */
+export interface Student {
+  id: number;
+  admission_no: string;
+  full_name: string;
+  name_my: string;
+  date_of_birth: string;
+  gender: Gender;
+  admission_date: string | null;
+  is_active: boolean;
+  /** The linked student-role login, or `null`. */
+  user: PersonOption | null;
+  enrollment: StudentEnrollmentSummary | null;
+}
+
+/** `/api/admin/enrollments/`. `academic_year` comes from the section; `student` is set on create only. */
+export interface Enrollment {
+  id: number;
+  academic_year: number;
+  section: number;
+  student: number;
+  roll_no: number | null;
+  start_date: string;
+  /** The last day at school, or `null`. */
+  end_date: string | null;
+  section_name: string;
+  section_name_my: string;
+  student_name: string;
+}
+
+/**
+ * A blocked delete: `400 {"detail": ..., "used_by": {"section": 2}}`. Keys are
+ * `term`, `section`, `curriculumentry`, `teachingassignment`, `enrollment`, or
+ * a later module's model name.
+ */
+export interface ProtectedErrorBody {
+  detail: string;
+  used_by: Record<string, number>;
+}

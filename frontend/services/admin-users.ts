@@ -21,6 +21,9 @@ import type {
 /** Root of every admin-users query. Invalidate it after any user change. */
 export const ADMIN_USERS_KEY = ["admin-users"] as const;
 
+/** The dashboard counts. Academic changes (enrolling, leaving) invalidate it too. */
+export const DASHBOARD_SUMMARY_KEY = [...ADMIN_USERS_KEY, "dashboard-summary"] as const;
+
 /** One user's query key; their login history lives under it. */
 function userKey(id: number) {
   return [...ADMIN_USERS_KEY, "detail", id] as const;
@@ -199,7 +202,7 @@ export function useAuditLogs(params: AuditLogsParams) {
  */
 export function useDashboardSummary() {
   return useQuery({
-    queryKey: [...ADMIN_USERS_KEY, "dashboard-summary"],
+    queryKey: DASHBOARD_SUMMARY_KEY,
     queryFn: () => apiFetch<DashboardSummary>("/api/admin/dashboard/summary/"),
   });
 }
