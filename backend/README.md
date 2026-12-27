@@ -79,6 +79,8 @@ py -3.14 -m venv .venv
 
 `manage.py seed_demo` creates (or refreshes) demo data: 25 accounts in 3 schools, plus academic setup and student records. It is safe to run again: schools are matched by code, users by email and academic rows by their natural keys (a year by name, a section by year + grade + name, a student by admission number, and so on), and passwords are reset. It refuses to run unless `DJANGO_DEBUG=True`.
 
+A re-seed resets the demo school's seeded academic rows (names, codes, sections, roll numbers and login links) to the seed values, even after you edited them in the Admin pages; rows you added are kept, but lose a seeded code, roll number or login they were holding. Accounts and passwords are refreshed first, in their own transaction, so they are reset even if the academic part fails.
+
 Every account's password is `Demo-pass-2026`.
 
 | School | Accounts |

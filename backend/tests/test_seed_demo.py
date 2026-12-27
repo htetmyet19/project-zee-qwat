@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import IntegrityError
 
 from apps.academics.models import AcademicYear, Grade, Section, Subject, TeachingAssignment, Term
 from apps.academics.selectors import current_academic_year, terms_for_year
@@ -107,3 +108,70 @@ def test_seed_demo_prints_the_summary(db, settings, capsys):
     out = capsys.readouterr().out
     assert "Seeded 25 demo accounts in 3 schools." in out
     assert "Academic setup: demo 2 years, 3 terms, 12 sections, 8 subjects, 20 students; north 2 students; e2e 1 year." in out
+
+
+# Re-seeding after normal edits through the Admin pages (each used to raise IntegrityError
+# and roll back the password reset too).
+
+def _scramble_demo_passwords():
+    for user in User.objects.filter(email__endswith="@demo.zeeqwat.test"):
+        user.set_password("Changed-by-hand-1"); user.save()
+
+
+def _demo_users_can_sign_in():
+    users = User.objects.filter(email__endswith="@demo.zeeqwat.test")
+    return users.count() == 20 and all(u.is_active and u.check_password(DEMO_PASSWORD) for u in users)
+
+
+def test_seed_demo_reclaims_a_student_login_relinked_to_another_record(db, settings):
+    settings.DEBUG = True; call_command("seed_demo")
+    demo, student1 = School.objects.get(code="demo"), User.objects.get(email="student1@demo.zeeqwat.test")
+    Student.objects.filter(school=demo, admission_no="DPS-0001").update(user=None)
+    other = Student.objects.create(school=demo, admission_no="HAND-1", full_name="Hand Added", gender="female",
+                                   date_of_birth=date(2015, 1, 1), user=student1)
+    _scramble_demo_passwords()
+    call_command("seed_demo")
+    other.refresh_from_db()
+    assert other.user is None and student_for_user(student1).admission_no == "DPS-0001"
+    assert _demo_users_can_sign_in()
+
+
+def test_seed_demo_frees_a_reused_roll_number(db, settings):
+    settings.DEBUG = True; call_command("seed_demo")
+    demo = School.objects.get(code="demo")
+    e3 = Enrollment.objects.get(student__admission_no="DPS-0003", academic_year=current_academic_year(demo))
+    assert e3.roll_no == 1
+    e3.roll_no = 5; e3.save()
+    hand = Student.objects.create(school=demo, admission_no="HAND-2", full_name="Hand Added", gender="male",
+                                  date_of_birth=date(2015, 1, 1))
+    mine = Enrollment.objects.create(school=demo, academic_year=e3.academic_year, section=e3.section, student=hand,
+                                     roll_no=1, start_date=e3.start_date)
+    _scramble_demo_passwords()
+    call_command("seed_demo")
+    e3.refresh_from_db(); mine.refresh_from_db()
+    assert (e3.roll_no, mine.roll_no, mine.section_id) == (1, None, e3.section_id)
+    assert _demo_users_can_sign_in()
+
+
+def test_seed_demo_frees_a_subject_code_kept_by_a_renamed_subject(db, settings):
+    settings.DEBUG = True; call_command("seed_demo")
+    demo = School.objects.get(code="demo")
+    Subject.objects.filter(school=demo, name="Mathematics").update(name="Maths")
+    _scramble_demo_passwords()
+    call_command("seed_demo")
+    assert Subject.objects.get(school=demo, name="Maths").code == ""
+    assert Subject.objects.get(school=demo, name="Mathematics").code == "MAT"
+    assert _demo_users_can_sign_in()
+
+
+def test_seed_demo_keeps_the_password_reset_when_the_academic_seed_fails(db, settings, monkeypatch):
+    settings.DEBUG = True; call_command("seed_demo")
+    _scramble_demo_passwords()
+
+    def broken(*args, **kwargs):
+        raise IntegrityError("boom")
+
+    monkeypatch.setattr("apps.accounts.management.commands.seed_demo.seed_academics", broken)
+    with pytest.raises(CommandError):
+        call_command("seed_demo")
+    assert _demo_users_can_sign_in()

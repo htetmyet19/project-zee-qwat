@@ -6,6 +6,13 @@ Idempotent: every row is matched on its natural key with ``update_or_create`` (o
 2026–2027 year is made its only current year again, which undoes an e2e run or a
 manual change. Writes no audit entries (it's seed data, not an admin's action).
 
+Before each upsert it releases anything an admin's edits left holding a seeded
+value, so a re-seed never hits a unique constraint: another subject keeping a
+seeded code loses its code, another student record linked to a seeded login
+(student1–12) is unlinked, and another enrolment holding a seeded roll number in
+a seeded section loses its roll number. A re-seed therefore resets the seeded
+academic rows of the demo schools; rows an admin added are kept.
+
 Every Burmese name below is marked for review by a native speaker.
 """
 
@@ -136,9 +143,7 @@ def _seed_demo(school, teachers, student_users):
 
     subjects = {}
     for name, code, name_my in DEMO_SUBJECTS:
-        subjects[name], _ = Subject.objects.update_or_create(
-            school=school, name=name, defaults={"code": code, "name_my": name_my}
-        )
+        subjects[name] = _subject(school, name, code, name_my=name_my)
 
     # Section j, in model order (grade order, then name), gets teachers[j % 4] and Room 101 + j.
     sections = []
@@ -181,15 +186,22 @@ def _seed_demo(school, teachers, student_users):
     names = [u.full_name for u in student_users] + UNLINKED_STUDENT_NAMES
     for i in range(DEMO_STUDENT_COUNT):
         section = sections[i % len(sections)]
+        admission_no = f"DPS-{i + 1:04d}"
+        user = student_users[i] if i < len(student_users) else None
+        if user is not None:
+            # The login may have been relinked to another record: free it first.
+            Student.objects.filter(user=user).exclude(
+                school=school, admission_no=admission_no
+            ).update(user=None)
         student, _ = Student.objects.update_or_create(
             school=school,
-            admission_no=f"DPS-{i + 1:04d}",
+            admission_no=admission_no,
             defaults={
                 "full_name": names[i],
                 "gender": Gender.MALE if i % 2 == 0 else Gender.FEMALE,
                 "date_of_birth": date(2021 - section.grade.order, i % 12 + 1, 15),
                 "admission_date": date(2026, 5, 4 + i) if i < 10 else None,
-                "user": student_users[i] if i < len(student_users) else None,
+                "user": user,
                 "is_active": True,
             },
         )
@@ -204,9 +216,7 @@ def _seed_north(school):
         academic_year=year, grade=grade, name="A", defaults={"school": school}
     )
     for name, code in NORTH_SUBJECTS:
-        subject, _ = Subject.objects.update_or_create(
-            school=school, name=name, defaults={"code": code}
-        )
+        subject = _subject(school, name, code)
         CurriculumEntry.objects.get_or_create(
             academic_year=year, grade=grade, subject=subject, defaults={"school": school}
         )
@@ -224,8 +234,24 @@ def _seed_north(school):
         _enrol(student, section, roll_no=i + 1, start=year.start_date)
 
 
+def _subject(school, name, code, **defaults) -> Subject:
+    """Upsert a seeded subject by name. Another subject keeping ``code`` (e.g. one
+    renamed by an admin) loses its code first.
+    """
+    Subject.objects.filter(school=school, code=code).exclude(name=name).update(code="")
+    subject, _ = Subject.objects.update_or_create(
+        school=school, name=name, defaults={"code": code, **defaults}
+    )
+    return subject
+
+
 def _enrol(student, section, *, roll_no, start):
-    """One enrolment per student per year, on roll from ``start`` with no leaving date."""
+    """One enrolment per student per year, on roll from ``start`` with no leaving date.
+    Another enrolment holding ``roll_no`` in ``section`` loses its roll number first.
+    """
+    Enrollment.objects.filter(section=section, roll_no=roll_no).exclude(student=student).update(
+        roll_no=None
+    )
     Enrollment.objects.update_or_create(
         student=student,
         academic_year=section.academic_year,
