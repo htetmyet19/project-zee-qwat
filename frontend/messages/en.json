@@ -748,6 +748,21 @@
       "class": "{grade}, section {section}"
     },
     "money": "{amount} MMK",
+    "date": "{day} {month} {year}",
+    "months": {
+      "1": "Jan",
+      "2": "Feb",
+      "3": "Mar",
+      "4": "Apr",
+      "5": "May",
+      "6": "Jun",
+      "7": "Jul",
+      "8": "Aug",
+      "9": "Sept",
+      "10": "Oct",
+      "11": "Nov",
+      "12": "Dec"
+    },
     "attendanceStatus": {
       "present": "Present",
       "late": "Late",
@@ -832,7 +847,7 @@
     },
     "fees": {
       "title": "Fees",
-      "note": "Payments are made through the school and checked by Finance.",
+      "note": "After you send money, submit the details here. The balance changes only after Finance checks the payment.",
       "balance": "Balance to pay",
       "nextDue": "Next payment due {date}",
       "overdueTotal": "Overdue amount",
@@ -858,7 +873,91 @@
         "bank": "Bank transfer",
         "wallet": "Mobile wallet"
       },
-      "receipt": "Receipt {number}"
+      "receipt": "Receipt {number}",
+      "pay": "Pay",
+      "payInvoice": "Pay: {title}",
+      "waiting": "{amount} waiting for Finance to check"
+    },
+    "submitted": {
+      "title": "Submitted payments",
+      "empty": "No payments submitted yet.",
+      "status": {
+        "pending": "Waiting for Finance to check",
+        "posted": "Confirmed",
+        "rejected": "Rejected",
+        "reversed": "Cancelled"
+      },
+      "reference": "Reference {reference}",
+      "reason": "Reason: {note}",
+      "again": "Submit again",
+      "sent": "Demo: payment submitted. Waiting for Finance to check.",
+      "sentHint": "Your balance has not changed. You get a receipt after Finance confirms the payment.",
+      "demo": "Demo: submitted payments are not sent to the school. They disappear when the app restarts."
+    },
+    "pay": {
+      "title": "Pay an invoice",
+      "upTo": "You can pay up to",
+      "paid": "This invoice is already paid.",
+      "allWaiting": "Payments for the full amount are waiting for Finance to check.",
+      "rejected": "Finance did not accept this payment",
+      "method": "Payment method",
+      "accountTitle": "Send the money to this account",
+      "accountName": "Account name",
+      "accountNumber": "Account number",
+      "demoAccount": "Demo account. Do not send real money.",
+      "cash": "Pay at the school office",
+      "cashHint": "The office gives you a receipt. You don't need to fill in a form.",
+      "formTitle": "Transfer details",
+      "formHint": "Send the money first, then fill in this form.",
+      "warning": "Never share your PIN, OTP or password.",
+      "fields": {
+        "amount": "Amount (MMK)",
+        "date": "Transfer date",
+        "reference": "Reference number",
+        "payer_name": "Payer's name",
+        "payer_phone": "Payer's phone number",
+        "evidence": "Proof of payment",
+        "payer_note": "Note (optional)"
+      },
+      "hints": {
+        "amount": "Up to {max}. You can pay part of it.",
+        "date": "Today in this demo is {date}.",
+        "reference": "From your bank or wallet message",
+        "payer_phone": "For example 09 123 456 789",
+        "evidence": "One JPG, PNG or PDF, up to 5 MB. Demo: the file stays on this device. It is not uploaded or saved.",
+        "payer_note": "Up to 250 characters"
+      },
+      "chooseFile": "Choose a file",
+      "noFile": "No file chosen",
+      "review": "Review payment",
+      "reviewTitle": "Check before you submit",
+      "change": "Change details",
+      "submit": "Submit",
+      "submitting": "Submitting…",
+      "errors": {
+        "account": "Choose a payment method.",
+        "amountRequired": "Enter the amount.",
+        "amountWhole": "Enter a whole number more than 0.",
+        "amountTooMuch": "You can pay up to {max}.",
+        "dateRequired": "Enter the transfer date.",
+        "dateInvalid": "Enter a valid date.",
+        "dateFuture": "The date can't be in the future.",
+        "dateOld": "The date can't be more than 90 days ago.",
+        "referenceRequired": "Enter the reference number.",
+        "referenceLong": "Use 80 characters or fewer.",
+        "referenceUsed": "This reference number has already been used.",
+        "nameRequired": "Enter the payer's name.",
+        "nameLong": "Use 120 characters or fewer.",
+        "phoneRequired": "Enter the payer's phone number.",
+        "phoneInvalid": "Enter a Myanmar mobile number, such as 09 123 456 789.",
+        "noteLong": "Use 250 characters or fewer.",
+        "proofRequired": "Choose the proof of payment.",
+        "proofType": "This is not a real JPG, PNG or PDF file. Choose another file.",
+        "proofSize": "The file is larger than 5 MB.",
+        "formUsed": "This form was already submitted. Go back to Fees to see it.",
+        "nothingLeft": "There is nothing left to pay on this invoice.",
+        "failed": "We couldn't submit your payment. Please try again."
+      }
     },
     "receipt": {
       "title": "Payment receipt",
