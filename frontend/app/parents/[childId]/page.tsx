@@ -1,9 +1,11 @@
 import { BookOpen, CalendarCheck, ClipboardCheck, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { ToneBadge } from "@/components/StatusBadge";
+
 import { AttendanceMinimum } from "../_components/AttendanceMinimum";
 import { Card, StatCard } from "../_components/Card";
-import { AttendanceBadge, StatusBadge } from "../_components/StatusBadge";
+import { AttendanceBadge } from "../_components/StatusBadge";
 import { TextLink } from "../_components/TextLink";
 import { getDashboard } from "../_lib/data";
 import { getText, useText } from "../_lib/format";
@@ -57,7 +59,7 @@ function Stats({ data }: { data: DashboardData }) {
           {attendanceToday ? (
             <AttendanceBadge status={attendanceToday} />
           ) : (
-            <StatusBadge tone="neutral">{t("dashboard.attendance.notRecorded")}</StatusBadge>
+            <ToneBadge tone="neutral">{t("dashboard.attendance.notRecorded")}</ToneBadge>
           )}
         </p>
         <TextLink href={`/parents/${data.child.id}/attendance`} className="mt-(--space-2)">
@@ -67,9 +69,9 @@ function Stats({ data }: { data: DashboardData }) {
 
       <StatCard icon={BookOpen} title={t("dashboard.homework.title")} value={String(homework.length)}>
         {overdueHomework > 0 ? (
-          <StatusBadge tone="error">
+          <ToneBadge tone="error">
             {t("dashboard.homework.overdueCount", { count: overdueHomework })}
-          </StatusBadge>
+          </ToneBadge>
         ) : homework.length > 0 ? (
           t("dashboard.homework.next", { date: formatDate(homework[0].dueDate) })
         ) : (
@@ -85,9 +87,9 @@ function Stats({ data }: { data: DashboardData }) {
 
       <StatCard icon={Wallet} title={t("dashboard.fees.title")} value={formatMoney(fees.balance)}>
         {fees.overdue > 0 ? (
-          <StatusBadge tone="error">
+          <ToneBadge tone="error">
             {t("dashboard.fees.overdue", { amount: formatMoney(fees.overdue) })}
-          </StatusBadge>
+          </ToneBadge>
         ) : fees.nextDueDate ? (
           t("dashboard.fees.nextDue", { date: formatDate(fees.nextDueDate) })
         ) : (
@@ -136,7 +138,7 @@ function HomeworkCard({ homework, today }: { homework: DashboardData["homework"]
               <Caption>{t("dashboard.homework.due", { date: formatDate(item.dueDate) })}</Caption>
             </div>
             {item.dueDate < today && (
-              <StatusBadge tone="error">{t("dashboard.homework.overdue")}</StatusBadge>
+              <ToneBadge tone="error">{t("dashboard.homework.overdue")}</ToneBadge>
             )}
           </li>
         ))}
@@ -193,7 +195,7 @@ function ResultsCard({ result }: { result: DashboardData["latestResult"] }) {
             <span className="font-medium">{item.subject}</span>
             <span className="flex shrink-0 items-center gap-(--space-3) tabular-nums">
               {t("dashboard.results.marks", { marks: item.marks, outOf: item.outOf })}
-              <StatusBadge tone="neutral">{t("dashboard.results.grade", { grade: item.grade })}</StatusBadge>
+              <ToneBadge tone="neutral">{t("dashboard.results.grade", { grade: item.grade })}</ToneBadge>
             </span>
           </li>
         ))}

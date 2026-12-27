@@ -9,6 +9,8 @@
 // the parent; an unlinked child and an unknown ID both give the same 404. With
 // the real API, Django must make this check itself.
 
+import "server-only";
+
 import { notFound } from "next/navigation";
 
 import { summarizeAttendance, summarizeYear } from "./attendance-rules";

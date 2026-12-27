@@ -1,63 +1,36 @@
-import { cn } from "cn";
-import type { ReactNode } from "react";
+// Which colour and text each of our statuses has. The badge itself is the shared
+// ToneBadge; the shared StatusBadge only knows the status of a user account.
 
-import { Badge } from "@/components/ui/badge";
+import { type StatusTone, ToneBadge } from "@/components/StatusBadge";
 
 import { useText } from "../_lib/format";
 import type { AttendanceStatus, InvoiceStatus, InvoiceView, PaymentStatus } from "../_lib/types";
 
-export type Tone = "success" | "warning" | "error" | "info" | "neutral";
-
-const TONES: Record<Tone, string> = {
-  success: "bg-(--success-bg) text-(--success)",
-  warning: "bg-(--warning-bg) text-(--warning)",
-  error: "bg-(--error-bg) text-(--error)",
-  info: "bg-(--info-bg) text-(--info)",
-  neutral: "bg-(--neutral-bg) text-(--neutral)",
-};
-
-const ATTENDANCE_TONES: Record<AttendanceStatus, Tone> = {
+const ATTENDANCE_TONES: Record<AttendanceStatus, StatusTone> = {
   present: "success",
   late: "warning",
   absent: "error",
   excused: "info",
 };
 
-/** A status colour always comes with its text, never colour alone. */
-export function StatusBadge({
-  tone,
-  className,
-  children,
-}: {
-  tone: Tone;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Badge variant="secondary" className={cn(TONES[tone], className)}>
-      {children}
-    </Badge>
-  );
-}
-
 /** Marks the portal as a demo. Remove it when _lib/data.ts uses the real API. */
 export function SampleDataBadge({ className }: { className?: string }) {
   const { t } = useText();
 
   return (
-    <StatusBadge tone="info" className={className}>
+    <ToneBadge tone="info" className={className}>
       {t("sampleData")}
-    </StatusBadge>
+    </ToneBadge>
   );
 }
 
 export function AttendanceBadge({ status }: { status: AttendanceStatus }) {
   const { t } = useText();
 
-  return <StatusBadge tone={ATTENDANCE_TONES[status]}>{t(`attendanceStatus.${status}`)}</StatusBadge>;
+  return <ToneBadge tone={ATTENDANCE_TONES[status]}>{t(`attendanceStatus.${status}`)}</ToneBadge>;
 }
 
-const INVOICE_TONES: Record<InvoiceStatus, Tone> = {
+const INVOICE_TONES: Record<InvoiceStatus, StatusTone> = {
   paid: "success",
   partlyPaid: "warning",
   unpaid: "neutral",
@@ -69,13 +42,13 @@ export function InvoiceBadges({ invoice }: { invoice: Pick<InvoiceView, "status"
 
   return (
     <span className="flex flex-wrap gap-(--space-1)">
-      <StatusBadge tone={INVOICE_TONES[invoice.status]}>{t(`fees.status.${invoice.status}`)}</StatusBadge>
-      {invoice.overdue && <StatusBadge tone="error">{t("fees.status.overdue")}</StatusBadge>}
+      <ToneBadge tone={INVOICE_TONES[invoice.status]}>{t(`fees.status.${invoice.status}`)}</ToneBadge>
+      {invoice.overdue && <ToneBadge tone="error">{t("fees.status.overdue")}</ToneBadge>}
     </span>
   );
 }
 
-const PAYMENT_TONES: Record<PaymentStatus, Tone> = {
+const PAYMENT_TONES: Record<PaymentStatus, StatusTone> = {
   pending: "warning",
   posted: "success",
   rejected: "error",
@@ -88,8 +61,8 @@ export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
 
   return (
     // The waiting text is long: let it wrap on a narrow phone.
-    <StatusBadge tone={PAYMENT_TONES[status]} className="h-auto min-h-5 whitespace-normal">
+    <ToneBadge tone={PAYMENT_TONES[status]} className="shrink whitespace-normal">
       {t(`submitted.status.${status}`)}
-    </StatusBadge>
+    </ToneBadge>
   );
 }
