@@ -1,22 +1,40 @@
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
+from rest_framework import generics
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from apps.accounts.models import Role, User
+from apps.accounts.permissions import IsSchoolAdmin
 from apps.audit.request import get_client_ip
-from apps.schools.api_base import AuditedSchoolViewSet, ReferencePagination, RuleError, int_param
+from apps.schools.api_base import (
+    AuditedSchoolViewSet,
+    ReferencePagination,
+    RuleError,
+    RuleErrorMixin,
+    int_param,
+)
+from apps.schools.tenancy import SchoolScopedMixin
 
-from .models import AcademicYear, Grade, Term
+from .models import AcademicYear, CurriculumEntry, Grade, Section, Subject, Term
 from .serializers import (
     END_BEFORE_START,
     GRADE_NAME_TAKEN,
+    SECTION_NAME_TAKEN,
+    SUBJECT_CODE_TAKEN,
+    SUBJECT_NAME_TAKEN,
     TERM_NAME_TAKEN,
     TERM_OVERLAP,
     YEAR_NAME_TAKEN,
     AcademicYearSerializer,
+    CurriculumEntrySerializer,
+    CurriculumSetSerializer,
     GradeSerializer,
+    PersonOptionSerializer,
+    SectionSerializer,
+    SubjectSerializer,
     TermSerializer,
 )
-from .services import set_current_year, term_overlaps
+from .services import set_current_year, set_curriculum, term_overlaps
 
 DELETE_CURRENT_YEAR = "You can't delete the current academic year."
 
@@ -85,3 +103,93 @@ class GradeViewSet(AuditedSchoolViewSet):
     audit_name = "grade"
     audit_fields = ("name", "name_my", "order")
     integrity_messages = {"grade_name_unique": GRADE_NAME_TAKEN}
+
+
+def _filter_by_int_params(queryset, request, *names):
+    """Filter ``<name>_id`` by each whole-number query parameter that is sent."""
+    for name in names:
+        value = int_param(request, name)
+        if value is not None:
+            queryset = queryset.filter(**{f"{name}_id": value})
+    return queryset
+
+
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[OpenApiParameter("academic_year", int), OpenApiParameter("grade", int)]
+    )
+)
+class SectionViewSet(AuditedSchoolViewSet):
+    """Sections by grade order, grade name, then name. Year and grade are fixed after create."""
+
+    queryset = Section.objects.select_related("grade", "class_teacher").order_by(
+        "grade__order", "grade__name", "name", "id"
+    )
+    serializer_class = SectionSerializer
+    pagination_class = ReferencePagination
+    audit_name = "section"
+    audit_fields = ("academic_year", "grade", "name", "name_my", "room", "class_teacher")
+    integrity_messages = {"section_unique_in_year": SECTION_NAME_TAKEN}
+
+    def get_queryset(self):
+        queryset = super().get_queryset()  # SchoolScopedMixin: own school only
+        if self.action == "list":
+            queryset = _filter_by_int_params(queryset, self.request, "academic_year", "grade")
+        return queryset
+
+
+class SubjectViewSet(AuditedSchoolViewSet):
+    """The school's subjects, by name. ``code`` may be blank; a non-blank code is unique."""
+
+    queryset = Subject.objects.order_by("name", "id")
+    serializer_class = SubjectSerializer
+    pagination_class = ReferencePagination
+    audit_name = "subject"
+    audit_fields = ("name", "name_my", "code")
+    integrity_messages = {
+        "subject_name_unique": SUBJECT_NAME_TAKEN,
+        "subject_code_unique": SUBJECT_CODE_TAKEN,
+    }
+
+
+@extend_schema_view(
+    get=extend_schema(
+        parameters=[OpenApiParameter("academic_year", int), OpenApiParameter("grade", int)]
+    )
+)
+class CurriculumView(SchoolScopedMixin, RuleErrorMixin, generics.ListAPIView):
+    """GET lists curriculum rows (one reference page); PUT replaces one grade's set for a year."""
+
+    queryset = CurriculumEntry.objects.select_related("grade", "subject").order_by(
+        "grade__order", "grade__name", "subject__name", "id"
+    )
+    serializer_class = CurriculumEntrySerializer
+    permission_classes = [IsSchoolAdmin]
+    pagination_class = ReferencePagination
+
+    def get_queryset(self):
+        queryset = super().get_queryset()  # SchoolScopedMixin: own school only
+        return _filter_by_int_params(queryset, self.request, "academic_year", "grade")
+
+    @extend_schema(request=CurriculumSetSerializer, responses=CurriculumSetSerializer)
+    def put(self, request, *args, **kwargs):
+        serializer = CurriculumSetSerializer(data=request.data, context=self.get_serializer_context())
+        serializer.is_valid(raise_exception=True)
+        year, grade = serializer.validated_data["academic_year"], serializer.validated_data["grade"]
+        subject_ids = set_curriculum(
+            actor=request.user,
+            year=year,
+            grade=grade,
+            subjects=serializer.validated_data["subjects"],
+            ip=get_client_ip(request),
+        )
+        return Response({"academic_year": year.id, "grade": grade.id, "subjects": subject_ids})
+
+
+class TeacherOptionsView(SchoolScopedMixin, generics.ListAPIView):
+    """Active faculty of the school, by full name, as a plain array for the teacher pickers."""
+
+    queryset = User.objects.filter(role=Role.FACULTY, is_active=True).order_by("full_name", "id")
+    serializer_class = PersonOptionSerializer
+    permission_classes = [IsSchoolAdmin]
+    pagination_class = None

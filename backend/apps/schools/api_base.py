@@ -8,12 +8,13 @@ create, update and delete, and turns blocked deletes and database races into
 
 from collections import Counter
 
+from django.core.exceptions import ImproperlyConfigured
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from rest_framework import serializers, status, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.relations import ManyRelatedField
+from rest_framework.relations import ManyRelatedField, RelatedField
 from rest_framework.response import Response
 
 from apps.accounts.permissions import IsSchoolAdmin
@@ -71,6 +72,10 @@ class SchoolScopedFieldsMixin:
     anonymous user) every writable related field gets an empty queryset instead, so
     schema generation never reads ``request.user.school``. Fields that are read-only
     in this instance are skipped.
+
+    Fails closed: with a school, a writable related field that ``school_querysets``
+    doesn't list raises ``ImproperlyConfigured``, because its default queryset would
+    accept another school's ids.
     """
 
     def __init__(self, *args, **kwargs):
@@ -83,10 +88,16 @@ class SchoolScopedFieldsMixin:
                 if not field.read_only and getattr(target, "queryset", None) is not None:
                     target.queryset = target.queryset.model._default_manager.none()
             return
-        for name, queryset in self.school_querysets(self.school).items():
-            field = self.fields.get(name)
-            if field is not None and not field.read_only:
-                _queryset_target(field).queryset = queryset
+        querysets = self.school_querysets(self.school)
+        for name, field in self.fields.items():
+            if field.read_only or not isinstance(field, (RelatedField, ManyRelatedField)):
+                continue
+            if name not in querysets:
+                raise ImproperlyConfigured(
+                    f"{type(self).__name__}.{name} is a writable related field that "
+                    "school_querysets() doesn't scope to the user's school."
+                )
+            _queryset_target(field).queryset = querysets[name]
 
     def school_querysets(self, school) -> dict:
         return {}

@@ -3,7 +3,15 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import SimpleRouter
 
-from apps.academics.api import AcademicYearViewSet, GradeViewSet, TermViewSet
+from apps.academics.api import (
+    AcademicYearViewSet,
+    CurriculumView,
+    GradeViewSet,
+    SectionViewSet,
+    SubjectViewSet,
+    TeacherOptionsView,
+    TermViewSet,
+)
 from apps.accounts.api.admin_users import SchoolUserViewSet
 from apps.accounts.api.dashboard import DashboardSummaryView
 from apps.accounts.urls import auth_urls
@@ -15,11 +23,15 @@ admin_router.register("audit-logs", AuditLogViewSet, basename="admin-audit-logs"
 admin_router.register("academic-years", AcademicYearViewSet, basename="admin-academic-years")
 admin_router.register("terms", TermViewSet, basename="admin-terms")
 admin_router.register("grades", GradeViewSet, basename="admin-grades")
+admin_router.register("sections", SectionViewSet, basename="admin-sections")
+admin_router.register("subjects", SubjectViewSet, basename="admin-subjects")
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),
     path("api/auth/", include(auth_urls)),
     path("api/admin/dashboard/summary/", DashboardSummaryView.as_view(), name="admin-dashboard-summary"),
+    path("api/admin/curriculum/", CurriculumView.as_view(), name="admin-curriculum"),
+    path("api/admin/teacher-options/", TeacherOptionsView.as_view(), name="admin-teacher-options"),
     path("api/admin/", include(admin_router.urls)),
     path("api/student/", include("apps.student_portal.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),

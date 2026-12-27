@@ -7,9 +7,12 @@ from django.db.models import Q
 
 from apps.audit.models import AuditAction
 from apps.audit.services import record_audit
+from apps.schools.api_base import RuleError
 from apps.schools.models import School
 
-from .models import AcademicYear
+from .models import AcademicYear, CurriculumEntry, Grade, Subject, TeachingAssignment
+
+CURRICULUM_HAS_TEACHERS = "Remove the teacher assignments for the removed subjects first."
 
 
 def set_current_year(*, actor, year: AcademicYear, ip: str | None = None) -> AcademicYear:
@@ -51,3 +54,46 @@ def term_overlaps(
     if exclude_id is not None:
         terms = terms.exclude(pk=exclude_id)
     return terms.exists()
+
+
+def set_curriculum(
+    *, actor, year: AcademicYear, grade: Grade, subjects: list[Subject], ip: str | None = None
+) -> list[int]:
+    """Replace the subjects ``grade`` takes in ``year``; return the sorted subject ids.
+
+    A subject that still has a teacher assignment in this grade's sections this
+    year can't be removed (``RuleError``). Audits ``curriculum.updated`` on the
+    grade with subject names, and writes no entry when the set is unchanged.
+    """
+    with transaction.atomic():
+        entries = CurriculumEntry.objects.filter(academic_year=year, grade=grade)
+        before = {entry.subject_id: entry.subject for entry in entries.select_related("subject")}
+        after = {subject.pk: subject for subject in subjects}
+        removed = before.keys() - after.keys()
+        added = after.keys() - before.keys()
+        if removed and TeachingAssignment.objects.filter(
+            academic_year=year, section__grade=grade, subject_id__in=removed
+        ).exists():
+            raise RuleError(CURRICULUM_HAS_TEACHERS)
+        if removed:
+            entries.filter(subject_id__in=removed).delete()
+        CurriculumEntry.objects.bulk_create(
+            CurriculumEntry(school=year.school, academic_year=year, grade=grade, subject=after[pk])
+            for pk in sorted(added)
+        )
+        if removed or added:
+            record_audit(
+                school=year.school,
+                actor=actor,
+                action=AuditAction.CURRICULUM_UPDATED,
+                target=grade,
+                changes={
+                    "academic_year": [year.name, year.name],
+                    "subjects": [
+                        sorted(subject.name for subject in before.values()),
+                        sorted(subject.name for subject in after.values()),
+                    ],
+                },
+                ip=ip,
+            )
+    return sorted(after)

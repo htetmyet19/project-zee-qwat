@@ -1,8 +1,10 @@
 from rest_framework import serializers
 
-from apps.schools.api_base import RuleError, SchoolScopedSerializer
+from apps.accounts.models import User
+from apps.schools.api_base import RuleError, SchoolScopedFieldsMixin, SchoolScopedSerializer
 
-from .models import AcademicYear, Grade, Term
+from .models import AcademicYear, CurriculumEntry, Grade, Section, Subject, Term
+from .selectors import teacher_choices
 from .services import dates_exclude_records, term_overlaps
 
 YEAR_NAME_TAKEN = "An academic year with this name already exists."
@@ -12,6 +14,9 @@ OUTSIDE_YEAR = "Dates must be inside the academic year."
 TERM_NAME_TAKEN = "This year already has a term with this name."
 TERM_OVERLAP = "This term overlaps another term in this year."
 GRADE_NAME_TAKEN = "A grade with this name already exists."
+SECTION_NAME_TAKEN = "This grade already has a section with this name in this year."
+SUBJECT_NAME_TAKEN = "A subject with this name already exists."
+SUBJECT_CODE_TAKEN = "A subject with this code already exists."
 
 
 def _value(attrs, instance, name):
@@ -23,6 +28,25 @@ def _value(attrs, instance, name):
 
 def _others(queryset, instance):
     return queryset.exclude(pk=instance.pk) if instance is not None else queryset
+
+
+class BurmeseNameField(serializers.CharField):
+    """Read-only Burmese label of the object at ``source``: its ``name_my``, else its ``name``."""
+
+    def __init__(self, **kwargs):
+        super().__init__(read_only=True, **kwargs)
+
+    def to_representation(self, value):
+        return value.name_my or value.name
+
+
+class PersonOptionSerializer(serializers.ModelSerializer):
+    """A user in a picker (teacher options, student account options)."""
+
+    class Meta:
+        model = User
+        fields = ["id", "full_name", "email"]
+        read_only_fields = fields
 
 
 class AcademicYearSerializer(SchoolScopedSerializer):
@@ -97,3 +121,98 @@ class GradeSerializer(SchoolScopedSerializer):
             if _others(grades, self.instance).exists():
                 raise serializers.ValidationError({"name": [GRADE_NAME_TAKEN]})
         return attrs
+
+
+class SectionSerializer(SchoolScopedSerializer):
+    grade_name = serializers.CharField(source="grade.name", read_only=True)
+    grade_name_my = BurmeseNameField(source="grade")
+    # allow_null: with no class teacher the key is still sent, as null.
+    class_teacher_name = serializers.CharField(
+        source="class_teacher.full_name", read_only=True, allow_null=True
+    )
+    class_teacher_is_active = serializers.BooleanField(
+        source="class_teacher.is_active", read_only=True, allow_null=True
+    )
+    display_name = serializers.CharField(read_only=True)
+    display_name_my = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = Section
+        fields = [
+            "id", "academic_year", "grade", "name", "name_my", "room", "class_teacher",
+            "grade_name", "grade_name_my", "class_teacher_name", "class_teacher_is_active",
+            "display_name", "display_name_my",
+        ]
+        validators = []
+
+    def get_fields(self):
+        fields = super().get_fields()
+        if self.instance is not None:  # year and grade are fixed after create
+            fields["academic_year"] = serializers.PrimaryKeyRelatedField(read_only=True)
+            fields["grade"] = serializers.PrimaryKeyRelatedField(read_only=True)
+        return fields
+
+    def school_querysets(self, school):
+        # On PATCH the section's current class teacher may be re-sent even if now inactive.
+        current = self.instance.class_teacher if isinstance(self.instance, Section) else None
+        return {
+            "academic_year": AcademicYear.objects.filter(school=school),
+            "grade": Grade.objects.filter(school=school),
+            "class_teacher": teacher_choices(school, current),
+        }
+
+    def validate(self, attrs):
+        if "name" in attrs:
+            sections = Section.objects.filter(
+                academic_year=_value(attrs, self.instance, "academic_year"),
+                grade=_value(attrs, self.instance, "grade"),
+                name=attrs["name"],
+            )
+            if _others(sections, self.instance).exists():
+                raise serializers.ValidationError({"name": [SECTION_NAME_TAKEN]})
+        return attrs
+
+
+class SubjectSerializer(SchoolScopedSerializer):
+    class Meta:
+        model = Subject
+        fields = ["id", "name", "name_my", "code"]
+        validators = []
+
+    def validate(self, attrs):
+        subjects = _others(Subject.objects.filter(school=self.school), self.instance)
+        errors = {}
+        if "name" in attrs and subjects.filter(name=attrs["name"]).exists():
+            errors["name"] = [SUBJECT_NAME_TAKEN]
+        if attrs.get("code") and subjects.filter(code=attrs["code"]).exists():
+            errors["code"] = [SUBJECT_CODE_TAKEN]
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
+
+class CurriculumEntrySerializer(serializers.ModelSerializer):
+    """A curriculum row (read only; the set is changed through ``CurriculumSetSerializer``)."""
+
+    subject_name = serializers.CharField(source="subject.name", read_only=True)
+    subject_name_my = BurmeseNameField(source="subject")
+
+    class Meta:
+        model = CurriculumEntry
+        fields = ["id", "academic_year", "grade", "subject", "subject_name", "subject_name_my"]
+        read_only_fields = fields
+
+
+class CurriculumSetSerializer(SchoolScopedFieldsMixin, serializers.Serializer):
+    """The PUT body: the whole subject set of one grade in one year."""
+
+    academic_year = serializers.PrimaryKeyRelatedField(queryset=AcademicYear.objects.all())
+    grade = serializers.PrimaryKeyRelatedField(queryset=Grade.objects.all())
+    subjects = serializers.PrimaryKeyRelatedField(many=True, queryset=Subject.objects.all())
+
+    def school_querysets(self, school):
+        return {
+            "academic_year": AcademicYear.objects.filter(school=school),
+            "grade": Grade.objects.filter(school=school),
+            "subjects": Subject.objects.filter(school=school),
+        }
