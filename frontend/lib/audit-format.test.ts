@@ -153,6 +153,7 @@ describe("audit labels", () => {
         "name_my",
         "start_date",
         "end_date",
+        "is_current",
         "academic_year",
         "order",
         "grade",

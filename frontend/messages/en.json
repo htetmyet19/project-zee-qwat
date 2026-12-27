@@ -722,6 +722,7 @@
       "gender": "Gender",
       "admission_date": "Admission date",
       "is_active": "Active",
+      "is_current": "Current year",
       "user": "Linked account",
       "student": "Student",
       "roll_no": "Roll number"
