@@ -340,7 +340,9 @@
         "name": "Term name",
         "start": "Start date",
         "end": "End date",
-        "back": "Back to terms"
+        "back": "Back to terms",
+        "caption": "Terms",
+        "loadError": "We couldn't load the terms."
       },
       "teacherInactive": "Teacher inactive",
       "messages": {
@@ -389,6 +391,109 @@
         "male": "Male",
         "female": "Female",
         "other": "Other"
+      },
+      "subtitle": "Set up academic years, classes, subjects and teachers.",
+      "tabs": {
+        "label": "Academic setup",
+        "years": "Academic years",
+        "classes": "Grades & sections",
+        "subjects": "Subjects & curriculum",
+        "allocation": "Teacher allocation"
+      },
+      "forbidden": {
+        "title": "You don't have access to academic setup",
+        "description": "Only school admins can manage academic setup. Ask your school admin if you need access."
+      },
+      "loadError": {
+        "title": "We couldn't load the academic years",
+        "description": "Check your connection and try again."
+      },
+      "yearSelect": {
+        "label": "Academic year",
+        "current": "{name} (current)"
+      },
+      "actions": {
+        "label": "Actions",
+        "edit": "Edit",
+        "delete": "Delete",
+        "save": "Save",
+        "saving": "Saving…"
+      },
+      "saveFailed": "We couldn't save this. Check your connection and try again.",
+      "deleteModal": {
+        "description": "This can't be undone.",
+        "confirm": "Delete",
+        "deleting": "Deleting…",
+        "failed": "We couldn't delete this. Check your connection and try again."
+      },
+      "years": {
+        "title": "Academic years",
+        "caption": "Academic years",
+        "add": "Add year",
+        "edit": "Edit year",
+        "name": "Name",
+        "nameHint": "For example 2026–2027",
+        "start": "Start date",
+        "end": "End date",
+        "status": "Status",
+        "current": "Current",
+        "setCurrent": "Set as current",
+        "setCurrentTitle": "Set {name} as the current year?",
+        "setCurrentConfirm": "Students, classes and teachers will use {name} as the current year.",
+        "setCurrentFailed": "We couldn't change the current year. Check your connection and try again.",
+        "deleteTitle": "Delete {name}?"
+      },
+      "grades": {
+        "title": "Grades and their sections",
+        "add": "Add grade",
+        "edit": "Edit grade",
+        "name": "Name",
+        "order": "Order",
+        "orderHint": "Grades are listed by this number, lowest first.",
+        "orderLabel": "Order {order}",
+        "deleteTitle": "Delete {name}?",
+        "noSections": "No sections in {year} yet.",
+        "loadError": "We couldn't load the grades and sections."
+      },
+      "sections": {
+        "add": "Add section",
+        "edit": "Edit section",
+        "name": "Section name",
+        "nameHint": "For example A",
+        "classTeacher": "Class teacher",
+        "none": "None",
+        "noTeacher": "No class teacher",
+        "teacherInactiveOption": "{name} (Teacher inactive)",
+        "room": "Room {room}",
+        "context": "{grade}, {year}",
+        "deleteTitle": "Delete {name}?"
+      },
+      "setup": {
+        "year": {
+          "title": "Create an academic year first",
+          "description": "Grades, sections and subjects are set up for an academic year.",
+          "action": "Go to academic years"
+        },
+        "grade": {
+          "title": "Add your grades first",
+          "description": "Every section belongs to a grade, for example Grade 5.",
+          "action": "Go to grades & sections"
+        },
+        "section": {
+          "title": "Add sections to your grades first",
+          "description": "Students and teachers are assigned to sections.",
+          "action": "Go to grades & sections"
+        },
+        "subject": {
+          "title": "Add your subjects first",
+          "description": "Each grade's curriculum is chosen from the school's subjects.",
+          "action": "Go to subjects & curriculum"
+        },
+        "curriculum": {
+          "title": "Choose each grade's subjects first",
+          "description": "Teachers are assigned to the subjects in a grade's curriculum.",
+          "action": "Go to subjects & curriculum"
+        }
       }
     },
     "students": {
