@@ -36,16 +36,18 @@ The finance accounts open in Burmese, because their `preferred_language` is `my`
 
 ## Who can do what
 
-| | Cashier | School clerk (`clerk`) | Manager | Admin |
+| | Cashier | School clerk (`clerk`) | Manager | School admin (API only) |
 |---|---|---|---|---|
-| Record expenses, pay approved ones, count the cash | yes | yes | yes | yes |
-| Prepare budgets, write account records, compare with the bank, see reports | | yes | yes | yes |
-| Approve within the limits in Settings, close months, change payment methods | | | yes | yes |
+| Record expenses, pay approved ones, count the cash | yes | yes | yes | |
+| Prepare budgets, write account records, compare with the bank | | yes | yes | |
+| Read every list and report | | yes | yes | yes |
+| Close months, change payment methods | | | yes | |
+| Approve within the limits in Settings | | | yes | yes |
 | Approve budgets, settings, anything over a limit or a budget | | | | yes |
 
 The school clerk uses Finance every day but cannot approve. Nobody can approve their own request, including the admin, so a school needs two people with approval roles.
 
-The school admin does not open `/finance`. The Admin portal will get a "Finance Oversight" page that calls the approval API: `GET /api/finance/approvals/` and `POST /api/finance/approvals/<kind>/<id>/approve/` or `/reject/`. These endpoints allow `school_admin`. Until that page exists, budgets, settings and anything over a limit can only be approved through the API.
+The school admin does not open `/finance`. The Admin portal will get a "Finance Oversight" page that calls the approval API: `GET /api/finance/approvals/` and `POST /api/finance/approvals/<kind>/<id>/approve/` or `/reject/`. A school admin may read everything and use these endpoints; every other write answers 403 (`FinanceAction` in `access.py`). Until that page exists, budgets, settings and anything over a limit can only be approved through the API.
 
 ## Rules the code enforces
 
@@ -53,6 +55,8 @@ The school admin does not open `/finance`. The Admin portal will get a "Finance 
 - Posted records cannot be deleted. Mistakes are fixed by a reversal.
 - Every API view filters by the user's school and refuses any action without a list of positions.
 - All approval rules are in one table: `KINDS` in `apps/finance/approvals.py`.
+- Whether an expense is over the budget is checked when it is sent, at the decision, and for all waiting expenses after each approval of an expense or budget.
+- `history.audit()` writes to the shared audit log as `{field: [before, after]}`.
 
 ## Changes to shared code
 

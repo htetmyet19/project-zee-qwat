@@ -1,4 +1,4 @@
-from django.core.exceptions import FieldDoesNotExist
+from django.core.exceptions import FieldDoesNotExist, ValidationError
 from rest_framework import mixins, pagination, serializers, viewsets
 
 from apps.schools.tenancy import SchoolScopedMixin
@@ -60,7 +60,7 @@ class SchoolViewSet(SchoolScopedMixin, mixins.ListModelMixin, mixins.RetrieveMod
             if value:
                 try:
                     queryset = queryset.filter(**{name: value})
-                except (ValueError, TypeError):
+                except (ValueError, TypeError, ValidationError):
                     queryset = queryset.none()
         text = params.get("q", "").strip()
         if text and self.search:

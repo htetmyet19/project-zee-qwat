@@ -103,15 +103,14 @@ def money_transaction(function):
     """
     Run a service as one transaction that first takes its school's posting lock.
 
-    Money transactions touch invoices, drawers, periods and number sequences in different orders. Taking this
+    Money transactions touch drawers, periods and number sequences in different orders. Taking this
     lock before any other makes them wait for each other instead of deadlocking. The first argument must be
-    the school, the user, or a record that leads to the school.
+    the school, the user, or a record of the school.
     """
 
     @functools.wraps(function)
     def run(first, *args, **kwargs):
-        owner = getattr(first, "structure", None) or getattr(first, "run", None) or first
-        school_id = owner.pk if isinstance(owner, School) else owner.school_id
+        school_id = first.pk if isinstance(first, School) else first.school_id
         with transaction.atomic():
             # "No key" still lets other requests insert ordinary records for this school.
             School.objects.select_for_update(no_key=True).get(pk=school_id)

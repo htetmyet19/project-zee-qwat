@@ -34,7 +34,7 @@ def test_method_with_qr_is_added_and_everyone_in_finance_can_show_it(db):
 def test_only_deciders_change_a_method_because_the_qr_decides_where_money_goes(db):
     desk = Desk("qr2")
     pk = add(desk).data["id"]
-    for role in ("clerk", "cashier", "faculty", "parent"):
+    for role in ("admin", "clerk", "cashier", "faculty", "parent"):
         assert add(desk, role).status_code == 403
         assert desk.clients[role].patch(f"{URL}{pk}/edit/", {"number": "09 9"}, format="multipart").status_code == 403
     assert MoneyAccount.objects.get(pk=pk).number == "09 1"
@@ -44,17 +44,19 @@ def test_number_and_qr_are_changed_and_the_change_is_recorded(db):
     desk = Desk("qr3")
     pk = add(desk).data["id"]
     old = MoneyAccount.objects.get(pk=pk).qr.name
-    reply = desk.clients["admin"].patch(f"{URL}{pk}/edit/", {"name_en": "KBZPay school", "number": "09 2", "kind": "cash", "qr": picture()}, format="multipart")
+    reply = desk.clients["manager"].patch(f"{URL}{pk}/edit/", {"name_en": "KBZPay school", "number": "09 2", "kind": "cash", "qr": picture()}, format="multipart")
     assert reply.status_code == 200
     item = MoneyAccount.objects.get(pk=pk)
     assert (item.name_en, item.ledger.name_en, item.number, item.kind, item.is_active) == ("KBZPay school", "KBZPay school", "09 2", "wallet", True)
     assert item.qr.name != old
     log = AuditLog.objects.filter(action__endswith="edit").first()
-    assert "09 1" in str(log.__dict__) and "09 2" in str(log.__dict__)
+    assert log.changes["number"] == ["09 1", "09 2"] and log.changes["qr"] == [None, "changed"]
+    shown = desk.clients["admin"].get("/api/finance/audit/?q=KBZPay school").data["results"][0]
+    assert shown["label"] == "KBZPay school" and shown["detail"] == {"number": "09 1 → 09 2", "qr": "changed"}
     # Without a new picture the old one stays, until it is removed on purpose.
-    assert desk.clients["admin"].patch(f"{URL}{pk}/edit/", {"number": "09 3"}, format="json").data["qr"] is True
-    assert desk.clients["admin"].patch(f"{URL}{pk}/edit/", {"number": ""}, format="json").data["number"] == ""
-    assert desk.clients["admin"].patch(f"{URL}{pk}/edit/", {"remove_qr": True}, format="json").data["qr"] is False
+    assert desk.clients["manager"].patch(f"{URL}{pk}/edit/", {"number": "09 3"}, format="json").data["qr"] is True
+    assert desk.clients["manager"].patch(f"{URL}{pk}/edit/", {"number": ""}, format="json").data["number"] == ""
+    assert desk.clients["manager"].patch(f"{URL}{pk}/edit/", {"remove_qr": True}, format="json").data["qr"] is False
 
 
 def test_qr_must_be_a_picture(db):
@@ -67,4 +69,4 @@ def test_other_schools_cannot_see_or_change_it(db):
     desk, other = Desk("qr5"), Desk("qr6")
     pk = add(desk).data["id"]
     assert other.clients["admin"].get(f"/api/finance/files/qr/{pk}/").status_code == 404
-    assert other.clients["admin"].patch(f"{URL}{pk}/edit/", {"number": "x"}, format="json").status_code == 404
+    assert other.clients["manager"].patch(f"{URL}{pk}/edit/", {"number": "x"}, format="json").status_code == 404

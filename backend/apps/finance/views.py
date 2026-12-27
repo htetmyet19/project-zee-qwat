@@ -240,7 +240,7 @@ class MoneyAccountView(CreateView):
         if "qr" not in new and str(request.data.get("remove_qr", "")).lower() == "true":
             new["qr"] = ""
         # The old picture stays in storage, so a wrong change can still be looked into.
-        detail = {"number": f"{item.number} → {new['number']}"} if new.get("number", item.number) != item.number else {}
+        detail = {"number": (item.number, new["number"])} if new.get("number", item.number) != item.number else {}
         if "qr" in new:
             detail["qr"] = "changed" if new["qr"] else "removed"
         for field, value in new.items():
@@ -276,10 +276,11 @@ class AuditSerializer(s.SchoolSerializer):
         return item.action.removeprefix(PREFIX)
 
     def get_label(self, item) -> str:
-        return item.changes.get("label", "")
+        return item.changes.get("label", [None, ""])[1]
 
     def get_detail(self, item) -> dict:
-        return {k: v for k, v in item.changes.items() if k != "label"}
+        pairs = {k: v for k, v in item.changes.items() if k != "label"}
+        return {k: after if before is None else f"{before or '—'} → {after or '—'}" for k, (before, after) in pairs.items()}
 
 
 class AuditView(BaseView):
@@ -288,7 +289,7 @@ class AuditView(BaseView):
     queryset = AuditLog.objects.filter(action__startswith=PREFIX).select_related("actor")
     serializer_class = AuditSerializer
     read_roles = DECIDERS
-    search = ("changes__label", "actor__full_name")
+    search = ("changes__label__1", "actor__full_name")
     filters = ("action", "target_type")
 
 

@@ -63,7 +63,7 @@ def test_writes_cannot_point_at_another_school(desk, other):
         ("journals", {"date": today, "memo": "x", "lines": [{"account": ours, "debit": 5}, {"account": theirs, "credit": 5}]}),
     ]
     for path, data in tries:
-        assert other.call("admin", "post", path, data, ok=False).status_code == 400, path
+        assert other.call("manager", "post", path, data, ok=False).status_code == 400, path
     assert spend(other, 5, ok=False, category=category.pk).status_code == 400
     assert not JournalEntry.objects.exists() and not Expense.objects.exists()
 
@@ -71,21 +71,23 @@ def test_writes_cannot_point_at_another_school(desk, other):
     desk.approve("manager", "expense", item["id"])
     payout = {"account": other.bank.pk, "date": today}
     assert desk.call("cashier", "post", f"expenses/{item['id']}/pay", payout, ok=False).status_code == 400
-    assert other.call("admin", "post", f"expenses/{item['id']}/pay", payout, ok=False).status_code == 404
+    assert other.call("manager", "post", f"expenses/{item['id']}/pay", payout, ok=False).status_code == 404
 
 
 def test_approval_stays_inside_the_school(desk, other):
     item = spend(desk, 100).data
-    assert other.approve("admin", "expense", item["id"], ok=False).status_code == 400
+    assert other.approve("admin", "expense", item["id"], ok=False).status_code == 404
     assert other.call("admin", "get", "approvals").data == []
     assert [w["id"] for w in desk.call("admin", "get", "approvals").data] == [item["id"]]
 
 
 def test_nobody_approves_their_own_request(desk):
-    for role in ("manager", "admin"):
-        item = spend(desk, 100, role=role).data
-        assert item["approval"]["own"] and not item["approval"]["can_decide"]
-        assert desk.approve(role, "expense", item["id"], ok=False).status_code == 400
+    item = spend(desk, 100, role="manager").data
+    assert item["approval"]["own"] and not item["approval"]["can_decide"]
+    assert desk.approve("manager", "expense", item["id"], ok=False).status_code == 400
+    # The API lets no school admin ask for money, but the rule must hold for them too.
+    Expense.objects.filter(pk=item["id"]).update(created_by=desk.users["admin"])
+    assert desk.approve("admin", "expense", item["id"], ok=False).status_code == 400
     assert desk.balance("5010") == 0
 
 
@@ -156,3 +158,63 @@ def test_payouts_at_once_cannot_spend_the_same_money_or_deadlock(desk):
     assert not errors and len(refused) == 4 and paid.count() == 20
     assert desk.balance("1001") == 0
     assert len(set(paid.values_list("voucher", flat=True))) == 20
+
+
+def test_a_school_admin_reads_and_approves_but_writes_nothing_else(desk):
+    fund(desk)
+    category = ExpenseCategory.objects.get(school=desk.school, account__code="5010")
+    today = str(desk.today)
+    budget = {"name_en": "B", "name_my": "B", "kind": "annual", "start": today, "end": today, "lines": [{"category": category.pk, "amount": 5}]}
+    waiting = desk.call("clerk", "post", "budgets", budget).data
+    expense = spend(desk, 100).data
+    desk.approve("manager", "expense", expense["id"])
+    period = desk.periods().first()
+
+    for name in LISTS:
+        found = rows(desk.call("admin", "get", name))
+        if found:
+            desk.call("admin", "get", f"{name}/{found[0]['id']}")
+    for path in ("me", "lookups", "dashboard", "approvals", "reports/income", "settings/current", f"periods/{period.pk}/check"):
+        desk.call("admin", "get", path)
+
+    # Every write that any view offers, so a new one cannot be forgotten here.
+    from apps.finance.urls import router
+
+    tried = 0
+    for prefix, view, _ in router.registry:
+        for name in view.write_roles:
+            extra = getattr(view, name) if name != "create" else None
+            method = "patch" if extra and "patch" in extra.mapping else "post"
+            path = prefix if not extra else f"{prefix}/{extra.url_path}" if not extra.detail else f"{prefix}/1/{extra.url_path}"
+            assert desk.call("admin", method, path, {}, ok=False).status_code == 403, path
+            tried += 1
+    assert tried > 15
+    assert spend(desk, 100, role="admin", ok=False).status_code == 403
+    payout = {"account": desk.bank.pk, "date": today}
+    assert desk.call("admin", "post", f"expenses/{expense['id']}/pay", payout, ok=False).status_code == 403
+    assert desk.call("admin", "post", f"periods/{period.pk}/close", ok=False).status_code == 403
+
+    assert waiting["approval"]["needs"] == "admin"
+    assert desk.approve("admin", "budget", waiting["id"]).data["status"] == "approved"
+
+
+def test_the_shared_audit_log_gets_pairs_of_before_and_after(desk):
+    from apps.audit.models import AuditLog
+
+    item = spend(desk, 100).data
+    desk.approve("manager", "expense", item["id"], note="fine")
+    entries = AuditLog.objects.filter(school=desk.school, action__startswith="finance.")
+    assert entries.count() >= 2
+    for entry in entries:
+        for pair in entry.changes.values():
+            assert isinstance(pair, list) and len(pair) == 2, entry.changes
+    approved = entries.get(action="finance.approve")
+    assert approved.changes["label"][0] is None and item["number"] in approved.changes["label"][1]
+    assert approved.changes["note"] == [None, "fine"]
+    shown = desk.call("manager", "get", f"audit?q={item['number']}").data["results"]
+    assert shown[0]["detail"] == {"note": "fine"} and item["number"] in shown[0]["label"]
+
+
+def test_a_badly_formed_filter_finds_nothing(desk):
+    assert rows(desk.call("clerk", "get", "journals?date__gte=yesterday")) == []
+    assert rows(desk.call("clerk", "get", "journals?lines__account=x")) == []

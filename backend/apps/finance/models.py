@@ -101,7 +101,7 @@ class Sequence(models.Model):
     last = models.PositiveIntegerField(default=0)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["school", "key", "year"], name="one_sequence_per_year")]
+        constraints = [models.UniqueConstraint(fields=["school", "key", "year"], name="finance_one_sequence_per_year")]
 
 
 class FiscalPeriod(SchoolOwned):
@@ -117,8 +117,8 @@ class FiscalPeriod(SchoolOwned):
     class Meta:
         ordering = ["start"]
         constraints = [
-            models.UniqueConstraint(fields=["school", "start"], name="period_start_once"),
-            models.CheckConstraint(condition=Q(end__gte=F("start")), name="period_end_after_start"),
+            models.UniqueConstraint(fields=["school", "start"], name="finance_period_start_once"),
+            models.CheckConstraint(condition=Q(end__gte=F("start")), name="finance_period_end_after_start"),
         ]
 
     def __str__(self):
@@ -132,7 +132,7 @@ class Account(Named, SchoolOwned):
 
     class Meta:
         ordering = ["code"]
-        constraints = [models.UniqueConstraint(fields=["school", "code"], name="account_code_per_school")]
+        constraints = [models.UniqueConstraint(fields=["school", "code"], name="finance_account_code_per_school")]
 
 
 class MoneyAccount(Named, SchoolOwned):
@@ -164,7 +164,7 @@ class JournalEntry(Permanent, Approvable):
     class Meta:
         ordering = ["-date", "-id"]
         constraints = [
-            models.UniqueConstraint(fields=["school", "number"], condition=~Q(number=""), name="journal_number_once")
+            models.UniqueConstraint(fields=["school", "number"], condition=~Q(number=""), name="finance_journal_number_once")
         ]
 
     def __str__(self):
@@ -181,7 +181,7 @@ class JournalLine(Permanent):
         ordering = ["id"]
         constraints = [
             models.CheckConstraint(
-                condition=Q(debit__gt=0, credit=0) | Q(debit=0, credit__gt=0), name="line_is_debit_or_credit"
+                condition=Q(debit__gt=0, credit=0) | Q(debit=0, credit__gt=0), name="finance_line_is_debit_or_credit"
             )
         ]
 
@@ -225,8 +225,8 @@ class Expense(Approvable):
     class Meta:
         ordering = ["-id"]
         constraints = [
-            models.UniqueConstraint(fields=["school", "number"], name="expense_number_once"),
-            positive("expense_positive"),
+            models.UniqueConstraint(fields=["school", "number"], name="finance_expense_number_once"),
+            positive("finance_expense_positive"),
         ]
 
     def __str__(self):
@@ -258,8 +258,8 @@ class BudgetLine(models.Model):
     class Meta:
         ordering = ["id"]
         constraints = [
-            models.UniqueConstraint(fields=["budget", "category"], name="budget_category_once"),
-            positive("budget_line_positive"),
+            models.UniqueConstraint(fields=["budget", "category"], name="finance_budget_category_once"),
+            positive("finance_budget_line_positive"),
         ]
 
 
@@ -293,5 +293,5 @@ class StatementLine(SchoolOwned):
     class Meta:
         ordering = ["-date", "-id"]
         constraints = [
-            models.UniqueConstraint(fields=["account", "date", "text", "amount", "occurrence"], name="statement_line_once")
+            models.UniqueConstraint(fields=["account", "date", "text", "amount", "occurrence"], name="finance_statement_line_once")
         ]

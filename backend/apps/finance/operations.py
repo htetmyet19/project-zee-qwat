@@ -55,6 +55,19 @@ def is_over_budget(school, category, date, amount, event_budget=None):
     return False
 
 
+def expense_is_over(expense):
+    return is_over_budget(expense.school, expense.category, expense.date, expense.amount, expense.event_budget)
+
+
+def recheck_waiting_expenses(school):
+    """After an approval less, or other, money is left: the waiting expenses must show who may approve them now."""
+    for expense in Expense.objects.filter(school=school, status=Expense.SUBMITTED).select_related("school", "category", "event_budget"):
+        over = expense_is_over(expense)
+        if over != expense.over_budget:
+            expense.over_budget = over
+            expense.save(update_fields=["over_budget"])
+
+
 @money_transaction
 def create_expense(school, user, **data):
     ledger.check_date(school, data["date"])

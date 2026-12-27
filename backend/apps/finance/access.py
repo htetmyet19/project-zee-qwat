@@ -1,7 +1,10 @@
 """Who may do what in Finance.
 
 The shared accounts app has one role, "finance". Finance also needs to know the person's position, because the one who
-asks for money may not be the one who approves it. The school admin always has the last word.
+asks for money may not be the one who approves it.
+
+The school admin has the last word on approvals but does not do the daily work: they may read everything and decide on
+requests (approvals.py). Every other write is refused.
 """
 from rest_framework.permissions import SAFE_METHODS
 
@@ -41,6 +44,8 @@ class FinanceAction(FinanceUser):
 
     def has_permission(self, request, view):
         if not super().has_permission(request, view):
+            return False
+        if request.method not in SAFE_METHODS and position(request.user) == ADMIN:
             return False
         allowed = view.write_roles.get(view.action)
         if allowed is None:

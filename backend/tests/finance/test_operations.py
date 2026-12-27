@@ -80,6 +80,32 @@ def test_over_budget_expense_needs_the_admin(desk):
     assert desk.call("clerk", "get", f"budgets/{budget['id']}").data["status"] == "replaced"
 
 
+def test_two_expenses_that_fit_alone_cannot_overrun_the_budget_together(desk):
+    category = ExpenseCategory.objects.get(school=desk.school, account__code="5010")
+    lines = [{"category": category.pk, "amount": 50000}]
+    data = {"name_en": "B", "name_my": "B", "kind": "annual", "start": str(desk.today), "end": str(desk.today), "lines": lines}
+    budget = desk.call("clerk", "post", "budgets", data).data
+    desk.approve("admin", "budget", budget["id"])
+    first, second = spend(desk, 30000).data, spend(desk, 30000).data
+    assert not first["over_budget"] and not second["over_budget"]
+    desk.approve("manager", "expense", first["id"])
+    # The list already says that the second one now needs the admin.
+    shown = desk.call("manager", "get", f"expenses/{second['id']}").data
+    assert shown["over_budget"] and shown["approval"]["needs"] == "admin" and not shown["approval"]["can_decide"]
+    # The decision checks again by itself, whatever is stored.
+    Expense.objects.filter(pk=second["id"]).update(over_budget=False)
+    assert desk.approve("manager", "expense", second["id"], ok=False).status_code == 400
+    desk.approve("admin", "expense", second["id"])
+    assert Expense.objects.get(pk=second["id"]).over_budget
+
+    # A bigger budget lets the manager decide again.
+    third = spend(desk, 30000).data
+    assert third["over_budget"]
+    revised = desk.call("clerk", "post", "budgets", {**data, "revises": budget["id"], "lines": [{"category": category.pk, "amount": 200000}]}).data
+    desk.approve("admin", "budget", revised["id"])
+    desk.approve("manager", "expense", third["id"])
+
+
 def test_cash_count_posts_the_difference_and_closes_the_drawer(desk):
     income(desk, 10000)
     data = {"account": desk.cash.pk, "date": str(desk.today), "counted": 9500}

@@ -1,5 +1,6 @@
 """One place for every approval rule: who may decide, what they decide on, and what happens next."""
 from django.utils import timezone
+from rest_framework.exceptions import NotFound
 
 from apps.finance.errors import fail
 
@@ -51,12 +52,15 @@ def decide(user, kind, pk, accept, note=""):
     model, _, _, _, _, on_approve = KINDS[kind]
     item = model._base_manager.filter(school_id=user.school_id, pk=pk).first()
     if item is None:
-        fail("Not found.", "ရှာမတွေ့ပါ။")
+        raise NotFound
     item = lock(item)
     if item.status != "submitted":
         fail("This was already decided.", "ဤအရာကို ဆုံးဖြတ်ပြီးသား ဖြစ်ပါသည်။")
     if is_own(item, user):
         fail("You cannot approve your own request.", "ကိုယ်တိုင်တင်ထားတာကို ကိုယ်တိုင် ခွင့်မပြုနိုင်ပါ။")
+    if kind == "expense":
+        # Other expenses may have used the budget since this one was sent.
+        item.over_budget = operations.expense_is_over(item)
     if not can_decide(item, user):
         fail("This needs the school admin's approval.", "ဤအရာကို ကျောင်းစီမံခန့်ခွဲသူကသာ ခွင့်ပြုနိုင်ပါသည်။")
     if not accept and not note:
@@ -69,6 +73,8 @@ def decide(user, kind, pk, accept, note=""):
         item.status = "rejected"
     item.decided_by, item.decided_at, item.decision_note = user, timezone.now(), note
     item.save()
+    if accept and kind in ("expense", "budget"):
+        operations.recheck_waiting_expenses(item.school)
     audit(user, "approve" if accept else "reject", item, note=note)
     return item
 
