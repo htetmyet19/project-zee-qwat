@@ -468,6 +468,37 @@
         "context": "{grade}, {year}",
         "deleteTitle": "Delete {name}?"
       },
+      "subjects": {
+        "title": "Subjects",
+        "caption": "Subjects",
+        "add": "Add subject",
+        "edit": "Edit subject",
+        "name": "Subject name",
+        "code": "Code",
+        "codeHint": "For example MAT",
+        "deleteTitle": "Delete {name}?",
+        "loadError": "We couldn't load the subjects and curriculum."
+      },
+      "curriculum": {
+        "title": "Curriculum for {year}",
+        "description": "Tick the subjects each grade takes in {year}.",
+        "caption": "Subjects for each grade",
+        "grade": "Grade",
+        "cell": "{subject} for {grade}",
+        "save": "Save changes",
+        "unsaved": "Unsaved changes: {grades}",
+        "saved": "Changes saved.",
+        "saveError": "{grade}: {message}"
+      },
+      "allocation": {
+        "section": "Section",
+        "listLabel": "Subjects and teachers of {section}",
+        "teacherFor": "Teacher for {subject}",
+        "notAssigned": "Not assigned",
+        "noCurriculum": "Choose the subjects for {grade} first",
+        "noTeachers": "There are no active teachers yet. Add faculty accounts on the Users page.",
+        "loadError": "We couldn't load the teacher allocation."
+      },
       "setup": {
         "year": {
           "title": "Create an academic year first",

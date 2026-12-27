@@ -22,7 +22,9 @@ import { ApiError } from "@/lib/api";
 import { useAcademicYears } from "@/services/academics";
 import type { AcademicYear } from "@/types/api";
 
+import { AllocationTab } from "./AllocationTab";
 import { ClassesTab } from "./ClassesTab";
+import { SubjectsTab } from "./SubjectsTab";
 import { YearsTab } from "./YearsTab";
 
 const TABS = ["years", "classes", "subjects", "allocation"] as const;
@@ -55,7 +57,6 @@ function AcademicsPageContent() {
   const t = useTranslations("admin.academics");
   const tNav = useTranslations("nav");
   const tCommon = useTranslations("common");
-  const tComingSoon = useTranslations("comingSoon");
   const { filters, setFilters } = useUrlFilters(readFilters);
   const tab: Tab = isTab(filters.tab) ? filters.tab : "years";
 
@@ -129,15 +130,6 @@ function AcademicsPageContent() {
     );
   }
 
-  /** Until Task 9 builds them, the Subjects and Allocation tabs say they're on the way. */
-  function placeholder(title: string) {
-    return (
-      <section className="rounded-(--card-radius) border bg-card">
-        <EmptyState title={title} description={tComingSoon("description", { section: title })} />
-      </section>
-    );
-  }
-
   return (
     <div className="flex min-w-0 flex-col gap-(--space-6)">
       {header}
@@ -167,10 +159,14 @@ function AcademicsPageContent() {
           ))}
         </TabsContent>
         <TabsContent value="subjects" className="min-w-0 text-(length:--font-size-body)">
-          {yearScoped(() => placeholder(t("tabs.subjects")))}
+          {yearScoped((year) => (
+            <SubjectsTab year={year} />
+          ))}
         </TabsContent>
         <TabsContent value="allocation" className="min-w-0 text-(length:--font-size-body)">
-          {yearScoped(() => placeholder(t("tabs.allocation")))}
+          {yearScoped((year) => (
+            <AllocationTab year={year} />
+          ))}
         </TabsContent>
       </Tabs>
     </div>
