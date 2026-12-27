@@ -323,6 +323,94 @@
         "title": "We couldn't load the audit log",
         "description": "Check your connection and try again."
       }
+    },
+    "academics": {
+      "fields": {
+        "nameMy": "Name in Burmese",
+        "room": "Room"
+      },
+      "terms": {
+        "action": "Terms",
+        "title": "Terms of {year}",
+        "empty": "No terms yet. A year can run without terms.",
+        "add": "Add term",
+        "edit": "Edit term",
+        "delete": "Delete term",
+        "deleteConfirm": "Delete {name}?",
+        "name": "Term name",
+        "start": "Start date",
+        "end": "End date",
+        "back": "Back to terms"
+      },
+      "teacherInactive": "Teacher inactive",
+      "messages": {
+        "yearNameTaken": "An academic year with this name already exists.",
+        "endBeforeStart": "End date must be after the start date.",
+        "yearDatesExcludeRecords": "Some terms or enrolments fall outside these dates. Change them first.",
+        "outsideYear": "Dates must be inside the academic year.",
+        "termNameTaken": "This year already has a term with this name.",
+        "termOverlap": "This term overlaps another term in this year.",
+        "leftBeforeStart": "The leaving date can't be before the start date.",
+        "deleteCurrentYear": "You can't delete the current academic year.",
+        "gradeNameTaken": "A grade with this name already exists.",
+        "sectionNameTaken": "This grade already has a section with this name in this year.",
+        "subjectNameTaken": "A subject with this name already exists.",
+        "subjectCodeTaken": "A subject with this code already exists.",
+        "curriculumHasTeachers": "Remove the teacher assignments for the removed subjects first.",
+        "notInCurriculum": "This subject isn't in this grade's curriculum for this year.",
+        "subjectHasTeacher": "This subject already has a teacher in this section.",
+        "admissionNoTaken": "A student with this admission number already exists.",
+        "dobInFuture": "Date of birth can't be in the future.",
+        "accountTaken": "This account is already linked to another student.",
+        "unlinkFirst": "Unlink the current account first.",
+        "noAccount": "This student has no linked account.",
+        "alreadyEnrolled": "This student is already enrolled in this year.",
+        "rollNoTaken": "This roll number is already used in this section.",
+        "sectionOtherYear": "Choose a section in the same academic year.",
+        "studentInactive": "Activate this student before enrolling them."
+      },
+      "errors": {
+        "required": "This field is required.",
+        "tooLong": "This is too long.",
+        "invalidDate": "Enter a valid date.",
+        "endBeforeStart": "End date must be after the start date.",
+        "invalidNumber": "Enter a whole number in the allowed range.",
+        "dobInFuture": "Date of birth can't be in the future."
+      },
+      "deleteBlocked": "Can't delete this. It is still used by: {list}",
+      "usedBy": {
+        "term": "terms ({count})",
+        "section": "sections ({count})",
+        "curriculumentry": "curriculum subjects ({count})",
+        "teachingassignment": "teacher assignments ({count})",
+        "enrollment": "enrolments ({count})"
+      },
+      "gender": {
+        "male": "Male",
+        "female": "Female",
+        "other": "Other"
+      }
+    },
+    "students": {
+      "fields": {
+        "admissionDate": "Admission date"
+      },
+      "enrol": {
+        "startDate": "Start date",
+        "startDateHint": "The first day in this class.",
+        "inClassFrom": "In this class from {date}"
+      },
+      "leave": {
+        "action": "Mark as left",
+        "editAction": "Change leaving date",
+        "title": "Left school",
+        "date": "Left school on",
+        "hint": "The last day the student attended. The student record and class history are kept.",
+        "save": "Save leaving date",
+        "clear": "Clear leaving date"
+      },
+      "leftBadge": "Left {date}",
+      "leavesBadge": "Leaves {date}"
     }
   },
   "audit": {
@@ -335,6 +423,52 @@
         "deactivated": "Account deactivated",
         "password_reset": "Password reset",
         "account_set_up": "Account set up"
+      },
+      "academic_year": {
+        "created": "Academic year created",
+        "updated": "Academic year updated",
+        "deleted": "Academic year deleted",
+        "set_current": "Current academic year set"
+      },
+      "term": {
+        "created": "Term created",
+        "updated": "Term updated",
+        "deleted": "Term deleted"
+      },
+      "grade": {
+        "created": "Grade created",
+        "updated": "Grade updated",
+        "deleted": "Grade deleted"
+      },
+      "section": {
+        "created": "Section created",
+        "updated": "Section updated",
+        "deleted": "Section deleted"
+      },
+      "subject": {
+        "created": "Subject created",
+        "updated": "Subject updated",
+        "deleted": "Subject deleted"
+      },
+      "curriculum": {
+        "updated": "Curriculum updated"
+      },
+      "teaching_assignment": {
+        "created": "Teacher assignment created",
+        "updated": "Teacher assignment updated",
+        "deleted": "Teacher assignment deleted"
+      },
+      "student": {
+        "created": "Student record created",
+        "updated": "Student record updated",
+        "deleted": "Student record deleted",
+        "account_linked": "Student account linked",
+        "account_unlinked": "Student account unlinked"
+      },
+      "enrollment": {
+        "created": "Enrolment created",
+        "updated": "Enrolment updated",
+        "deleted": "Enrolment deleted"
       }
     },
     "fields": {
@@ -342,7 +476,29 @@
       "full_name": "Full name",
       "phone": "Phone",
       "role": "Role",
-      "preferred_language": "Preferred language"
+      "preferred_language": "Preferred language",
+      "name": "Name",
+      "name_my": "Name in Burmese",
+      "start_date": "Start date",
+      "end_date": "End date",
+      "academic_year": "Academic year",
+      "order": "Order",
+      "grade": "Grade",
+      "room": "Room",
+      "class_teacher": "Class teacher",
+      "code": "Code",
+      "subjects": "Subjects",
+      "section": "Section",
+      "subject": "Subject",
+      "teacher": "Teacher",
+      "admission_no": "Admission number",
+      "date_of_birth": "Date of birth",
+      "gender": "Gender",
+      "admission_date": "Admission date",
+      "is_active": "Active",
+      "user": "Linked account",
+      "student": "Student",
+      "roll_no": "Roll number"
     }
   },
   "parents": {
