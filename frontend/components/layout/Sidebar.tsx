@@ -35,8 +35,6 @@ export function SidebarContent({ items, onNavigate }: { items: SidebarItem[]; on
               <li key={item.key}>
                 <Link
                   href={item.href}
-                  // Every preloaded link would ask Django who is signed in, once per item and page.
-                  prefetch={false}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(

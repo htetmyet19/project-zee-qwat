@@ -1,4 +1,4 @@
-// Switching the UI language, used by the switch on the login page and in the top bar.
+// Switching the UI language, shared by the login page and the profile menu.
 
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";

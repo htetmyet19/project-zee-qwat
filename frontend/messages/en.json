@@ -123,8 +123,7 @@
     "notifications": {
       "label": "Notifications",
       "empty": "No notifications yet",
-      "emptyHint": "School announcements and alerts will appear here when they are ready.",
-      "labelCount": "Notifications ({count})"
+      "emptyHint": "School announcements and alerts will appear here when they are ready."
     },
     "profile": {
       "trigger": "Account menu",
@@ -979,7 +978,9 @@
       "isSomethingWrongHereAskThe": "Is something wrong here? Ask the admin to correct it.",
       "whatYouCanDo": "What you can do",
       "notWithThisAccount": "not with this account",
-      "emailForSigningIn": "Email for signing in"
+      "emailForSigningIn": "Email for signing in",
+      "recordExpensesAndCountTheCash": "Record expenses and count the cash",
+      "prepareBudgetsAndAccountRecords": "Prepare budgets and write account records"
     },
     "reconciliation": {
       "countedOn": "Counted on",

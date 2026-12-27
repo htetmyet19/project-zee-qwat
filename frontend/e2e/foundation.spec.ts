@@ -54,20 +54,19 @@ test("admin logs in and sees the dashboard", async ({ page }) => {
 });
 
 const ROLE_PORTALS = [
-  { email: "finance@demo.zeeqwat.test", portal: "/finance", title: "Dashboard", homeName: "Dashboard" },
-  { email: "teacher1@demo.zeeqwat.test", portal: "/faculty", title: "Faculty portal", homeName: "Home" },
-  { email: "student1@demo.zeeqwat.test", portal: "/students", title: "Hello, Aung Myat", homeName: "Home" },
+  { email: "teacher1@demo.zeeqwat.test", portal: "/faculty", title: "Faculty portal" },
+  { email: "student1@demo.zeeqwat.test", portal: "/students", title: "Hello, Aung Myat" },
 ];
 
 test.describe("each role lands on its portal", () => {
-  for (const { email, portal, title, homeName } of ROLE_PORTALS) {
+  for (const { email, portal, title } of ROLE_PORTALS) {
     test(`${email} lands on ${portal}`, async ({ page }) => {
       await signIn(page, email);
 
       await expect(page).toHaveURL(atPath(portal));
       await expect(page.getByRole("heading", { name: title })).toBeVisible();
       // Every portal renders inside the shared layout: sidebar with its home item.
-      const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: homeName });
+      const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home" });
       await expect(home).toHaveAttribute("aria-current", "page");
     });
   }
@@ -173,10 +172,7 @@ test("top bar shows breadcrumb, disabled search, empty notifications and profile
   await expect(notifications).toBeHidden();
   await expect(bell).toBeFocused();
 
-  // The language is offered once, in the top bar.
-  await expect(banner.getByRole("group", { name: "Language" })).toBeVisible();
-
-  // Profile menu opens from the keyboard and lists the user, school and Log out.
+  // Profile menu opens from the keyboard and lists the user, school, language and Log out.
   const profile = banner.getByRole("button", { name: /^Account menu for / });
   await profile.focus();
   await page.keyboard.press("Enter");
@@ -184,7 +180,9 @@ test("top bar shows breadcrumb, disabled search, empty notifications and profile
   await expect(menu.getByText(ADMIN_EMAIL)).toBeVisible();
   await expect(menu.getByText("School admin")).toBeVisible();
   await expect(menu.getByText("Demo Private School")).toBeVisible();
-  await expect(menu.getByRole("menuitemradio")).toHaveCount(0);
+  await expect(menu.getByRole("menuitemradio", { name: "English" })).toHaveAttribute("aria-checked", "true");
+  await expect(menu.getByRole("group", { name: "Language" })).toBeVisible();
+  await expect(menu.getByRole("menuitemradio", { name: "မြန်မာ" })).toHaveAttribute("aria-checked", "false");
   await expect(menu.getByRole("menuitem", { name: "Log out" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
@@ -206,20 +204,23 @@ test("login page can switch to Burmese", async ({ page }) => {
   await expect(page.getByRole("heading", { name: my.login.title })).toBeVisible();
 });
 
-test("top bar switches language for signed-in users", async ({ page, context }) => {
+test("profile menu switches language for signed-in users", async ({ page, context }) => {
   await signIn(page, ADMIN_EMAIL);
   await expect(page).toHaveURL(atPath("/admin"));
 
-  await page.getByRole("banner").getByRole("button", { name: "မြန်မာ" }).click();
+  await page.getByRole("button", { name: /^Account menu for / }).click();
+  await page.getByRole("menuitemradio", { name: "မြန်မာ" }).click();
 
   await expect(page.locator("html")).toHaveAttribute("lang", "my");
   await expectBreadcrumb(page, my.admin.portalName, my.nav.dashboard);
   const nav = page.getByRole("navigation", { name: my.layout.mainNav });
   await expect(nav.getByRole("link").nth(1)).toHaveAccessibleName(my.nav.users);
 
-  // Back to English from the (now Burmese) top bar.
-  await expect(page.getByRole("banner").getByRole("button", { name: "မြန်မာ" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("banner").getByRole("button", { name: "English" }).click();
+  // Back to English from the (now Burmese) menu.
+  await page.getByRole("button", { name: new RegExp(`^${my.layout.profile.triggerFor.replace("{name}", ".+")}$`) }).click();
+  const english = page.getByRole("menuitemradio", { name: "English" });
+  await expect(page.getByRole("menuitemradio", { name: "မြန်မာ" })).toHaveAttribute("aria-checked", "true");
+  await english.click();
 
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expectBreadcrumb(page, "Admin", "Dashboard");

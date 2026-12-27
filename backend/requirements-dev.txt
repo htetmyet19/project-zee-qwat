@@ -2,4 +2,3 @@
 pytest>=8
 pytest-django>=4.9
 freezegun>=1.5
-pytest-xdist>=3.6

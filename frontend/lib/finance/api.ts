@@ -97,20 +97,15 @@ export function useAction() {
 
 export type MoneyAccount = Ref & { kind: "cash" | "bank" | "wallet"; is_active: boolean; number: string; qr: boolean };
 export type Lookups = {
-  years: (Ref & { start: string; end: string })[];
-  grades: Ref[];
-  branches: Ref[];
-  fee_categories: (Ref & { kind: string; one_time: boolean; optional: boolean })[];
   money_accounts: MoneyAccount[];
   expense_categories: Ref[];
   suppliers: Ref[];
   event_budgets: Ref[];
   accounts: (Ref & { type: string })[];
-  staff: Ref[];
   receipt_note: Both;
 };
 const EMPTY: Lookups = {
-  years: [], grades: [], branches: [], fee_categories: [], money_accounts: [], expense_categories: [], suppliers: [],
-  event_budgets: [], accounts: [], staff: [], receipt_note: { en: "", my: "" },
+  money_accounts: [], expense_categories: [], suppliers: [],
+  event_budgets: [], accounts: [], receipt_note: { en: "", my: "" },
 };
 export const useLookups = () => useApi<Lookups>("lookups").data ?? EMPTY;

@@ -3,8 +3,6 @@
 
 import { defineConfig, devices } from "@playwright/test";
 
-const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
-
 export default defineConfig({
   testDir: "e2e",
   // Tests sign in as different demo users; they share one database, so keep
@@ -15,16 +13,7 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
-    baseURL: BASE_URL,
-    // E2E_BROWSER=msedge or chrome uses the installed browser instead of Playwright's own.
-    channel: process.env.E2E_BROWSER,
-    // The tests read the English texts, whatever language the demo users prefer.
-    storageState: {
-      cookies: [
-        { name: "NEXT_LOCALE", value: "en", domain: new URL(BASE_URL).hostname, path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" },
-      ],
-      origins: [],
-    },
+    baseURL: "http://localhost:3000",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

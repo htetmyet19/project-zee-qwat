@@ -20,15 +20,10 @@ import { ME_QUERY_KEY } from "@/services/auth";
 export async function DashboardLayout({
   nav,
   portalName,
-  search,
-  notifications,
   children,
 }: {
   nav: NavItem[];
   portalName: string;
-  /** A portal's own search and bell; without them the shared "soon" versions show. */
-  search?: ReactNode;
-  notifications?: ReactNode;
   children: ReactNode;
 }) {
   const queryClient = new QueryClient();
@@ -48,7 +43,7 @@ export async function DashboardLayout({
       <div className="flex flex-1">
         <Sidebar items={items} portalName={portalName} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Header items={items} portalName={portalName} search={search} notifications={notifications} />
+          <Header items={items} portalName={portalName} />
           <main className="flex-1 p-(--space-4) md:p-(--space-6)">{children}</main>
         </div>
       </div>

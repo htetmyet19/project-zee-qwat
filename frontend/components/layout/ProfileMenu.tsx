@@ -1,10 +1,11 @@
 "use client";
 
-// Avatar button with the signed-in user's details and Log out. On phones it also
-// has the language choice, which is in the top bar on wider screens.
+// Avatar button with the signed-in user's details, the language choice and
+// Log out. Choosing a language switches the whole UI at once.
 
 import { ChevronDown, LogOut } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useId } from "react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ export function ProfileMenu() {
   const t = useTranslations();
   const locale = useLocale();
   const changeLocale = useChangeLocale();
+  const languageLabelId = useId();
   const { data: me } = useMe();
   const { logout, loggingOut, failed } = useLogout();
 
@@ -68,16 +70,27 @@ export function ProfileMenu() {
               <DropdownMenuSeparator />
             </>
           )}
-          <div className="md:hidden">
-            <DropdownMenuRadioGroup value={locale} aria-label={t("language.label")}>
-              {LANGUAGES.map(({ locale: value, label }) => (
-                <DropdownMenuRadioItem key={value} value={value} lang={value} onSelect={() => changeLocale(value)} className="px-(--space-2) py-(--space-2)">
-                  {t(`language.${label}`)}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-            <DropdownMenuSeparator />
-          </div>
+          <DropdownMenuLabel id={languageLabelId} className="px-(--space-2)">
+            {t("language.label")}
+          </DropdownMenuLabel>
+          {/* Named by the visible label above, so screen readers say "Language" once. */}
+          <DropdownMenuRadioGroup
+            value={locale}
+            onValueChange={(value) => {
+              const choice = LANGUAGES.find((language) => language.locale === value);
+              if (choice) {
+                changeLocale(choice.locale);
+              }
+            }}
+            aria-labelledby={languageLabelId}
+          >
+            {LANGUAGES.map(({ locale: value, label }) => (
+              <DropdownMenuRadioItem key={value} value={value} lang={value} className="px-(--space-2) py-(--space-2)">
+                {t(`language.${label}`)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={logout} disabled={loggingOut} className="px-(--space-2) py-(--space-2)">
             <LogOut aria-hidden />
             {loggingOut ? t("logout.inProgress") : t("logout.action")}
