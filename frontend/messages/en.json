@@ -344,6 +344,320 @@
         "title": "We couldn't load the audit log",
         "description": "Check your connection and try again."
       }
+    },
+    "academics": {
+      "fields": {
+        "nameMy": "Name in Burmese",
+        "room": "Room"
+      },
+      "terms": {
+        "action": "Terms",
+        "title": "Terms of {year}",
+        "empty": "No terms yet. A year can run without terms.",
+        "add": "Add term",
+        "edit": "Edit term",
+        "delete": "Delete term",
+        "deleteConfirm": "Delete {name}?",
+        "name": "Term name",
+        "start": "Start date",
+        "end": "End date",
+        "back": "Back to terms",
+        "caption": "Terms",
+        "loadError": "We couldn't load the terms."
+      },
+      "teacherInactive": "Teacher inactive",
+      "messages": {
+        "yearNameTaken": "An academic year with this name already exists.",
+        "endBeforeStart": "End date must be after the start date.",
+        "yearDatesExcludeRecords": "Some terms or enrolments fall outside these dates. Change them first.",
+        "outsideYear": "Dates must be inside the academic year.",
+        "termNameTaken": "This year already has a term with this name.",
+        "termOverlap": "This term overlaps another term in this year.",
+        "leftBeforeStart": "The leaving date can't be before the start date.",
+        "deleteCurrentYear": "You can't delete the current academic year.",
+        "gradeNameTaken": "A grade with this name already exists.",
+        "sectionNameTaken": "This grade already has a section with this name in this year.",
+        "subjectNameTaken": "A subject with this name already exists.",
+        "subjectCodeTaken": "A subject with this code already exists.",
+        "curriculumHasTeachers": "Remove the teacher assignments for the removed subjects first.",
+        "notInCurriculum": "This subject isn't in this grade's curriculum for this year.",
+        "subjectHasTeacher": "This subject already has a teacher in this section.",
+        "admissionNoTaken": "A student with this admission number already exists.",
+        "dobInFuture": "Date of birth can't be in the future.",
+        "accountTaken": "This account is already linked to another student.",
+        "unlinkFirst": "Unlink the current account first.",
+        "noAccount": "This student has no linked account.",
+        "alreadyEnrolled": "This student is already enrolled in this year.",
+        "rollNoTaken": "This roll number is already used in this section.",
+        "sectionOtherYear": "Choose a section in the same academic year.",
+        "studentInactive": "Activate this student before enrolling them."
+      },
+      "errors": {
+        "required": "This field is required.",
+        "tooLong": "This is too long.",
+        "invalidDate": "Enter a valid date.",
+        "endBeforeStart": "End date must be after the start date.",
+        "invalidNumber": "Enter a whole number in the allowed range.",
+        "dobInFuture": "Date of birth can't be in the future."
+      },
+      "deleteBlocked": "Can't delete this. It is still used by: {list}",
+      "usedBy": {
+        "term": "terms ({count})",
+        "section": "sections ({count})",
+        "curriculumentry": "curriculum subjects ({count})",
+        "teachingassignment": "teacher assignments ({count})",
+        "enrollment": "enrolments ({count})"
+      },
+      "gender": {
+        "male": "Male",
+        "female": "Female",
+        "other": "Other"
+      },
+      "subtitle": "Set up academic years, classes, subjects and teachers.",
+      "tabs": {
+        "label": "Academic setup",
+        "years": "Academic years",
+        "classes": "Grades & sections",
+        "subjects": "Subjects & curriculum",
+        "allocation": "Teacher allocation"
+      },
+      "forbidden": {
+        "title": "You don't have access to academic setup",
+        "description": "Only school admins can manage academic setup. Ask your school admin if you need access."
+      },
+      "loadError": {
+        "title": "We couldn't load the academic years",
+        "description": "Check your connection and try again."
+      },
+      "yearSelect": {
+        "label": "Academic year",
+        "current": "{name} (current)"
+      },
+      "actions": {
+        "label": "Actions",
+        "edit": "Edit",
+        "delete": "Delete",
+        "save": "Save",
+        "saving": "Saving…"
+      },
+      "saveFailed": "We couldn't save this. Check your connection and try again.",
+      "deleteModal": {
+        "description": "This can't be undone.",
+        "confirm": "Delete",
+        "deleting": "Deleting…",
+        "failed": "We couldn't delete this. Check your connection and try again."
+      },
+      "years": {
+        "title": "Academic years",
+        "caption": "Academic years",
+        "add": "Add year",
+        "edit": "Edit year",
+        "name": "Name",
+        "nameHint": "For example 2026–2027",
+        "start": "Start date",
+        "end": "End date",
+        "status": "Status",
+        "current": "Current",
+        "setCurrent": "Set as current",
+        "setCurrentTitle": "Set {name} as the current year?",
+        "setCurrentConfirm": "Students, classes and teachers will use {name} as the current year.",
+        "setCurrentFailed": "We couldn't change the current year. Check your connection and try again.",
+        "deleteTitle": "Delete {name}?"
+      },
+      "grades": {
+        "title": "Grades and their sections",
+        "add": "Add grade",
+        "edit": "Edit grade",
+        "name": "Name",
+        "order": "Order",
+        "orderHint": "Grades are listed by this number, lowest first.",
+        "orderLabel": "Order {order}",
+        "deleteTitle": "Delete {name}?",
+        "noSections": "No sections in {year} yet.",
+        "loadError": "We couldn't load the grades and sections."
+      },
+      "sections": {
+        "add": "Add section",
+        "edit": "Edit section",
+        "name": "Section name",
+        "nameHint": "For example A",
+        "classTeacher": "Class teacher",
+        "none": "None",
+        "noTeacher": "No class teacher",
+        "teacherInactiveOption": "{name} (Teacher inactive)",
+        "room": "Room {room}",
+        "context": "{grade}, {year}",
+        "deleteTitle": "Delete {name}?"
+      },
+      "subjects": {
+        "title": "Subjects",
+        "caption": "Subjects",
+        "add": "Add subject",
+        "edit": "Edit subject",
+        "name": "Subject name",
+        "code": "Code",
+        "codeHint": "For example MAT",
+        "deleteTitle": "Delete {name}?",
+        "loadError": "We couldn't load the subjects and curriculum."
+      },
+      "curriculum": {
+        "title": "Curriculum for {year}",
+        "description": "Tick the subjects each grade takes in {year}.",
+        "caption": "Subjects for each grade",
+        "grade": "Grade",
+        "cell": "{subject} for {grade}",
+        "save": "Save changes",
+        "unsaved": "Unsaved changes: {grades}",
+        "saved": "Changes saved.",
+        "saveError": "{grade}: {message}",
+        "notLoaded": "Not all of this year's curriculum has loaded, so changes can't be saved. Reload the page and try again."
+      },
+      "allocation": {
+        "section": "Section",
+        "listLabel": "Subjects and teachers of {section}",
+        "teacherFor": "Teacher for {subject}",
+        "notAssigned": "Not assigned",
+        "noCurriculum": "Choose the subjects for {grade} first",
+        "noTeachers": "There are no active teachers yet. Add faculty accounts on the Users page.",
+        "loadError": "We couldn't load the teacher allocation.",
+        "save": "Save changes",
+        "unsaved": "Unsaved changes: {subjects}",
+        "saved": "Changes saved.",
+        "reloadFailed": "The changes were saved, but we couldn't reload the teachers. Reload the page before making more changes."
+      },
+      "setup": {
+        "year": {
+          "title": "Create an academic year first",
+          "description": "Grades, sections and subjects are set up for an academic year.",
+          "action": "Go to academic years"
+        },
+        "grade": {
+          "title": "Add your grades first",
+          "description": "Every section belongs to a grade, for example Grade 5.",
+          "action": "Go to grades & sections"
+        },
+        "section": {
+          "title": "Add sections to your grades first",
+          "description": "Students and teachers are assigned to sections.",
+          "action": "Go to grades & sections"
+        },
+        "subject": {
+          "title": "Add your subjects first",
+          "description": "Each grade's curriculum is chosen from the school's subjects.",
+          "action": "Go to subjects & curriculum"
+        },
+        "curriculum": {
+          "title": "Choose each grade's subjects first",
+          "description": "Teachers are assigned to the subjects in a grade's curriculum.",
+          "action": "Go to subjects & curriculum"
+        }
+      }
+    },
+    "students": {
+      "fields": {
+        "admissionDate": "Admission date"
+      },
+      "enrol": {
+        "startDate": "Start date",
+        "startDateHint": "The first day in this class.",
+        "inClassFrom": "In this class from {date}",
+        "title": "Enrol in {year}",
+        "changeTitle": "Change section in {year}",
+        "section": "Section",
+        "chooseSection": "Choose a section",
+        "rollNo": "Roll number",
+        "noCurrentYear": "Set a current academic year first",
+        "noCurrentYearHint": "Students are enrolled in the current academic year."
+      },
+      "leave": {
+        "action": "Mark as left",
+        "editAction": "Change leaving date",
+        "title": "Left school",
+        "date": "Left school on",
+        "hint": "The last day the student attended. The student record and class history are kept.",
+        "save": "Save leaving date",
+        "clear": "Clear leaving date"
+      },
+      "leftBadge": "Left {date}",
+      "leavesBadge": "Leaves {date}",
+      "subtitle": "Add student records, enrol students in sections and link their logins.",
+      "create": "Create student",
+      "search": {
+        "label": "Search students",
+        "placeholder": "Search by admission number or name"
+      },
+      "filters": {
+        "grade": "Grade",
+        "allGrades": "All grades",
+        "section": "Section",
+        "allSections": "All sections",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "clear": "Clear filters"
+      },
+      "table": {
+        "caption": "Students",
+        "admissionNo": "Admission no.",
+        "name": "Name",
+        "class": "Class",
+        "rollNo": "Roll no.",
+        "login": "Login",
+        "status": "Status"
+      },
+      "notEnrolled": "Not enrolled",
+      "noLogin": "No login",
+      "empty": {
+        "filtered": "No students match these filters",
+        "filteredHint": "Try another search or clear the filters.",
+        "none": "Create your first student",
+        "noneHint": "Add a student record, then enrol the student in a section."
+      },
+      "forbidden": {
+        "title": "You don't have access to student records",
+        "description": "Only school admins can manage student records. Ask your school admin if you need access."
+      },
+      "loadError": {
+        "title": "We couldn't load the students",
+        "description": "Check your connection and try again."
+      },
+      "form": {
+        "createTitle": "Create student",
+        "editTitle": "Edit student",
+        "admissionNo": "Admission number",
+        "fullName": "Full name",
+        "dateOfBirth": "Date of birth",
+        "gender": "Gender",
+        "genderPlaceholder": "Choose gender",
+        "isActive": "Active",
+        "isActiveHint": "Only active students can be enrolled. An inactive student's record and class history are kept."
+      },
+      "detail": {
+        "class": "Class in {year}",
+        "noCurrentYear": "There is no current academic year.",
+        "loadError": "We couldn't load this student."
+      },
+      "actions": {
+        "enrol": "Enrol",
+        "changeSection": "Change section",
+        "linkAccount": "Link account",
+        "unlinkAccount": "Unlink account"
+      },
+      "link": {
+        "title": "Link account",
+        "description": "Choose the student login that belongs to {name}.",
+        "account": "Student account",
+        "choose": "Choose an account",
+        "none": "No unlinked student accounts. Create one in Users",
+        "goToUsers": "Go to users",
+        "linking": "Linking…",
+        "loadError": "We couldn't load the student accounts."
+      },
+      "unlink": {
+        "title": "Unlink {email}?",
+        "description": "{name} will no longer be linked to this login. The account itself isn't deleted.",
+        "unlinking": "Unlinking…"
+      },
+      "deleteTitle": "Delete {name}?"
     }
   },
   "audit": {
@@ -356,6 +670,52 @@
         "deactivated": "Account deactivated",
         "password_reset": "Password reset",
         "account_set_up": "Account set up"
+      },
+      "academic_year": {
+        "created": "Academic year created",
+        "updated": "Academic year updated",
+        "deleted": "Academic year deleted",
+        "set_current": "Current academic year set"
+      },
+      "term": {
+        "created": "Term created",
+        "updated": "Term updated",
+        "deleted": "Term deleted"
+      },
+      "grade": {
+        "created": "Grade created",
+        "updated": "Grade updated",
+        "deleted": "Grade deleted"
+      },
+      "section": {
+        "created": "Section created",
+        "updated": "Section updated",
+        "deleted": "Section deleted"
+      },
+      "subject": {
+        "created": "Subject created",
+        "updated": "Subject updated",
+        "deleted": "Subject deleted"
+      },
+      "curriculum": {
+        "updated": "Curriculum updated"
+      },
+      "teaching_assignment": {
+        "created": "Teacher assignment created",
+        "updated": "Teacher assignment updated",
+        "deleted": "Teacher assignment deleted"
+      },
+      "student": {
+        "created": "Student record created",
+        "updated": "Student record updated",
+        "deleted": "Student record deleted",
+        "account_linked": "Student account linked",
+        "account_unlinked": "Student account unlinked"
+      },
+      "enrollment": {
+        "created": "Enrolment created",
+        "updated": "Enrolment updated",
+        "deleted": "Enrolment deleted"
       }
     },
     "fields": {
@@ -363,7 +723,30 @@
       "full_name": "Full name",
       "phone": "Phone",
       "role": "Role",
-      "preferred_language": "Preferred language"
+      "preferred_language": "Preferred language",
+      "name": "Name",
+      "name_my": "Name in Burmese",
+      "start_date": "Start date",
+      "end_date": "End date",
+      "academic_year": "Academic year",
+      "order": "Order",
+      "grade": "Grade",
+      "room": "Room",
+      "class_teacher": "Class teacher",
+      "code": "Code",
+      "subjects": "Subjects",
+      "section": "Section",
+      "subject": "Subject",
+      "teacher": "Teacher",
+      "admission_no": "Admission number",
+      "date_of_birth": "Date of birth",
+      "gender": "Gender",
+      "admission_date": "Admission date",
+      "is_active": "Active",
+      "is_current": "Current year",
+      "user": "Linked account",
+      "student": "Student",
+      "roll_no": "Roll number"
     }
   },
   "parents": {

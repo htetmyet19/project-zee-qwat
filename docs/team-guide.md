@@ -132,6 +132,85 @@ Fresh greens with padauk-flower yellow. The full rules are in [`docs/design/desi
 - **Shared contract:** `GET /api/auth/me/` returns the signed-in user (`id`, `email`, `full_name`, `role`, `preferred_language`, `school`). On the frontend use `useMe()`.
 - **Never commit** `.env`, passwords, API keys or the planning PDFs.
 
+## 7a. Academic data: use the helpers
+
+Admin owns years, terms, grades, sections, subjects, the curriculum, teacher allocation, student records and enrolment. Your module reads them **only through these helpers**.
+
+- **The rule:** don't query the `academics` or `students` tables yourself for these questions. If you need a new question answered, ask the Admin owner to add a helper.
+- Every helper filters by school. Where a helper takes `year`, leaving it out means the school's **current year**. With no current year you get an empty list, `None`, `False` or `0`, never an error.
+- "Today" is the server's date in Myanmar time (`timezone.localdate()`, `Asia/Yangon`).
+
+**`apps.academics.selectors`**
+
+| Helper | Returns |
+|---|---|
+| `current_academic_year(school)` | The year marked current, or `None`. |
+| `current_term(school, on_date=None)` | The current year's term that contains `on_date` (default: today). `None` between terms, outside the year, or with no current year. |
+| `terms_for_year(school, year=None)` | The year's terms, by start date. A year may have no terms. |
+| `teacher_assignments(user, year=None)` | What `user` teaches: one `TeachingAssignment` (section + subject) per row, by section then subject. |
+| `sections_for_teacher(user, year=None)` | The teacher's sections (see the teacher rule below), each once. |
+| `assignment_for(user, section, subject)` | `user`'s assignment for that subject in that section, or `None`. The section fixes the year. |
+
+```python
+from apps.academics.selectors import current_term, teacher_assignments
+
+term = current_term(request.user.school)          # None during a holiday
+for a in teacher_assignments(request.user):
+    print(a.section.display_name, a.subject.name)  # "Grade 5 A Mathematics"
+```
+
+**`apps.students.selectors`**
+
+| Helper | Returns |
+|---|---|
+| `current_enrollment(student, year=None)` | The student's enrolment in the year, or `None`. Includes one with a leaving date. |
+| `students_in_section(section, on_date=None)` | The class list, by roll number (students without one last), then name. Each student has a `roll` attribute. Date rules below. |
+| `students_in_grade(grade, year=None, on_date=None)` | Every student of the grade in the year, across its sections, by name. Same date rules. |
+| `admission_year(student)` | The year of the student's first enrolment, or `None` if never enrolled. It doesn't read `admission_date`. |
+| `teacher_can_see_student(user, student, year=None)` | `True` if the student is enrolled in the year in one of the teacher's sections. Never across schools. |
+| `students_for_teacher(user, year=None)` | Exactly the students `teacher_can_see_student` allows, each once, by name. |
+| `student_for_user(user)` | The student record linked to a student login, or `None`. |
+| `enrolled_student_count(school, year=None)` | Active students enrolled in the year who haven't left. The admin dashboard shows this number. |
+
+```python
+from apps.students.selectors import current_enrollment, student_for_user, students_in_section
+
+student = student_for_user(request.user)          # Students and Parents portals
+enrolment = current_enrollment(student) if student else None
+for s in students_in_section(section, on_date=day):   # attendance for one day
+    print(s.roll, s.full_name)
+```
+
+**Dates**
+- A student is **on roll on a date D** when `start_date ≤ D ≤ end_date`, where an empty `end_date` means the **enrolment's year's end date**. So D must also be inside that year. `end_date` is the **last day at school**, so the student is still on roll that day.
+- `students_in_section` / `students_in_grade` **without a date** give the current list: active students who haven't left before today. Start dates are ignored, so a class set up before the year starts is listed in full.
+- **With a date**, only the dates decide (`is_active` is ignored), so a past day's list stays the same after a student is deactivated. A date outside the year (before it starts or after it ends) gives an empty list, even for students with no leaving date.
+- A student has **one enrolment per year**. If they change section mid-year, the helpers show only the latest section; the audit log has the history.
+
+**The teacher rule**
+- A teacher's sections are those where they **teach a subject or are the class teacher**. `sections_for_teacher`, `teacher_can_see_student` and `students_for_teacher` follow this rule. Dates and `is_active` don't matter here, so a teacher can still see a student who left (for marks and history).
+- Rights to a **subject** come only from an assignment. **One teacher per subject per section:** a subject in a section has at most one teacher, so `assignment_for` returns that one assignment or `None`. Being the class teacher alone gives no rights to a subject.
+- A deactivated teacher keeps their assignments (history isn't rewritten), so the helpers still return them. An inactive teacher can't sign in anyway.
+- Faculty examples:
+  - one class: `section = get_object_or_404(sections_for_teacher(request.user), pk=section_id)`
+  - marks and homework: `assignment_for(request.user, section, subject)`, and answer 404 when it is `None`
+  - one student: `teacher_can_see_student(request.user, student)`, and answer 404 when it is `False`
+  - a class list: `students_in_section(section)` (not `students_for_teacher`, which mixes all the teacher's sections)
+
+**Finance notes**
+- Bill a grade: `students_in_grade(grade, year)` (add `on_date=` for who was on roll on a billing date).
+- Admission fee: charge it when `admission_year(student) == year`.
+- Pro-rating: use `enrollment.start_date` (a mid-year joiner starts later) and `enrollment.end_date` (the last day at school). Get the enrolment with `current_enrollment(student, year)`.
+
+**Burmese names**
+- Years, terms, grades, sections and subjects have an optional `name_my`. The API also sends `display_name_my`, `grade_name_my`, `subject_name_my` and `section_name_my`, which are never blank (each part falls back to the English name).
+- **Display rule:** when the UI language is Burmese and the Burmese value isn't blank, show it; otherwise show the English one.
+- `section.display_name` is the grade and section name, e.g. "Grade 5 A".
+
+**Building on these tables**
+- A model of yours that points at `Term` (or any academic or student table) uses `on_delete=models.PROTECT`, so the admin can't delete a term your records depend on.
+- For audited, school-scoped CRUD, you can reuse `AuditedSchoolViewSet` from `apps/schools/api_base.py`. It scopes every view to the user's school, writes the audit log, and turns blocked deletes and database races into `400 {"detail": ...}`. Set `audit_name` and `audit_fields` (add your actions to `AuditAction`), and your own `permission_classes`: the default is `IsSchoolAdmin`.
+
 ## 8. Tests
 
 - Backend: write pytest tests first, in `backend/tests/`.
