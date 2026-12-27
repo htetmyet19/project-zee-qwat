@@ -16,6 +16,35 @@ export const AUDIT_ACTIONS = [
   "user.deactivated",
   "user.password_reset",
   "user.account_set_up",
+  // Academic setup and student records (admin slice 3).
+  "academic_year.created",
+  "academic_year.updated",
+  "academic_year.deleted",
+  "academic_year.set_current",
+  "term.created",
+  "term.updated",
+  "term.deleted",
+  "grade.created",
+  "grade.updated",
+  "grade.deleted",
+  "section.created",
+  "section.updated",
+  "section.deleted",
+  "subject.created",
+  "subject.updated",
+  "subject.deleted",
+  "curriculum.updated",
+  "teaching_assignment.created",
+  "teaching_assignment.updated",
+  "teaching_assignment.deleted",
+  "student.created",
+  "student.updated",
+  "student.deleted",
+  "student.account_linked",
+  "student.account_unlinked",
+  "enrollment.created",
+  "enrollment.updated",
+  "enrollment.deleted",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -25,10 +54,40 @@ export function isAuditAction(value: string): value is AuditAction {
 }
 
 /**
- * The user fields an audit entry's `changes` can hold (`EDITABLE_FIELDS` in
- * backend/apps/accounts/services.py). Labels live under `audit.fields`.
+ * The fields an audit entry's `changes` can hold: users (`EDITABLE_FIELDS` in
+ * backend/apps/accounts/services.py), then the academic records (each
+ * viewset's `audit_fields`; a link's `user` holds the account's email).
+ * Labels live under `audit.fields`.
  */
-export const AUDIT_FIELDS = ["email", "full_name", "phone", "role", "preferred_language"] as const;
+export const AUDIT_FIELDS = [
+  "email",
+  "full_name",
+  "phone",
+  "role",
+  "preferred_language",
+  "name",
+  "name_my",
+  "start_date",
+  "end_date",
+  "academic_year",
+  "order",
+  "grade",
+  "room",
+  "class_teacher",
+  "code",
+  "subjects",
+  "section",
+  "subject",
+  "teacher",
+  "admission_no",
+  "date_of_birth",
+  "gender",
+  "admission_date",
+  "is_active",
+  "user",
+  "student",
+  "roll_no",
+] as const;
 
 export type AuditField = (typeof AUDIT_FIELDS)[number];
 

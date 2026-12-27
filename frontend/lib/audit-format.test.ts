@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { AuditLog } from "@/types/api";
 
-import { AUDIT_ACTIONS, type AuditLabels, auditTargetName, formatChanges, isAuditAction } from "./audit-format";
+import en from "@/messages/en.json";
+import my from "@/messages/my.json";
+
+import { AUDIT_ACTIONS, AUDIT_FIELDS, type AuditLabels, auditTargetName, formatChanges, isAuditAction } from "./audit-format";
 
 // A stand-in for next-intl's t(): shows which label was asked for.
 const labels: AuditLabels = {
@@ -94,9 +97,86 @@ describe("AUDIT_ACTIONS", () => {
       "user.deactivated",
       "user.password_reset",
       "user.account_set_up",
+      "academic_year.created",
+      "academic_year.updated",
+      "academic_year.deleted",
+      "academic_year.set_current",
+      "term.created",
+      "term.updated",
+      "term.deleted",
+      "grade.created",
+      "grade.updated",
+      "grade.deleted",
+      "section.created",
+      "section.updated",
+      "section.deleted",
+      "subject.created",
+      "subject.updated",
+      "subject.deleted",
+      "curriculum.updated",
+      "teaching_assignment.created",
+      "teaching_assignment.updated",
+      "teaching_assignment.deleted",
+      "student.created",
+      "student.updated",
+      "student.deleted",
+      "student.account_linked",
+      "student.account_unlinked",
+      "enrollment.created",
+      "enrollment.updated",
+      "enrollment.deleted",
     ]);
     expect(isAuditAction("user.created")).toBe(true);
+    expect(isAuditAction("academic_year.set_current")).toBe(true);
     expect(isAuditAction("all")).toBe(false);
     expect(isAuditAction("toString")).toBe(false);
+  });
+});
+
+/** The value at a dotted path ("user.created") of a messages object. */
+function label(messages: object, path: string): unknown {
+  return path.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], messages);
+}
+
+describe("audit labels", () => {
+  it("has an English and a Burmese label for every action", () => {
+    for (const action of AUDIT_ACTIONS) {
+      expect(typeof label(en.audit.actions, action), action).toBe("string");
+      expect(typeof label(my.audit.actions, action), action).toBe("string");
+    }
+  });
+
+  it("labels every field an entry's changes can hold, including the academic records' fields", () => {
+    expect(AUDIT_FIELDS).toEqual(
+      expect.arrayContaining([
+        "name",
+        "name_my",
+        "start_date",
+        "end_date",
+        "academic_year",
+        "order",
+        "grade",
+        "room",
+        "class_teacher",
+        "code",
+        "subjects",
+        "section",
+        "subject",
+        "teacher",
+        "admission_no",
+        "full_name",
+        "date_of_birth",
+        "gender",
+        "admission_date",
+        "is_active",
+        "user",
+        "student",
+        "roll_no",
+      ]),
+    );
+    for (const field of AUDIT_FIELDS) {
+      expect(typeof label(en.audit.fields, field), field).toBe("string");
+      expect(typeof label(my.audit.fields, field), field).toBe("string");
+    }
   });
 });
