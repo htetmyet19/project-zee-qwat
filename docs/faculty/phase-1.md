@@ -5,9 +5,9 @@ Status on 27 December 2026. The module reaches `main` in two pull requests, as a
 | Pull request | When | What |
 |---|---|---|
 | **PR 1** (this one) | now | All 13 Faculty screens in English and Burmese, on **sample data**. No backend. |
-| **PR 2** | after Admin's academic setup is in `main` | The Faculty backend, on Admin's tables. |
+| **PR 2** | after PR 1 is merged | The Faculty backend, on Admin's tables. |
 
-In PR 1 nothing is saved or sent. A label on every page says so. Changes stay in the browser's memory, and reloading the page starts the demo again. Production builds refuse the sample data unless `NEXT_PUBLIC_FACULTY_SAMPLE_DATA=1` is set for a demo, the same rule as in the Students module.
+In PR 1 nothing is saved or sent. A label on every page says so. Changes stay in the browser's memory. Reloading the page, logging out or leaving the portal starts the demo again. Production builds refuse the sample data unless `NEXT_PUBLIC_FACULTY_SAMPLE_DATA=1` is set for a demo, the same rule as in the Students module.
 
 ## Run it
 
@@ -38,7 +38,7 @@ Requests, marks and messages that go to the school office stay "waiting", becaus
 ## Made for teachers who are new to systems like this
 
 - **Home** shows the next class, six large task buttons with what is waiting, today's classes and the two latest announcements.
-- **Search** (on Home for now) finds students, classes, homework and tasks. Before typing, it lists everything a teacher can do. It accepts English, Burmese, Burmese digits and short forms such as `5a`. It runs in the browser on lists the teacher may already see, so it needs no new API and cannot show other classes. The words behind each task are in `_lib/search.ts`: add the words your teachers really use.
+- **Search** (on Home for now) finds students, classes, homework and tasks. Before typing, it lists everything a teacher can do. It accepts English, Burmese, Burmese digits and short forms such as `10a`. It runs in the browser on lists the teacher may already see, so it needs no new API and cannot show other classes. The words behind each task are in `_lib/search.ts`: add the words your teachers really use.
 - **The menu** starts with daily work. Page titles are the same as the menu labels.
 - **Dates** are shown in words. Browsers write them as day/month or month/day, which is easy to misread.
 - Teachers read "school office" (ကျောင်းရုံးခန်း) where the team says Admin.
@@ -57,6 +57,8 @@ Everything is inside `frontend/app/faculty/`, like Parents and Students.
 | `attendance.ts`, `marks.ts`, `dates.ts`, `digits.ts`, `errors.ts`, `search.ts` | Rules and helpers, with unit tests |
 | `nav.ts`, `hooks/` | Sidebar items; formatting, unsaved-work warning, values in the address |
 
+Pages that read the address (attendance, timetable, announcements, student records) have a `<Suspense>` boundary, and a wrong date in the address opens today. A confirm window gives the focus back to the button that opened it: pass that button's ref as `returnFocusTo`.
+
 The list of paths is the `ROUTES` table in `sample-api.ts`.
 
 Faculty uses the shared `Modal`, `ToneBadge`, `EmptyState`, `Loading` and `useUrlFilters`. It keeps a small `Card` and `QueryState` (loading, error with retry, or data) in `_components/ui.tsx`, because there are no shared ones yet. In a form window, once something is typed only Cancel closes it, so a stray tap outside does not throw the text away.
@@ -65,13 +67,12 @@ Faculty uses the shared `Modal`, `ToneBadge`, `EmptyState`, `Loading` and `useUr
 
 Faculty needs these changes in shared files. PR 1 does not touch those files.
 
-1. **Needed for the tests:** `exact: true` on the Home link in `e2e/foundation.spec.ts`. Faculty's menu also has "Homework", so `name: "Home"` finds two links and the foundation test fails for the faculty role.
-2. Let a portal pass its own search box to the top bar. `FacultySearch` is ready and sits on Home until then.
-3. Let a portal pass its own notifications bell to the top bar. `FacultyBell` is ready and not used until then.
-4. Optional group headings in the sidebar (Faculty has 14 items).
-5. Bigger tap targets (44 px) for menu links on phones.
-6. Password change and "sign out other devices" in the shared `accounts` app.
-7. Proposals: a shared Ruff configuration, and an isolated browser test run with its own database and ports.
+1. Let a portal pass its own search box to the top bar. `FacultySearch` is ready and sits on Home until then.
+2. Let a portal pass its own notifications bell to the top bar. Faculty's bell is in Git history (`FacultyBell.tsx` at `9b95dc5`), and so are the password and sign-in texts.
+3. Optional group headings in the sidebar (Faculty has 14 items).
+4. Bigger tap targets (44 px) for menu links on phones.
+5. Password change and "sign out other devices" in the shared `accounts` app.
+6. Proposals: a shared Ruff configuration, and an isolated browser test run with its own database and ports.
 
 One question about shared behaviour: when a session ends, `app/providers.tsx` clears everything and opens the sign-in page. A teacher who is typing marks at that moment will lose what was not saved. Should the app warn first, or keep the work until the same teacher signs in again?
 
@@ -79,12 +80,11 @@ One question about shared behaviour: when a session ends, `app/providers.tsx` cl
 
 The finished Django backend (attendance, homework, exams and marks, requests, private files, with 69 tests) stays in Git history at commit `3f275ce`. It had its own student and class tables, so it cannot go in as it is. PR 2 follows section 3e of issue #8: Admin's academic tables become the only source, read through Admin's helpers.
 
-Admin Part 2 is in `main` since 27 December. PR 2 still waits for the next Admin part, the academic setup (`docs/superpowers/plans/2026-12-27-academic-setup.md`).
+The academic setup is in `main` since 27 December (pull request #10), so PR 2 can start after PR 1 is merged. Its read helpers are in section 7a of `docs/team-guide.md`. The Git lead's comment of 27 December on issue #8 lists what it now covers, including terms, rooms, Burmese names and join dates, and which helper replaces each function of our `directory.py`.
 
 To settle with the Git lead first:
 
 - Who owns exams, papers and duties: Faculty or Admin.
-- Terms: the academic setup has years only, and these screens show terms.
 - Student hand-ins (with the Students module), shared file storage, and class announcements.
 - Record IDs: Admin uses numbers, these screens use text.
 
@@ -99,7 +99,7 @@ An AI wrote the Burmese in the `faculty` section of `frontend/messages/my.json`.
 - Exam words: စာမေးပွဲ ကြီးကြပ်သူ, စာမေးပွဲ ကြီးကြပ်ရေးမှူး, မေးခွန်းလွှာ
 - Leave types: ရှောင်တခင်ခွင့်, ဆေးလက်မှတ်ခွင့်, လုပ်သက်ခွင့်
 - Safeguarding: ကလေးသူငယ် ဘေးကင်းရေး, and the instructions beside it
-- New in this pull request: the sample-data label, and the "coming soon" text about passwords on the Settings page
+- New in this pull request: the sample-data label, "Exam room" (စာမေးပွဲခန်း), and the "coming soon" text about passwords on the Settings page
 - Grade names (ပဉ္စမတန်း and so on) against the names your school uses
 
 ## Known limits
