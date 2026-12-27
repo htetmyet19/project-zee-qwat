@@ -280,6 +280,16 @@ describe("StatCard", () => {
     expect(host.querySelector('[aria-busy="true"]')).not.toBeNull();
   });
 
+  it("shows a preformatted value and a note below the pair", () => {
+    render(<StatCard label="Finance approvals waiting" value="50+" note="2 need you" icon={GraduationCap} />);
+    const term = host.querySelector("dt")!;
+    expect(term.nextElementSibling!.tagName).toBe("DD");
+    expect(term.nextElementSibling!.textContent).toBe("50+");
+    expect(host.textContent).toContain("2 need you");
+    expect(host.querySelector("dl")!.textContent).not.toContain("2 need you");
+    expect(host.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
   it("uses only theme tokens", () => {
     render(<StatCard label="Total staff" value={0} icon={GraduationCap} />);
     expect(host.querySelector("dd")!.textContent).toBe("0");

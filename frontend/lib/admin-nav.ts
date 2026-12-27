@@ -36,7 +36,7 @@ export const ADMIN_NAV: NavItem[] = [
   { key: "attendance", href: "/admin/attendance", icon: CalendarCheck, built: false },
   { key: "timetable", href: "/admin/timetable", icon: CalendarClock, built: false },
   { key: "exams", href: "/admin/exams", icon: ClipboardCheck, built: false },
-  { key: "finance", href: "/admin/finance", icon: Wallet, built: false },
+  { key: "finance", href: "/admin/finance", icon: Wallet, built: true },
   { key: "communication", href: "/admin/communication", icon: MessageSquare, built: false },
   { key: "reports", href: "/admin/reports", icon: ChartColumn, built: false },
   { key: "settings", href: "/admin/settings", icon: Settings, built: false },

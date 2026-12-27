@@ -1,7 +1,7 @@
 "use client";
 
-// Admin dashboard: the school's active student, teacher and staff counts,
-// then the welcome.
+// Admin dashboard: the school's active student, teacher and staff counts and
+// the Finance approvals waiting, then the welcome.
 
 import { BriefcaseBusiness, ChartColumn, GraduationCap, Presentation, ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { useDashboardSummary } from "@/services/admin-users";
 import { useMe } from "@/services/auth";
+
+import { FinanceApprovalsCard } from "./FinanceApprovalsCard";
 
 export default function AdminDashboardPage() {
   const t = useTranslations("admin.dashboard");
@@ -46,12 +48,14 @@ export default function AdminDashboardPage() {
       </section>
     );
   } else {
-    // auto-fit: three across on a wide screen, one column on a phone.
+    // auto-fit: four across on a wide screen, one column on a phone. The
+    // Finance card reads its own query, so only this normal state shows it.
     stats = (
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-(--space-4)">
         <StatCard label={t("stats.students")} value={summary.data?.students} icon={GraduationCap} />
         <StatCard label={t("stats.teachers")} value={summary.data?.teachers} icon={Presentation} />
         <StatCard label={t("stats.staff")} value={summary.data?.staff} icon={BriefcaseBusiness} />
+        <FinanceApprovalsCard />
       </div>
     );
   }

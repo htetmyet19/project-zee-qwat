@@ -24,8 +24,14 @@ describe("ADMIN_NAV", () => {
     ]);
   });
 
-  it("marks the dashboard, users, students and academics as built", () => {
-    expect(ADMIN_NAV.filter((i) => i.built).map((i) => i.key)).toEqual(["dashboard", "users", "students", "academics"]);
+  it("marks the dashboard, users, students, academics and finance as built", () => {
+    expect(ADMIN_NAV.filter((i) => i.built).map((i) => i.key)).toEqual([
+      "dashboard",
+      "users",
+      "students",
+      "academics",
+      "finance",
+    ]);
   });
 
   it("gives every item its own href", () => {
