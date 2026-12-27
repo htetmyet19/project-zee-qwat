@@ -1,4 +1,8 @@
+from datetime import date
+
 import pytest
+from academic_factories import enrol, make_grade, make_section, make_student, make_year
+from django.utils import timezone
 from freezegun import freeze_time
 from rest_framework.test import APIClient
 
@@ -21,12 +25,27 @@ def test_audit_logs_own_school_with_filters(admin_client, school_admin, make_use
     assert row["actor"] == {"id": school_admin.id, "full_name": school_admin.full_name}
 
 
-def test_dashboard_counts_active_users_in_own_school(admin_client, make_user, other_school):
-    for i in range(3): make_user(email=f"s{i}@demo.test", role=Role.STUDENT, is_active=i != 0)
-    for i in range(2): make_user(email=f"f{i}@demo.test", role=Role.FACULTY)
-    make_user(email="fin@demo.test", role=Role.FINANCE)
-    make_user(email="s@other.test", role=Role.STUDENT, school=other_school)
-    assert admin_client.get("/api/admin/dashboard/summary/").data == {"students": 2, "teachers": 2, "staff": 2}
+def test_dashboard_students_are_active_records_enrolled_this_year(admin_client, school, other_school, make_user, monkeypatch):
+    monkeypatch.setattr(timezone, "localdate", lambda *a, **k: date(2026, 11, 2))
+    cur = make_year(school); prev = make_year(school, "2025–2026", date(2025, 6, 1), date(2026, 3, 31), is_current=False)
+    grade = make_grade(school); now, before = make_section(cur, grade), make_section(prev, grade)
+    for i in range(3): enrol(make_student(school, f"DPS-{i}"), now)
+    enrol(make_student(school, "DPS-6"), now, end_date=date(2026, 10, 31))   # left before today: not counted
+    enrol(make_student(school, "DPS-8", is_active=False), now)     # inactive: not counted
+    enrol(make_student(school, "DPS-9"), before)                   # last year only: not counted
+    make_student(school, "DPS-7")                                  # not enrolled: not counted
+    make_user("s@demo.test", role=Role.STUDENT)                    # a login is not a student record
+    enrol(make_student(other_school), make_section(make_year(other_school), make_grade(other_school)))
+    for i in range(2): make_user(f"f{i}@demo.test", role=Role.FACULTY)
+    make_user("off@demo.test", role=Role.FACULTY, is_active=False)              # inactive teacher: not counted (Part 2 rule)
+    make_user("x@other.test", role=Role.FACULTY, school=other_school)          # other school: not counted
+    make_user("fin@demo.test", role=Role.FINANCE)
+    assert admin_client.get("/api/admin/dashboard/summary/").data == {"students": 3, "teachers": 2, "staff": 2}
+
+
+def test_dashboard_students_zero_without_current_year(admin_client, school):
+    enrol(make_student(school), make_section(make_year(school, is_current=False), make_grade(school)))
+    assert admin_client.get("/api/admin/dashboard/summary/").data["students"] == 0
 
 
 @pytest.mark.parametrize("url", URLS)
