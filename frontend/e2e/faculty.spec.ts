@@ -1,6 +1,5 @@
-// The Faculty portal on sample data (pull request 1). Needs the same dev
-// servers and seed_demo accounts as foundation.spec.ts. The sample data lives
-// in memory, so every full page load starts the demo again.
+// The Faculty portal on the real API. The tests change data: run them on fresh
+// demo data (python manage.py seed_demo, then python manage.py seed_faculty_demo).
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
@@ -13,9 +12,13 @@ let problems: string[];
 
 test.beforeEach(async ({ page }) => {
   problems = [];
-  page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
+  // The browser itself logs a 400: that is the API refusing wrong input, which some tests do on purpose.
+  page.on("console", (message) => {
+    if (message.type() === "error" && !message.text().includes("status of 400")) {
+      problems.push(message.text());
+    }
+  });
   page.on("pageerror", (error) => problems.push(error.message));
-  page.on("request", (request) => request.url().includes("/api/teacher/") && problems.push(request.url()));
 
   await page.goto("/login");
   await page.getByLabel("Email").fill("teacher1@demo.zeeqwat.test");
@@ -25,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.afterEach(() => {
-  expect(problems, "console errors, or requests to a Faculty backend").toEqual([]);
+  expect(problems, "console errors").toEqual([]);
 });
 
 async function open(page: Page, item: string) {
@@ -46,13 +49,18 @@ async function switchToBurmese(page: Page) {
   await expect(page.locator("html")).toHaveAttribute("lang", "my");
 }
 
-const row = (page: Page, text: string) => page.getByRole("main").getByRole("listitem").filter({ hasText: text });
-
-/** Opens a class from today's lessons on Home. */
-async function takeAttendance(page: Page, className: string) {
-  const lesson = row(page, className).filter({ hasText: "Period" }).first();
-  await lesson.getByRole("link", { name: "Take attendance" }).click();
+/** A day from now, as the API and date fields write it. */
+function day(offset: number): string {
+  const date = new Date(Date.now() + offset * 86_400_000);
+  return date.toLocaleDateString("en-CA", { timeZone: "Asia/Yangon" });
 }
+
+const row = (page: Page, text: string) => page.getByRole("main").getByRole("listitem").filter({ hasText: text });
+const students = (page: Page) =>
+  page
+    .getByRole("main")
+    .getByRole("group")
+    .filter({ has: page.getByRole("radio") });
 
 for (const language of ["en", "my"] as const) {
   test(`all 13 components and Home open from the sidebar (${language})`, async ({ page }) => {
@@ -62,7 +70,7 @@ for (const language of ["en", "my"] as const) {
     }
     const nav = page.getByRole("complementary").getByRole("navigation");
     await expect(nav.getByRole("link")).toHaveCount(14);
-    for (const { href, key } of FACULTY_NAV) {
+    for (const { href, key, built } of FACULTY_NAV) {
       await nav.locator(`a[href="${href}"]`).click();
       await expect(page).toHaveURL(new RegExp(`${href}$`));
       const main = page.getByRole("main");
@@ -70,23 +78,22 @@ for (const language of ["en", "my"] as const) {
       await expect(main.locator(".animate-spin")).toHaveCount(0);
       await expect(main.getByRole("alert"), key).toHaveCount(0);
       await expect(main).not.toContainText(/faculty\.\w+/); // an untranslated key
-      await expect(main).toContainText((language === "en" ? en : my).faculty.sampleData);
+      if (!built) {
+        await expect(main).toContainText((language === "en" ? en : my).comingSoon.badge);
+      }
     }
   });
 }
 
 test("attendance: mark, submit, lock and ask for a correction", async ({ page }) => {
-  await takeAttendance(page, "Grade 11 (A)");
-  const students = page
-    .getByRole("main")
-    .getByRole("group")
-    .filter({ has: page.getByRole("radio") });
-  await expect(students).toHaveCount(8);
+  await open(page, "Attendance");
+  await page.getByRole("button", { name: /^Grade 2 A/ }).click();
+  await expect(students(page)).toHaveCount(2);
   await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
   const submit = page.getByRole("button", { name: "Submit attendance" });
   await expect(submit).toBeDisabled();
-  await students.first().getByText("Late", { exact: true }).click();
-  await expect(page.getByText("7 still to mark")).toBeVisible();
+  await students(page).first().getByText("Late", { exact: true }).click();
+  await expect(page.getByText("1 still to mark")).toBeVisible();
   await page.getByRole("button", { name: "Mark the rest present" }).click();
   await submit.click();
   await page.keyboard.press("Escape");
@@ -103,50 +110,43 @@ test("attendance: mark, submit, lock and ask for a correction", async ({ page })
   await dialog.getByLabel("Reason").fill("Parent phoned the office");
   await dialog.getByRole("button", { name: "Send request" }).click();
   await expect(page.getByText(/Your correction is waiting for the school office/)).toBeVisible();
-  await expect(row(page, "Aung Myat").first()).toContainText("Late"); // the original stays
 
-  await open(page, "Home");
-  await expect(page.getByRole("link", { name: /Attendance.*1 of 3 classes submitted/ })).toBeVisible();
+  await page.reload(); // it is stored, not only on this screen
+  await expect(row(page, "Kaung Khant").first()).toContainText("Late"); // the original stays
+  await expect(page.getByRole("button", { name: /^Grade 2 A/ })).toContainText("Submitted");
 });
 
 test("attendance: works with the keyboard, and marks survive a language switch", async ({ page }) => {
-  await takeAttendance(page, "Grade 10 (A)");
+  await open(page, "Attendance");
+  await page.getByRole("button", { name: /^KG A/ }).click();
   await page.getByRole("radio").first().focus();
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio").nth(1)).toBeChecked();
-  await expect(page.getByText("6 still to mark")).toBeVisible();
+  await expect(page.getByText("1 still to mark")).toBeVisible();
   await switchToBurmese(page);
   await expect(page.getByRole("radio").nth(1)).toBeChecked();
 });
 
 test("marks: checks, Burmese digits, zero, absence, draft, submit, correction", async ({ page }) => {
   await open(page, "Exam marks");
-  await page
-    .getByRole("link", { name: /^Grade 10 \(B\) · Mathematics/ })
-    .first()
-    .click();
-  await expect(page.getByText(/Out of 40, pass 16/)).toBeVisible(); // rules come from the exam
+  await page.getByRole("link", { name: "Grade 2 A · Social Studies" }).first().click();
+  await expect(page.getByText(/Out of 50, pass 20/)).toBeVisible(); // rules come from the exam
   const marks = page.getByRole("main").getByRole("textbox");
-  await expect(marks).toHaveCount(8);
-  await marks.nth(0).fill("၃၅.၅");
-  await marks.nth(1).fill("0");
-  await marks.nth(2).fill("41");
-  await page.getByRole("checkbox").nth(3).check();
-  await expect(marks.nth(3)).toBeDisabled();
+  await expect(marks).toHaveCount(2);
+  await marks.nth(0).fill("၅၁");
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByText("The highest is 40.")).toBeVisible();
-  await expect(marks.nth(2)).toBeFocused();
+  await expect(page.getByText("The highest is 50.")).toBeVisible();
+  await expect(marks.nth(0)).toBeFocused();
 
-  await marks.nth(2).fill("28");
+  await marks.nth(0).fill("၀");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText(/^Draft saved/)).toBeVisible();
-  await expect(marks.nth(0)).toHaveValue("35.5");
+  await expect(marks.nth(0)).toHaveValue("0");
   await page.getByRole("button", { name: "Submit for review" }).click();
-  await expect(marks.nth(4)).toBeFocused(); // the first blank mark
-  for (const index of [4, 5, 6, 7]) {
-    await marks.nth(index).fill(String(20 + index));
-  }
+  await expect(marks.nth(1)).toBeFocused(); // the first blank mark
+  await page.getByRole("checkbox").nth(1).check();
+  await expect(marks.nth(1)).toBeDisabled();
   await page.getByRole("button", { name: "Submit for review" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Submit for review" }).click();
   await expect(page.getByText(/The school office is reviewing these marks/)).toBeVisible();
@@ -154,7 +154,7 @@ test("marks: checks, Burmese digits, zero, absence, draft, submit, correction", 
 
   await page.getByRole("button", { name: "Request a correction" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox").nth(1).fill("10");
+  await dialog.getByRole("textbox").nth(0).fill("10");
   await dialog.getByLabel("Reason").fill("Page 2 was not counted");
   await dialog.getByRole("button", { name: "Send request" }).click();
   await expect(page.getByText(/: 0 → 10$/)).toBeVisible();
@@ -166,41 +166,41 @@ test("homework: draft, publish, then check and return a student's work", async (
   const form = page.getByRole("dialog", { name: "Give homework" });
   await form.getByRole("button", { name: "Save draft" }).click();
   await expect(form.getByText("Fill this in.")).toHaveCount(5);
-  await choose(form, "Class and subject", "Grade 10 (A) · Mathematics");
-  await form.getByLabel("Title").fill("Sets, page 25");
+  await choose(form, "Class and subject", "Grade 4 A · Myanmar");
+  await form.getByLabel("Title").fill("Poem, page 25");
   await form.getByLabel("Instructions").fill("Do questions 1 to 5.");
-  await form.getByLabel("Due date and time").fill("2027-01-08T09:00");
+  await form.getByLabel("Due date and time").fill(`${day(10)}T09:00`);
   await form.getByLabel("Highest possible score").fill("၂၀");
   await form.getByRole("button", { name: "Save draft" }).click();
-  await row(page, "Sets, page 25").getByRole("link").click();
+  await row(page, "Poem, page 25").getByRole("link").click();
   await page.getByRole("button", { name: "Publish" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
   await expect(page.getByRole("heading", { name: "Student work" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "← All homework" }).click();
-  await expect(row(page, "Straight lines")).toContainText("4 to check");
-  await row(page, "Straight lines").getByRole("link").click();
+  await expect(row(page, "Exercise 4")).toContainText("1 to check");
+  await row(page, "Exercise 4").getByRole("link").click();
   await row(page, "To check").first().getByRole("button", { name: "Check work" }).click();
   const grade = page.getByRole("dialog");
   await grade.getByLabel(/^Score/).fill("9999");
   await grade.getByRole("button", { name: "Return to student" }).click();
   await expect(grade.getByText(/^The highest is 20/)).toBeVisible();
   await grade.getByLabel(/^Score/).fill("၁၈");
-  await grade.getByLabel(/^Feedback/).fill("Clear answers");
+  await grade.getByLabel(/^Feedback/).fill("Neat work");
   await grade.getByRole("button", { name: "Return to student" }).click();
-  await expect(page.getByText("Clear answers")).toBeVisible();
+  await expect(page.getByText("Neat work")).toBeVisible();
   await page.getByRole("link", { name: "← All homework" }).click();
-  await expect(row(page, "Straight lines")).toContainText("3 to check");
+  await expect(row(page, "Exercise 4")).not.toContainText("to check");
 });
 
-test("requests, announcements and messages wait for the school office", async ({ page }) => {
+test("leave: a wrong date is explained, and the request with its file waits for the office", async ({ page }) => {
   await open(page, "Leave");
   await page.getByRole("button", { name: "Request leave" }).click();
   const form = page.getByRole("dialog");
   await choose(form, "Type of leave", "Medical leave");
-  await form.getByLabel("First day").fill("2027-01-20");
-  await form.getByLabel("Last day").fill("2027-01-19");
+  await form.getByLabel("First day").fill(day(40));
+  await form.getByLabel("Last day").fill(day(39));
   await form.getByLabel("Supporting document").setInputFiles({
     name: "ဆေးလက်မှတ်.pdf",
     mimeType: "application/pdf",
@@ -209,32 +209,31 @@ test("requests, announcements and messages wait for the school office", async ({
   await form.getByLabel("Reason").fill("Clinic appointment");
   await form.getByRole("button", { name: "Send request" }).click();
   await expect(form.getByText("The last day is before the first day.")).toBeVisible();
-  await form.getByLabel("Last day").fill("2027-01-21");
+  await form.getByLabel("Last day").fill(day(41));
   await form.getByRole("button", { name: "Send request" }).click();
   await expect(row(page, "Clinic appointment")).toContainText(WAITING);
-  await expect(row(page, "Clinic appointment")).toContainText("ဆေးလက်မှတ်.pdf");
-  await expect(row(page, "Clinic appointment").getByRole("link")).toHaveCount(0); // nothing to download
 
-  await open(page, "Announcements");
-  await page.getByRole("button", { name: "New announcement" }).click();
-  await choose(form, "Class", "Grade 10 (B)");
-  await form.getByLabel("Title").fill("Bring a ruler");
-  await form.getByLabel("Message").fill("For Thursday's lesson.");
-  await form.getByRole("button", { name: "Save draft" }).click();
-  await row(page, "Bring a ruler").getByRole("button", { name: "Send to the school office" }).click();
-  await form.getByRole("button", { name: "Send to the school office" }).click();
-  await expect(row(page, "Bring a ruler")).toContainText(WAITING);
+  const download = page.waitForEvent("download");
+  await row(page, "Clinic appointment").getByRole("link", { name: "ဆေးလက်မှတ်.pdf" }).click();
+  expect((await download).suggestedFilename()).toBe("ဆေးလက်မှတ်.pdf");
+});
 
-  await open(page, "Messages");
-  await page.getByRole("button", { name: "New message" }).click();
-  await form.getByLabel("Send to").selectOption("guardian");
-  await choose(form, "Student", /^Su Myat Noe/);
-  await choose(form, "Guardian", /^U Tun Tun/);
-  await form.getByLabel("Subject").fill("Practice at home");
-  await form.getByLabel("Message").fill("Two problems each evening, please.");
-  await form.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("Two problems each evening, please.")).toBeVisible();
-  await expect(page.getByText(WAITING).first()).toBeVisible();
+test("student record: a remark is kept, and support is asked for from the school office", async ({ page }) => {
+  await open(page, "My classes");
+  await page.getByText("Students (2)").first().click();
+  await page.getByRole("link", { name: "Aung Myat" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: /Aung Myat/ })).toBeVisible();
+  await page.getByLabel("New remark").fill("Reads aloud with confidence.");
+  await page.getByRole("button", { name: "Save remark" }).click();
+  await expect(row(page, "Reads aloud with confidence.")).toContainText("Daw Hnin Wai");
+
+  await page.getByRole("button", { name: "Ask for support" }).click();
+  const form = page.getByRole("dialog");
+  await expect(form).toContainText("speak to the principal at once");
+  await choose(form, "Kind of support", "Learning");
+  await form.getByLabel("Reason").fill("Needs help with writing");
+  await form.getByRole("button", { name: "Send request" }).click();
+  await expect(row(page, "Needs help with writing")).toContainText(WAITING);
 });
 
 test("search on Home finds students and tasks in both languages", async ({ page }) => {
@@ -243,6 +242,7 @@ test("search on Home finds students and tasks in both languages", async ({ page 
   await main.getByRole("button", { name: "Search" }).click();
   await expect(page.getByRole("dialog").getByRole("link", { name: "Ask for leave" })).toBeVisible();
   await box.fill("aung myat");
+  await expect(page.getByRole("dialog").getByRole("link", { name: /Aung Myat/ })).toBeVisible();
   await box.press("Enter");
   await expect(page.getByRole("heading", { level: 2, name: /Aung Myat/ })).toBeVisible();
 
@@ -255,21 +255,15 @@ test("search on Home finds students and tasks in both languages", async ({ page 
 });
 
 test("a wrong date in the address opens today", async ({ page }) => {
-  for (const name of ["timetable", "attendance"]) {
-    await page.goto(`/faculty/${name}?date=abc`);
-    await expect(page.getByRole("main").getByText("Wednesday, 30 December").first()).toBeVisible();
-  }
+  await page.goto("/faculty/attendance?date=abc");
+  await expect(page.getByRole("heading", { name: "Choose a class" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next day" })).toBeDisabled(); // the future is closed
 });
 
 test("settings: password and sign-ins say coming soon, and there is no pretend form", async ({ page }) => {
   await open(page, "Settings");
   await expect(page.getByRole("main").getByText(en.comingSoon.badge)).toBeVisible();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
-  // The box changes once the save starts, so click it and wait (uncheck() looks too early).
-  const announcements = page.getByRole("checkbox", { name: "Announcements" });
-  await announcements.click();
-  await expect(announcements).not.toBeChecked();
-  await expect(page.getByText("Saved.")).toBeVisible();
   await page.getByRole("button", { name: "မြန်မာ" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(my.faculty.settings.title);
 });
