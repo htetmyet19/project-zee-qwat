@@ -3,6 +3,8 @@
 // are kept apart for each signed-in parent and disappear when it restarts.
 // Nothing reaches Finance, so a production build refuses it (samplePaymentsAllowed).
 
+import "server-only";
+
 import { randomUUID } from "node:crypto";
 
 import type { Me } from "@/types/api";

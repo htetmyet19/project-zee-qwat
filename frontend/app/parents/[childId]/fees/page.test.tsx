@@ -40,7 +40,7 @@ describe("fees page", () => {
     for (const text of ["INV-2026-0874", "1,200,000 MMK", "700,000 MMK", "500,000 MMK", "15 Dec 2026"]) {
       expect(item.textContent).toContain(text);
     }
-    const badges = [...item.querySelectorAll("[data-slot=badge]")].map((badge) => badge.textContent);
+    const badges = [...item.querySelectorAll("span.rounded-full:not([aria-hidden])")].map((badge) => badge.textContent);
     expect(badges).toEqual(["Partly paid", "Overdue"]);
   });
 

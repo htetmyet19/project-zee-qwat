@@ -3,6 +3,8 @@
 // March. Only _lib/data.ts and _lib/payments-sample.ts may import this file;
 // delete it when the real API is connected.
 
+import "server-only";
+
 import type {
   AttendanceRecord,
   AttendanceStatus,
