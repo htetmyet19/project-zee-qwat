@@ -197,8 +197,9 @@ test("dashboard shows the seeded counts", async ({ page }) => {
     await expect(value).toHaveText(/^\d+$/);
     return Number(await value.innerText());
   };
-  // seed_demo makes 12 students and 4 teachers; earlier runs may have added more.
-  expect(await count("Total students")).toBeGreaterThanOrEqual(12);
+  // seed_demo enrols 20 students in the current year and makes 4 teachers;
+  // earlier runs may have added more.
+  expect(await count("Total students")).toBeGreaterThanOrEqual(20);
   expect(await count("Total teachers")).toBeGreaterThanOrEqual(4);
   expect(await count("Total staff")).toBeGreaterThanOrEqual(1);
 });
