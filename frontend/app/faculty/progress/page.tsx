@@ -1,5 +1,7 @@
 "use client";
 
+import { Suspense } from "react";
+
 import { Label } from "@/components/ui/label";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
 import { useUrlValues } from "@/app/faculty/_lib/hooks/use-url-values";
@@ -9,11 +11,20 @@ import type { ClassRef, StudentProgress, StudentRef } from "@/app/faculty/_lib/t
 
 import { RequestDialog, RequestRow } from "../_components/dialogs";
 import { FacultyForm } from "../_components/FacultyForm";
-import { Card, EmptyState, PageHeader, QueryState, Row, Rows, Select, ToneBadge, Written } from "../_components/ui";
+import { Card, EmptyState, Loading, PageHeader, QueryState, Row, Rows, Select, ToneBadge, Written } from "../_components/ui";
 
 type Section = ClassRef & { students: StudentRef[] };
 
 export default function ProgressPage() {
+  // Reading the address needs a Suspense boundary.
+  return (
+    <Suspense fallback={<Loading />}>
+      <ProgressContent />
+    </Suspense>
+  );
+}
+
+function ProgressContent() {
   const { t, className, name } = useFacultyFormat();
   const [url, setUrl] = useUrlValues();
   const student = url("student");

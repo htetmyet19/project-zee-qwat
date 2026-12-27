@@ -1,16 +1,17 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
 import { useUrlValues } from "@/app/faculty/_lib/hooks/use-url-values";
+import { dateOrNothing } from "@/app/faculty/_lib/dates";
 import { useFacultyQuery } from "@/app/faculty/_lib/api";
 import type { AttendanceOptions, AttendanceSession, RegisterPage } from "@/app/faculty/_lib/types";
 
 import { DayStepper } from "../_components/DayStepper";
-import { Card, Choice, EmptyState, PageHeader, QueryState, Status } from "../_components/ui";
+import { Card, Choice, EmptyState, Loading, PageHeader, QueryState, Status } from "../_components/ui";
 import { SubmittedRegister } from "./SubmittedRegister";
 import { Summary } from "./Summary";
 import { TakeRegister } from "./TakeRegister";
@@ -18,10 +19,19 @@ import { TakeRegister } from "./TakeRegister";
 const keyOf = (session: Pick<AttendanceSession, "class" | "slot_id">) => `${session.class.id}/${session.slot_id ?? ""}`;
 
 export default function AttendancePage() {
+  // Reading the address needs a Suspense boundary.
+  return (
+    <Suspense fallback={<Loading />}>
+      <Attendance />
+    </Suspense>
+  );
+}
+
+function Attendance() {
   const { t, className, date: showDate } = useFacultyFormat();
   const [url, setUrl] = useUrlValues();
   const [view, setView] = useState<"register" | "summary">("register");
-  const [date, classId, slotId] = [url("date"), url("class"), url("slot")];
+  const [date, classId, slotId] = [dateOrNothing(url("date")), url("class"), url("slot")];
   const options = useFacultyQuery<AttendanceOptions>(`attendance/options/${date ? `?date=${date}` : ""}`);
 
   const sessions = options.data?.sessions ?? [];

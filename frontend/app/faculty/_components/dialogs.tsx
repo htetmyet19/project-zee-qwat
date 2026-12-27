@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/ui/button";
@@ -75,6 +75,7 @@ export function ConfirmDialog({
   pending,
   onConfirm,
   onClose,
+  returnFocusTo,
   children,
 }: {
   open: boolean;
@@ -84,6 +85,8 @@ export function ConfirmDialog({
   pending: boolean;
   onConfirm: () => void;
   onClose: () => void;
+  /** The button that opened it, so keyboard users carry on from there. */
+  returnFocusTo: RefObject<HTMLButtonElement | null>;
   children?: ReactNode;
 }) {
   const { t, common } = useFacultyFormat();
@@ -94,6 +97,7 @@ export function ConfirmDialog({
       title={title}
       description={description}
       hideCloseButton
+      returnFocusTo={returnFocusTo}
       footer={
         <>
           <Button

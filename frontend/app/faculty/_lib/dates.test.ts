@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addDays, clockParts, weekOf, weekday } from "./dates";
+import { addDays, clockParts, dateOrNothing, weekOf, weekday } from "./dates";
 
 describe("dates", () => {
   it("does calendar arithmetic without timezones", () => {
@@ -12,6 +12,13 @@ describe("dates", () => {
     expect(weekday("2026-12-26")).toBe(5);
     expect(weekOf("2026-12-26")).toEqual(["2026-12-21", "2026-12-27"]);
     expect(weekOf("2026-12-21")[0]).toBe("2026-12-21");
+  });
+
+  it("ignores a date from the address that is not a real day", () => {
+    expect(dateOrNothing("2026-12-30")).toBe("2026-12-30");
+    for (const wrong of ["", "abc", "2026-13-01", "2026-02-31", "30-12-2026", "2026-12-30T00:00"]) {
+      expect(dateOrNothing(wrong), wrong).toBe("");
+    }
   });
 
   it("splits a clock time for 12-hour display", () => {

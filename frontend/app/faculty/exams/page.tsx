@@ -99,7 +99,7 @@ function PaperRow({ paper }: { paper: Exams["exams"][number]["papers"][number] }
         </h3>
         <p className="text-muted-foreground">{date(paper.date)}</p>
         <p className="text-muted-foreground">
-          {t("format.timeRoom", { from: time(paper.starts), to: time(paper.ends), room: number(paper.room) })}
+          {t("format.timeExamRoom", { from: time(paper.starts), to: time(paper.ends), room: number(paper.room) })}
         </p>
         {paper.duty && (
           <ToneBadge tone="warning">{t("exams.duty", { role: t(`exams.duties.${paper.duty}`) })}</ToneBadge>

@@ -24,7 +24,7 @@ import { Message, Select, Textarea, TextInput } from "./ui";
 export interface FieldSpec {
   name: string;
   label: string;
-  type?: "text" | "textarea" | "select" | "date" | "datetime-local" | "number" | "password" | "file";
+  type?: "text" | "textarea" | "select" | "date" | "datetime-local" | "number" | "file";
   /** Default true. */
   required?: boolean;
   maxLength?: number;
@@ -33,7 +33,6 @@ export interface FieldSpec {
   options?: { value: string; label: string }[];
   hint?: string;
   min?: string;
-  autoComplete?: string;
   /** The file that is already attached (type "file"). */
   current?: FileRef | null;
 }
@@ -58,7 +57,7 @@ function schemaFor(fields: FieldSpec[]) {
       });
       continue;
     }
-    const text = type === "password" ? z.string() : z.string().trim();
+    const text = z.string().trim();
     let rule: z.ZodType = text.max(maxLength, "too_long");
     if (required) {
       rule = text.min(1, "required").max(maxLength, "too_long");
@@ -207,7 +206,7 @@ export function FacultyForm({
                 inputMode={field.type === "number" ? "decimal" : undefined}
                 accept={field.type === "file" ? FILE_TYPES : undefined}
                 min={field.min}
-                autoComplete={field.autoComplete ?? "off"}
+                autoComplete="off"
                 className={field.type === "file" ? "py-(--space-2)" : undefined}
               />
             )}

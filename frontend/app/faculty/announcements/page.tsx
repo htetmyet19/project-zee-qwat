@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
@@ -18,6 +18,7 @@ import {
   Choice,
   EmptyState,
   ErrorMessage,
+  Loading,
   PageHeader,
   QueryState,
   Row,
@@ -29,6 +30,15 @@ const TABS = ["notices", "mine", "events", "history"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function AnnouncementsPage() {
+  // Reading the address needs a Suspense boundary.
+  return (
+    <Suspense fallback={<Loading />}>
+      <Announcements />
+    </Suspense>
+  );
+}
+
+function Announcements() {
   const { t } = useFacultyFormat();
   const [url, setUrl] = useUrlValues();
   const tab = TABS.find((value) => value === url("tab")) ?? "notices";
@@ -121,6 +131,7 @@ function NoticeForm({ notice, onDone }: { notice?: NoticeItem; onDone: () => voi
 function MyNotice({ notice, needsApproval }: { notice: NoticeItem; needsApproval: boolean }) {
   const { t, className } = useFacultyFormat();
   const [confirming, setConfirming] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   const submit = useSend();
   const label = t(needsApproval ? "announcements.submit" : "actions.publish");
   return (
@@ -130,7 +141,11 @@ function MyNotice({ notice, needsApproval }: { notice: NoticeItem; needsApproval
           <FormDialog trigger={t("actions.edit")} title={t("announcements.edit")}>
             {(close) => <NoticeForm notice={notice} onDone={close} />}
           </FormDialog>
-          <Button onClick={() => setConfirming(true)} className="h-11 px-(--space-4) md:h-(--button-height)">
+          <Button
+            ref={opener}
+            onClick={() => setConfirming(true)}
+            className="h-11 px-(--space-4) md:h-(--button-height)"
+          >
             {label}
           </Button>
           <ConfirmDialog
@@ -148,6 +163,7 @@ function MyNotice({ notice, needsApproval }: { notice: NoticeItem; needsApproval
               )
             }
             onClose={() => setConfirming(false)}
+            returnFocusTo={opener}
           />
         </>
       )}

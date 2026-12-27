@@ -4,6 +4,7 @@
 // PR 2: switch back to apiFetch; delete sample-data.ts and sample-api.ts.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import { ApiError } from "@/lib/api";
 
@@ -22,6 +23,21 @@ async function sample() {
   return import("./sample-api");
 }
 
+/**
+ * Starts the sample again when the teacher leaves the portal. Logging out does
+ * that without reloading the tab, and the next person must not see the edits.
+ */
+export function useSampleReset() {
+  useEffect(
+    () => () => {
+      if (SAMPLE_DATA_ALLOWED) {
+        void import("./sample-api").then(({ resetSample }) => resetSample());
+      }
+    },
+    [],
+  );
+}
+
 /** Reads one path, such as "classes/". Pass null to wait until the path is known. */
 export function useFacultyQuery<T>(path: string | null) {
   return useQuery({
@@ -29,6 +45,7 @@ export function useFacultyQuery<T>(path: string | null) {
     queryFn: async () => (await sample()).sampleGet<T>(path!),
     enabled: path !== null,
     staleTime: 30_000,
+    retry: false, // the sample never recovers by itself; PR 2: remove, the shared retry rule applies
   });
 }
 

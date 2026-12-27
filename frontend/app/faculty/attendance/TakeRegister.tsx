@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
@@ -19,6 +19,7 @@ export function TakeRegister({ page }: { page: RegisterPage }) {
   // Marks survive switching class, page or language until they are submitted.
   const [draft, setDraft] = useDraft<Marks>(`attendance/${page.class.id}/${page.date}/${page.slot_id ?? ""}`);
   const [confirming, setConfirming] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   const submit = useSend();
   const marks = draft ?? {};
   const ids = page.students.map((student) => student.id);
@@ -89,6 +90,7 @@ export function TakeRegister({ page }: { page: RegisterPage }) {
               </Button>
             )}
             <Button
+              ref={opener}
               disabled={counts.left > 0 || submit.isPending}
               onClick={() => setConfirming(true)}
               className="h-auto min-h-11 py-(--space-2) leading-normal whitespace-normal px-(--space-4) md:min-h-(--button-height)"
@@ -106,6 +108,7 @@ export function TakeRegister({ page }: { page: RegisterPage }) {
         pending={submit.isPending}
         onConfirm={send}
         onClose={() => setConfirming(false)}
+        returnFocusTo={opener}
       >
         {totals}
       </ConfirmDialog>

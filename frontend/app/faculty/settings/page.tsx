@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { useChangeLocale } from "@/hooks/use-change-locale";
+import { LANGUAGES } from "@/lib/locale";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
 import { useFacultyQuery, useSend } from "@/app/faculty/_lib/api";
 import type { FacultySettings } from "@/app/faculty/_lib/types";
@@ -49,6 +50,7 @@ export default function SettingsPage() {
 
 function Preferences({ settings }: { settings: FacultySettings }) {
   const { t, locale } = useFacultyFormat();
+  const language = useTranslations("language");
   const save = useSend();
   const changeLocale = useChangeLocale();
   // Show the new choice while it is being saved; a failed save shows the stored one again.
@@ -62,10 +64,7 @@ function Preferences({ settings }: { settings: FacultySettings }) {
           label={t("settings.language")}
           value={locale as "en" | "my"}
           onChange={changeLocale}
-          options={[
-            { value: "en", label: "English" },
-            { value: "my", label: "မြန်မာ" },
-          ]}
+          options={LANGUAGES.map((item) => ({ value: item.locale, label: language(item.label) }))}
         />
       </Card>
       <Card title={t("settings.notifications")}>

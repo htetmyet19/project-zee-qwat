@@ -89,6 +89,10 @@ test("attendance: mark, submit, lock and ask for a correction", async ({ page })
   await expect(page.getByText("7 still to mark")).toBeVisible();
   await page.getByRole("button", { name: "Mark the rest present" }).click();
   await submit.click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(submit).toBeFocused(); // not back at the top of the page
+  await submit.click();
   await page.getByRole("dialog").getByRole("button", { name: "Submit attendance" }).click();
   await expect(page.getByText(/^Submitted by Daw Hnin Wai/)).toBeVisible();
   await expect(page.getByRole("radio")).toHaveCount(0);
@@ -250,11 +254,21 @@ test("search on Home finds students and tasks in both languages", async ({ page 
   await expect(page.getByRole("heading", { level: 1, name: my.faculty.leave.title })).toBeVisible();
 });
 
+test("a wrong date in the address opens today", async ({ page }) => {
+  for (const name of ["timetable", "attendance"]) {
+    await page.goto(`/faculty/${name}?date=abc`);
+    await expect(page.getByRole("main").getByText("Wednesday, 30 December").first()).toBeVisible();
+  }
+});
+
 test("settings: password and sign-ins say coming soon, and there is no pretend form", async ({ page }) => {
   await open(page, "Settings");
   await expect(page.getByRole("main").getByText(en.comingSoon.badge)).toBeVisible();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "Announcements" }).uncheck();
+  // The box changes once the save starts, so click it and wait (uncheck() looks too early).
+  const announcements = page.getByRole("checkbox", { name: "Announcements" });
+  await announcements.click();
+  await expect(announcements).not.toBeChecked();
   await expect(page.getByText("Saved.")).toBeVisible();
   await page.getByRole("button", { name: "မြန်မာ" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(my.faculty.settings.title);

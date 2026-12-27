@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
@@ -79,6 +79,7 @@ export default function ResourcesPage() {
 function ResourceRow({ item, hosts }: { item: Resource; hosts: string[] }) {
   const { t, className, name, date } = useFacultyFormat();
   const [confirming, setConfirming] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   const archive = useSend();
   return (
     <Row className="items-start">
@@ -110,7 +111,12 @@ function ResourceRow({ item, hosts }: { item: Resource; hosts: string[] }) {
             <FormDialog trigger={t("actions.edit")} title={t("resources.edit")}>
               {(close) => <ResourceForm item={item} hosts={hosts} onDone={close} />}
             </FormDialog>
-            <Button variant="ghost" onClick={() => setConfirming(true)} className="h-11 md:h-(--button-height)">
+            <Button
+              ref={opener}
+              variant="ghost"
+              onClick={() => setConfirming(true)}
+              className="h-11 md:h-(--button-height)"
+            >
               {t("resources.archive")}
             </Button>
           </>
@@ -126,6 +132,7 @@ function ResourceRow({ item, hosts }: { item: Resource; hosts: string[] }) {
           archive.mutate({ method: "DELETE", path: `resources/${item.id}/` }, { onSettled: () => setConfirming(false) })
         }
         onClose={() => setConfirming(false)}
+        returnFocusTo={opener}
       />
     </Row>
   );

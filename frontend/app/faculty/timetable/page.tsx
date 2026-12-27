@@ -1,17 +1,28 @@
 "use client";
 
+import { Suspense } from "react";
+
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
 import { useUrlValues } from "@/app/faculty/_lib/hooks/use-url-values";
-import { addDays, weekOf } from "@/app/faculty/_lib/dates";
+import { addDays, dateOrNothing, weekOf } from "@/app/faculty/_lib/dates";
 import { useFacultyQuery } from "@/app/faculty/_lib/api";
 import type { TeacherContext, Timetable } from "@/app/faculty/_lib/types";
 
 import { DayStepper } from "../_components/DayStepper";
 import { RequestDialog, RequestHistory } from "../_components/dialogs";
 import { LessonRow } from "../_components/lesson";
-import { Card, Choice, EmptyState, PageHeader, QueryState, Rows, ToneBadge } from "../_components/ui";
+import { Card, Choice, EmptyState, Loading, PageHeader, QueryState, Rows, ToneBadge } from "../_components/ui";
 
 export default function TimetablePage() {
+  // Reading the address needs a Suspense boundary.
+  return (
+    <Suspense fallback={<Loading />}>
+      <TimetableContent />
+    </Suspense>
+  );
+}
+
+function TimetableContent() {
   const { t, date: showDate, className } = useFacultyFormat();
   const context = useFacultyQuery<TeacherContext>("context/");
   return (
@@ -40,7 +51,7 @@ function Lessons({ today }: { today: string }) {
   const { t, date: showDate, range } = useFacultyFormat();
   const [url, setUrl] = useUrlValues();
   const view = url("view") === "week" ? "week" : "day";
-  const date = url("date") || today;
+  const date = dateOrNothing(url("date")) || today;
   const [start, end] = view === "day" ? [date, date] : weekOf(date);
   const query = useFacultyQuery<Timetable>(`timetable/?start=${start}&end=${end}`);
   const goTo = (day: string) => setUrl({ date: day === today ? "" : day });

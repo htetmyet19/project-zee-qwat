@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { use, useState } from "react";
+import { use, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
@@ -70,13 +70,18 @@ export default function AssignmentPage({ params }: PageProps<"/faculty/assignmen
 function DraftActions({ item }: { item: AssignmentDetail }) {
   const { t, className, errorText, error: errorMessage, number } = useFacultyFormat();
   const [confirming, setConfirming] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   const publish = useSend();
   const field = Object.values(readError(publish.error).fields)[0];
   return (
     <div className="flex flex-col gap-(--space-3)">
       {publish.isError && <Message tone="error">{field ? errorText(field) : errorMessage(publish.error)}</Message>}
       <div className="flex flex-wrap gap-(--space-3)">
-        <Button onClick={() => setConfirming(true)} className="h-11 px-(--space-4) md:h-(--button-height)">
+        <Button
+          ref={opener}
+          onClick={() => setConfirming(true)}
+          className="h-11 px-(--space-4) md:h-(--button-height)"
+        >
           {t("actions.publish")}
         </Button>
         <FormDialog trigger={t("actions.edit")} title={t("assignments.edit")}>
@@ -99,6 +104,7 @@ function DraftActions({ item }: { item: AssignmentDetail }) {
           )
         }
         onClose={() => setConfirming(false)}
+        returnFocusTo={opener}
       />
     </div>
   );

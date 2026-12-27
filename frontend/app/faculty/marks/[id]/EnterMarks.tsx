@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
@@ -21,6 +21,7 @@ export function EnterMarks({ sheet }: { sheet: MarkSheetPage }) {
   const [draft, setDraft] = useDraft<Record<string, MarkRow>>(`marks/${paper.id}`);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirming, setConfirming] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   const save = useSend<MarkSheetPage>();
   useUnsavedWarning(draft !== undefined);
 
@@ -125,6 +126,7 @@ export function EnterMarks({ sheet }: { sheet: MarkSheetPage }) {
               {save.isPending ? t("state.saving") : t("actions.saveDraft")}
             </Button>
             <Button
+              ref={opener}
               disabled={save.isPending}
               onClick={() => start(true)}
               className="h-auto min-h-11 py-(--space-2) leading-normal whitespace-normal px-(--space-4) md:min-h-(--button-height)"
@@ -142,6 +144,7 @@ export function EnterMarks({ sheet }: { sheet: MarkSheetPage }) {
         pending={save.isPending}
         onConfirm={() => send(true)}
         onClose={() => setConfirming(false)}
+        returnFocusTo={opener}
       />
     </>
   );

@@ -7,6 +7,12 @@ function utc(date: string): number {
   return Date.parse(`${date}T00:00:00Z`);
 }
 
+/** A date from the address, or "" when it is not a real day: anyone can edit an address. */
+export function dateOrNothing(value: string): string {
+  const time = /^[12]\d{3}-\d\d-\d\d$/.test(value) ? utc(value) : NaN;
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value) ? value : "";
+}
+
 export function addDays(date: string, days: number): string {
   return new Date(utc(date) + days * DAY).toISOString().slice(0, 10);
 }
