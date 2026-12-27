@@ -5,6 +5,8 @@
 // to its API and keep the functions below. Finance must then make every check
 // here itself; see docs/parents/finance-api.md, a proposal for Finance PR 2.
 
+import "server-only";
+
 import { notFound } from "next/navigation";
 
 import type { Me } from "@/types/api";

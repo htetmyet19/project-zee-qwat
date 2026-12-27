@@ -1,3 +1,5 @@
+import "server-only";
+
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
