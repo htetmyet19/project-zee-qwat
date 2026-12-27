@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 
 import { useText } from "../_lib/format";
-import type { AttendanceStatus, InvoiceStatus, InvoiceView } from "../_lib/types";
+import type { AttendanceStatus, InvoiceStatus, InvoiceView, PaymentStatus } from "../_lib/types";
 
 export type Tone = "success" | "warning" | "error" | "info" | "neutral";
 
@@ -72,5 +72,24 @@ export function InvoiceBadges({ invoice }: { invoice: Pick<InvoiceView, "status"
       <StatusBadge tone={INVOICE_TONES[invoice.status]}>{t(`fees.status.${invoice.status}`)}</StatusBadge>
       {invoice.overdue && <StatusBadge tone="error">{t("fees.status.overdue")}</StatusBadge>}
     </span>
+  );
+}
+
+const PAYMENT_TONES: Record<PaymentStatus, Tone> = {
+  pending: "warning",
+  posted: "success",
+  rejected: "error",
+  reversed: "neutral",
+};
+
+/** Where a submitted payment is in Finance's check. */
+export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
+  const { t } = useText();
+
+  return (
+    // The waiting text is long: let it wrap on a narrow phone.
+    <StatusBadge tone={PAYMENT_TONES[status]} className="h-auto min-h-5 whitespace-normal">
+      {t(`submitted.status.${status}`)}
+    </StatusBadge>
   );
 }

@@ -150,6 +150,90 @@ export interface FeesData {
   payments: { id: string; receiptNumber: string; date: string; method: PaymentMethod; amount: number; invoiceTitle: string }[];
 }
 
+// Finance has no payments yet: it only has MoneyAccount, without account_name.
+// The names below are the proposal for Finance PR 2 in docs/parents/finance-api.md.
+
+/** One of the school's ways to receive money. */
+export interface MoneyAccount {
+  id: string;
+  kind: PaymentMethod;
+  name_en: string;
+  name_my: string;
+  /** Whose account it is, to compare with what the bank shows. Empty for cash. */
+  account_name: string;
+  number: string;
+}
+
+/** What is typed into the form, before any check. */
+export interface PaymentDraft {
+  account: string;
+  amount: string;
+  date: string;
+  reference: string;
+  payer_name: string;
+  payer_phone: string;
+  payer_note: string;
+}
+
+export type PaymentValues = Omit<PaymentDraft, "amount"> & { amount: number };
+
+/** Waiting, confirmed, not accepted, or confirmed and cancelled later. Only Finance changes it. */
+export type PaymentStatus = "pending" | "posted" | "rejected" | "reversed";
+
+export interface SubmittedPayment extends PaymentValues {
+  id: string;
+  student: string;
+  status: PaymentStatus;
+  /** Finance's reason for not accepting it. The parent's own note is `payer_note`. */
+  note: string;
+  request_key: string;
+  requested: { invoice: string; amount: number }[];
+  receipt: { id: string; number: string } | null;
+}
+
+export type ProofErrorCode = "proofRequired" | "proofType" | "proofSize";
+
+/** Each code has its text under parents.pay.errors. */
+export interface PaymentError {
+  code:
+    | "account"
+    | "amountRequired"
+    | "amountWhole"
+    | "amountTooMuch"
+    | "dateRequired"
+    | "dateInvalid"
+    | "dateFuture"
+    | "dateOld"
+    | "referenceRequired"
+    | "referenceLong"
+    | "referenceUsed"
+    | "nameRequired"
+    | "nameLong"
+    | "phoneRequired"
+    | "phoneInvalid"
+    | "noteLong"
+    | ProofErrorCode;
+  /** With "amountTooMuch". */
+  max?: number;
+}
+
+export type PaymentField = keyof PaymentDraft | "evidence";
+export type PaymentErrors = Partial<Record<PaymentField, PaymentError>>;
+
+export type SubmitResult =
+  | { ok: true; id: string }
+  | { ok: false; errors: PaymentErrors; form?: "formUsed" | "nothingLeft" | "failed" };
+
+export interface InvoiceToPay {
+  invoice: InvoiceView;
+  /** Submitted, and not checked by Finance yet. */
+  waiting: number;
+  /** What can still be paid. */
+  available: number;
+  /** "YYYY-MM-DD" */
+  today: string;
+}
+
 export interface Receipt {
   schoolName: string;
   receiptNumber: string;
