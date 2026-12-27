@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { clockParts, weekday } from "@/app/faculty/_lib/dates";
 import { localDigits } from "@/app/faculty/_lib/digits";
 import { readError } from "@/app/faculty/_lib/errors";
-import type { Bilingual, ClassRef } from "@/app/faculty/_lib/types";
+import type { Bilingual } from "@/app/faculty/_lib/types";
 
 export function useFacultyFormat() {
   const locale = useLocale();
@@ -15,8 +15,8 @@ export function useFacultyFormat() {
 
   const number = (value: string | number) => localDigits(value, locale);
   const name = (value: Bilingual) => (locale === "my" ? value.my : value.en);
-  const className = (value: Pick<ClassRef, "grade" | "section">) =>
-    t("format.class", { grade: t(`grades.${value.grade}`), section: value.section });
+  /** "Room 101" and "101" are both common in the academic setup; show the number once. */
+  const room = (value: string) => t("format.room", { room: number(value.replace(/^room\s+/i, "")) });
   const time = (clock: string) => {
     const { time: value, part } = clockParts(clock);
     return t(`format.${part}`, { time: number(value) });
@@ -44,5 +44,5 @@ export function useFacultyFormat() {
     return errorText(code, params);
   };
 
-  return { t, common, locale, number, name, className, time, date, dateTime, range, error, errorText };
+  return { t, common, locale, number, name, room, time, date, dateTime, range, error, errorText };
 }

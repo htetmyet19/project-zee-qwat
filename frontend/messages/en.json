@@ -716,6 +716,36 @@
         "created": "Enrolment created",
         "updated": "Enrolment updated",
         "deleted": "Enrolment deleted"
+      },
+      "attendance": {
+        "submitted": "Attendance submitted"
+      },
+      "assignment": {
+        "published": "Homework published"
+      },
+      "submission": {
+        "returned": "Homework checked and returned"
+      },
+      "resource": {
+        "published": "Teaching file published",
+        "archived": "Teaching file archived"
+      },
+      "question_paper": {
+        "submitted": "Question paper sent"
+      },
+      "marks": {
+        "submitted": "Marks submitted",
+        "returned": "Marks returned for changes",
+        "approved": "Marks approved",
+        "published": "Marks published"
+      },
+      "student_remark": {
+        "created": "Student remark added"
+      },
+      "teacher_request": {
+        "created": "Teacher request sent",
+        "approved": "Teacher request approved",
+        "rejected": "Teacher request refused"
       }
     },
     "fields": {
@@ -746,7 +776,9 @@
       "is_current": "Current year",
       "user": "Linked account",
       "student": "Student",
-      "roll_no": "Roll number"
+      "roll_no": "Roll number",
+      "date": "Date",
+      "status": "Status"
     }
   },
   "parents": {
@@ -989,13 +1021,9 @@
     }
   },
   "faculty": {
-    "sampleData": "Sample data. Nothing is saved or sent.",
     "format": {
-      "class": "{grade} ({section})",
       "classSubject": "{class} · {subject}",
       "classDate": "{class} · {date}",
-      "subjectRoom": "{subject} · Room {room}",
-      "timeRoom": "{from} – {to} · Room {room}",
       "timeExamRoom": "{from} – {to} · Exam room: {room}",
       "student": "Student",
       "outOf": "{value} / {max}",
@@ -1004,24 +1032,9 @@
       "evening": "{time} PM",
       "night": "{time} PM",
       "date": "{weekday}, {day} {month}",
-      "year": "{date} {year}",
       "dateTime": "{date}, {time}",
-      "range": "{from} – {to}"
-    },
-    "grades": {
-      "0": "Kindergarten",
-      "1": "Grade 1",
-      "2": "Grade 2",
-      "3": "Grade 3",
-      "4": "Grade 4",
-      "5": "Grade 5",
-      "6": "Grade 6",
-      "7": "Grade 7",
-      "8": "Grade 8",
-      "9": "Grade 9",
-      "10": "Grade 10",
-      "11": "Grade 11",
-      "12": "Grade 12"
+      "range": "{from} – {to}",
+      "room": "Room {room}"
     },
     "weekdays": {
       "0": "Monday",
@@ -1051,7 +1064,6 @@
       "late": "Late",
       "absent": "Absent",
       "excused": "Excused",
-      "leave": "On leave",
       "pending": "Waiting for the school office",
       "approved": "Approved",
       "rejected": "Not approved",
@@ -1060,10 +1072,7 @@
       "archived": "Archived",
       "submitted": "Submitted",
       "returned": "Returned for changes",
-      "not_started": "Not started",
-      "sent": "Sent",
-      "active": "Active",
-      "inactive": "Inactive"
+      "not_started": "Not started"
     },
     "state": {
       "saving": "Saving…"
@@ -1091,18 +1100,7 @@
       "pendingHint": "The school office has not decided yet. The current record stays as it is until then.",
       "adminNote": "Note from the school office:",
       "corrections": "Correction requests",
-      "change": "{name}: {from} → {to}",
-      "kinds": {
-        "contact_correction": "contact details",
-        "allocation_change": "class assignment",
-        "schedule_change": "timetable change",
-        "attendance_correction": "attendance correction",
-        "marks_correction": "marks correction",
-        "exam_issue": "exam issue",
-        "student_referral": "student referral",
-        "leave": "leave",
-        "safeguarding": "safeguarding concern"
-      }
+      "change": "{name}: {from} → {to}"
     },
     "home": {
       "greeting": {
@@ -1111,40 +1109,25 @@
         "evening": "Good evening, {name}",
         "night": "Good evening, {name}"
       },
-      "noTerm": "School is not in term today, so there are no classes. Your other pages still work.",
-      "noUpcoming": "No more classes are scheduled this week or next.",
-      "focus": {
-        "now": "Your class now",
-        "next": "Your next class",
-        "unfinished": "Attendance still to submit",
-        "later": "Your next class day"
-      },
-      "attendanceState": {
-        "open": "Attendance not submitted yet",
-        "submitted": "Attendance submitted"
-      },
+      "noTerm": "School is not in term today, so there is no attendance to take. Your other pages still work.",
       "takeAttendance": "Take attendance",
       "viewAttendance": "View attendance",
-      "openTimetable": "Open timetable",
-      "todayClasses": "Today's classes",
-      "week": "Full week",
-      "noClasses": "You have no classes today.",
       "tasksTitle": "What you can do",
       "tasks": {
         "attendance": "Attendance",
         "homework": "Homework",
         "marks": "Exam marks",
-        "timetable": "Timetable",
-        "messages": "Messages",
-        "leave": "Leave"
+        "leave": "Leave",
+        "classes": "My classes",
+        "progress": "Student records"
       },
       "attendanceDone": "{done} of {total} classes submitted",
       "toCheck": "{count} to check",
-      "classesLeft": "{count} classes left today",
       "left": "{count} marks to enter",
       "readyToSend": "Ready to submit",
-      "notices": "Latest announcements",
-      "allNotices": "All announcements"
+      "notSubmitted": "Attendance still to submit",
+      "todayAttendance": "Today's attendance",
+      "noAttendance": "No attendance is waiting for you today."
     },
     "attendance": {
       "title": "Attendance",
@@ -1170,25 +1153,6 @@
       "requestCorrection": "Request a correction",
       "correctionHint": "Change the students that are wrong and say why. The original stays until the school office approves.",
       "correctionPending": "Your correction is waiting for the school office. The original is shown until then."
-    },
-    "timetable": {
-      "title": "Timetable",
-      "view": "View",
-      "week": "Week",
-      "day": "Day",
-      "date": "Date",
-      "previousDay": "Previous day",
-      "nextDay": "Next day",
-      "previousWeek": "Previous week",
-      "nextWeek": "Next week",
-      "today": "Today",
-      "none": "No classes",
-      "period": "Period {number}",
-      "covered": "{name} is teaching this for you",
-      "substitute": "You are substituting for {name}",
-      "requestChange": "Request a change",
-      "requestHint": "For the lesson on {date}. The timetable stays as it is until the school office approves.",
-      "requests": "Your change requests"
     },
     "assignments": {
       "title": "Homework",
@@ -1255,15 +1219,13 @@
       "title": "My classes",
       "request": "Ask for a change",
       "requests": "Your change requests",
-      "term": "Term",
-      "noTerm": "No current term",
-      "currentTerm": "{name} (current)",
-      "weekly": "Lessons a week: {count}",
       "none": "No classes are assigned to you.",
-      "room": "Room {room}",
-      "subject": "{subject}: {count} a week",
-      "rosterClosed": "Your school keeps student lists from past terms closed.",
-      "students": "Students ({count})"
+      "rosterClosed": "Student lists from earlier years are closed.",
+      "students": "Students ({count})",
+      "year": "School year",
+      "noYear": "No current school year",
+      "currentYear": "{name} (current)",
+      "classTeacher": "You are the class teacher"
     },
     "progress": {
       "title": "Student records",
@@ -1281,7 +1243,7 @@
       "referrals": "Requests for support",
       "refer": "Ask for support",
       "referFor": "Support for {name}",
-      "referHint": "This goes to the school office only. For danger or abuse, use “Tell the school privately” on the Messages page.",
+      "referHint": "This goes to the school office only. For danger or abuse, do not wait for an answer here: speak to the principal at once.",
       "category": "Kind of support",
       "categories": {
         "academic": "Learning",
@@ -1330,78 +1292,6 @@
       "report": "Report an issue",
       "issues": "Issues you reported"
     },
-    "announcements": {
-      "title": "Announcements",
-      "view": "View",
-      "tabs": {
-        "notices": "Announcements",
-        "mine": "Written by me",
-        "events": "Events",
-        "history": "Notifications"
-      },
-      "none": "No announcements yet.",
-      "noneMine": "You have not written any announcements.",
-      "noEvents": "No upcoming events.",
-      "noHistory": "No notifications yet.",
-      "wholeSchool": "Whole school",
-      "fromAdmin": "School office",
-      "new": "New announcement",
-      "edit": "Edit announcement",
-      "titleField": "Title",
-      "body": "Message",
-      "approvalHint": "It is saved as a draft. The school office must approve it before the class sees it.",
-      "draftHint": "It is saved as a draft until you publish it.",
-      "submit": "Send to the school office",
-      "submitText": "The school office reviews it first. If approved, {class} will see it.",
-      "publishText": "{class} will see it right away.",
-      "duty": "Your duty: {duty}",
-      "markRead": "Mark all as read",
-      "unread": "New"
-    },
-    "notifications": {
-      "request_approved": "Approved: {kind}",
-      "request_rejected": "Not approved: {kind}",
-      "marks_approved": "The school office approved your marks",
-      "marks_returned": "The school office returned your marks for changes",
-      "marks_published": "Results you entered are published",
-      "notice_published": "Your announcement is published",
-      "notice_rejected": "Your announcement was not approved",
-      "message_sent": "The school office approved your message",
-      "message_rejected": "Your message was not approved",
-      "message_received": "You have a new message"
-    },
-    "messages": {
-      "title": "Messages",
-      "new": "New message",
-      "threads": "Conversations",
-      "none": "No messages yet.",
-      "guardianOf": "{guardian} ({relation} of {student})",
-      "relations": {
-        "mother": "mother",
-        "father": "father",
-        "guardian": "guardian"
-      },
-      "channels": {
-        "guardian": "A guardian",
-        "student": "A student",
-        "admin": "The school office"
-      },
-      "you": "You",
-      "them": "Reply",
-      "reply": "Your reply",
-      "to": "Send to",
-      "guardian": "Guardian",
-      "noGuardian": "This student has no guardian you may contact. Ask the school office.",
-      "subject": "Subject",
-      "body": "Message",
-      "reviewed": "The school office reviews messages to guardians and students before they are sent. Messages to the school office go straight away.",
-      "direct": "Your message is sent straight away.",
-      "safeguarding": "Worried about a student?",
-      "safeguardingHint": "If you are worried that a student is in danger or being harmed, tell the school privately here. If the danger is immediate, speak to the principal at once.",
-      "safeguardingPrivate": "Only authorized school office staff see this. It is never shown to students, parents or other teachers.",
-      "raiseConcern": "Tell the school privately",
-      "concerns": "Concerns you raised"
-    },
     "leave": {
       "title": "Leave",
       "request": "Request leave",
@@ -1416,38 +1306,23 @@
       "from": "First day",
       "to": "Last day",
       "document": "Supporting document",
-      "affected": "Lessons affected: {count}",
-      "balances": "Leave balance",
-      "balance": "{left} of {allowed} days left",
-      "attendance": "Your attendance, last 30 days",
-      "noAttendance": "No attendance records yet.",
-      "checkedIn": "Checked in {time}"
+      "hint": "Your leave balance and your own attendance will be shown here later."
     },
     "profile": {
       "title": "My profile",
-      "staffCode": "Staff ID",
       "school": "School",
-      "joined": "Joined",
-      "contact": "Contact details",
       "phone": "Phone",
       "email": "Email",
-      "address": "Address",
       "missing": "Not recorded",
-      "request": "Request a correction",
-      "requestHint": "Fill in only what is wrong. Your record changes after the school office approves. To change your email, ask the school office.",
-      "requests": "Your correction requests"
+      "request": "Correct my phone number",
+      "requestHint": "Your record changes after the school office approves. To change your name or email, ask the school office.",
+      "requests": "Your correction requests",
+      "newPhone": "Correct phone number"
     },
     "settings": {
       "title": "Settings",
       "language": "Language",
       "languageHint": "Used on this phone or computer.",
-      "notifications": "Notify me about",
-      "notify": {
-        "decisions": "Decisions on my requests and marks",
-        "notices": "Announcements",
-        "messages": "Messages"
-      },
-      "saved": "Saved.",
       "privacy": "Keeping student information safe",
       "privacyRules": {
         "students": "You can open records only for students in classes assigned to you.",
@@ -1462,7 +1337,7 @@
       "open": "Search",
       "title": "Search",
       "placeholder": "Name, class or homework",
-      "hint": "Type in English or Burmese. For example: 10A, homework, leave.",
+      "hint": "Type in English or Burmese. For example: 4A, homework, leave.",
       "what": "What do you want to do?",
       "none": "Nothing found. Try a shorter word.",
       "more": "Type more to shorten this list.",
@@ -1476,16 +1351,12 @@
         "attendance": "Take attendance",
         "homework": "Give or check homework",
         "marks": "Enter exam marks",
-        "timetable": "See my timetable",
         "student": "See a student's record",
-        "message": "Write to a parent or the office",
         "leave": "Ask for leave",
         "classes": "See my classes",
         "files": "Share a file or note with a class",
         "exams": "See exam dates and duties",
-        "announcement": "Read or write announcements",
-        "concern": "Tell the school about a worry",
-        "profile": "Correct my phone or address",
+        "profile": "Correct my phone number",
         "language": "Change the language"
       }
     },
@@ -1507,14 +1378,10 @@
       "out_of_range": "This number is not allowed.",
       "above_maximum": "The highest is {max}.",
       "absent_with_mark": "An absent student cannot have a mark.",
-      "staff_record_missing": "Your account is not linked to a staff record yet. Ask the school office.",
-      "access_revoked": "Your access to the Faculty portal has ended. Contact the school office.",
       "class_not_assigned": "This class is not assigned to you.",
       "subject_not_assigned": "You do not teach this subject in this class.",
       "student_not_assigned": "This student is not in your classes.",
       "paper_not_assigned": "This exam paper is not yours.",
-      "lesson_not_assigned": "This lesson is not yours.",
-      "recipient_not_allowed": "You cannot contact this guardian.",
       "file_type_not_allowed": "Use a PDF, PNG, JPG, DOCX or PPTX file.",
       "file_too_large": "The file is larger than {mb} MB.",
       "file_not_found": "Choose the file again.",
@@ -1522,7 +1389,6 @@
       "already_decided": "The school office has already decided this.",
       "attendance_future_date": "You cannot take attendance for a future date.",
       "attendance_outside_term": "This date is outside the current term.",
-      "no_class_that_day": "There is no class on this date.",
       "register_exists": "This attendance was already submitted. Reload to see it.",
       "roster_empty": "This class has no students.",
       "roster_mismatch": "The student list has changed. Reload and check again.",
@@ -1539,21 +1405,16 @@
       "marks_changed": "Someone else changed these marks. Reload before you save.",
       "marks_invalid": "Some marks need attention. Your other entries are kept.",
       "marks_not_submitted": "These marks have not been submitted yet.",
-      "question_papers_not_allowed": "Your school does not collect question papers here.",
       "exam_already_held": "This exam has already been held.",
-      "notices_not_allowed": "You are not allowed to write announcements. Ask the school office.",
-      "already_submitted": "This was already submitted.",
-      "date_in_past": "This date has passed.",
       "end_before_start": "The last day is before the first day.",
       "range_too_long": "Choose a shorter time.",
       "leave_overlaps": "You already have leave on some of these days.",
-      "request_already_sent": "You already sent this request.",
-      "password_wrong": "This is not your current password.",
-      "password_too_short": "Use at least 8 characters.",
-      "password_too_common": "This password is too common.",
-      "password_entirely_numeric": "Use letters as well as numbers.",
-      "password_too_similar": "This is too close to your name or email.",
-      "not_connected": "This page is not connected to the school's records yet."
+      "request_already_sent": "You already sent this request."
+    },
+    "days": {
+      "previous": "Previous day",
+      "next": "Next day",
+      "today": "Today"
     }
   },
   "finance": {

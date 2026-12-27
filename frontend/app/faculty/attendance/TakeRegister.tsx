@@ -17,7 +17,7 @@ import { StatusPicker } from "./StatusPicker";
 export function TakeRegister({ page }: { page: RegisterPage }) {
   const { t, number } = useFacultyFormat();
   // Marks survive switching class, page or language until they are submitted.
-  const [draft, setDraft] = useDraft<Marks>(`attendance/${page.class.id}/${page.date}/${page.slot_id ?? ""}`);
+  const [draft, setDraft] = useDraft<Marks>(`attendance/${page.class.id}/${page.date}`);
   const [confirming, setConfirming] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const submit = useSend();
@@ -39,7 +39,6 @@ export function TakeRegister({ page }: { page: RegisterPage }) {
         body: {
           class_id: page.class.id,
           date: page.date,
-          slot_id: page.slot_id,
           entries: ids.map((id) => ({ student_id: id, status: marks[id] })),
         },
       },

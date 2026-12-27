@@ -77,7 +77,7 @@ export default function ResourcesPage() {
 }
 
 function ResourceRow({ item, hosts }: { item: Resource; hosts: string[] }) {
-  const { t, className, name, date } = useFacultyFormat();
+  const { t, name, date } = useFacultyFormat();
   const [confirming, setConfirming] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const archive = useSend();
@@ -87,7 +87,7 @@ function ResourceRow({ item, hosts }: { item: Resource; hosts: string[] }) {
         <h2 className="font-semibold">{item.title}</h2>
         <p className="text-muted-foreground">
           {t(`resources.kinds.${item.kind}`)} ·{" "}
-          {t("format.classSubject", { class: className(item.class), subject: name(item.subject.name) })} ·{" "}
+          {t("format.classSubject", { class: name(item.class.name), subject: name(item.subject.name) })} ·{" "}
           {date(item.updated_at)}
         </p>
         {item.body && <Written>{item.body}</Written>}

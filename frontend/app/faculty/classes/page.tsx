@@ -10,12 +10,12 @@ import type { AssignedClass, Classes } from "@/app/faculty/_lib/types";
 
 import { useClassSubjectField } from "../_components/ClassSubject";
 import { RequestDialog, RequestHistory } from "../_components/dialogs";
-import { Card, Disclosure, EmptyState, PageHeader, QueryState, Row, Rows, Select } from "../_components/ui";
+import { Card, Disclosure, EmptyState, PageHeader, QueryState, Row, Rows, Select, ToneBadge } from "../_components/ui";
 
 export default function ClassesPage() {
-  const { t, name, number, className } = useFacultyFormat();
-  const [term, setTerm] = useState("");
-  const query = useFacultyQuery<Classes>(`classes/${term ? `?term_id=${term}` : ""}`);
+  const { t, name, number } = useFacultyFormat();
+  const [year, setYear] = useState("");
+  const query = useFacultyQuery<Classes>(`classes/${year ? `?year_id=${year}` : ""}`);
   const { classField } = useClassSubjectField();
   return (
     <>
@@ -34,19 +34,19 @@ export default function ClassesPage() {
         <QueryState query={query}>
           {(data) => (
             <>
-              <div className="flex flex-wrap items-end justify-between gap-(--space-4)">
-                <div className="flex w-full max-w-xs flex-col gap-(--space-2)">
-                  <Label htmlFor="term">{t("classes.term")}</Label>
-                  <Select id="term" value={data.term_id ?? ""} onChange={(event) => setTerm(event.target.value)}>
-                    {data.term_id === null && <option value="">{t("classes.noTerm")}</option>}
-                    {data.terms.map((item) => (
+              <div className="flex w-full max-w-xs flex-col gap-(--space-2)">
+                <Label htmlFor="year">{t("classes.year")}</Label>
+                <Select id="year" value={data.year_id ?? ""} onChange={(event) => setYear(event.target.value)}>
+                  {data.year_id === null && <option value="">{t("classes.noYear")}</option>}
+                  {data.years.map((item) => {
+                    const label = number(name(item.name));
+                    return (
                       <option key={item.id} value={item.id}>
-                        {item.current ? t("classes.currentTerm", { name: name(item.name) }) : name(item.name)}
+                        {item.current ? t("classes.currentYear", { name: label }) : label}
                       </option>
-                    ))}
-                  </Select>
-                </div>
-                <p className="font-semibold">{t("classes.weekly", { count: number(data.weekly_periods) })}</p>
+                    );
+                  })}
+                </Select>
               </div>
               {data.classes.length === 0 ? (
                 <Card>
@@ -54,7 +54,11 @@ export default function ClassesPage() {
                 </Card>
               ) : (
                 data.classes.map((item) => (
-                  <Card key={item.id} title={className(item)}>
+                  <Card
+                    key={item.id}
+                    title={name(item.name)}
+                    action={item.class_teacher && <ToneBadge tone="info">{t("classes.classTeacher")}</ToneBadge>}
+                  >
                     <ClassDetails item={item} />
                   </Card>
                 ))
@@ -65,13 +69,7 @@ export default function ClassesPage() {
         <RequestHistory
           kind="allocation_change"
           title={t("classes.requests")}
-          describe={(item) =>
-            item.payload.grade && (
-              <p className="font-medium">
-                {className({ grade: Number(item.payload.grade), section: String(item.payload.section) })}
-              </p>
-            )
-          }
+          describe={(item) => item.payload.class && <p className="font-medium">{name(item.payload.class)}</p>}
         />
       </div>
     </>
@@ -79,15 +77,13 @@ export default function ClassesPage() {
 }
 
 function ClassDetails({ item }: { item: AssignedClass }) {
-  const { t, name, number } = useFacultyFormat();
+  const { t, name, number, room } = useFacultyFormat();
   return (
     <div className="flex flex-col gap-(--space-4)">
       <ul className="flex flex-wrap gap-x-(--space-6) gap-y-(--space-1)">
-        <li>{t("classes.room", { room: number(item.room) })}</li>
+        {item.room && <li>{room(item.room)}</li>}
         {item.subjects.map((subject) => (
-          <li key={subject.id}>
-            {t("classes.subject", { subject: name(subject.name), count: number(subject.weekly_periods) })}
-          </li>
+          <li key={subject.id}>{name(subject.name)}</li>
         ))}
       </ul>
       {item.students === null ? (

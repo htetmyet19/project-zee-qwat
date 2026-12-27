@@ -16,8 +16,6 @@ import { SubmittedRegister } from "./SubmittedRegister";
 import { Summary } from "./Summary";
 import { TakeRegister } from "./TakeRegister";
 
-const keyOf = (session: Pick<AttendanceSession, "class" | "slot_id">) => `${session.class.id}/${session.slot_id ?? ""}`;
-
 export default function AttendancePage() {
   // Reading the address needs a Suspense boundary.
   return (
@@ -28,22 +26,17 @@ export default function AttendancePage() {
 }
 
 function Attendance() {
-  const { t, className, date: showDate } = useFacultyFormat();
+  const { t, name, date: showDate } = useFacultyFormat();
   const [url, setUrl] = useUrlValues();
   const [view, setView] = useState<"register" | "summary">("register");
-  const [date, classId, slotId] = [dateOrNothing(url("date")), url("class"), url("slot")];
+  const date = dateOrNothing(url("date"));
   const options = useFacultyQuery<AttendanceOptions>(`attendance/options/${date ? `?date=${date}` : ""}`);
 
   const sessions = options.data?.sessions ?? [];
-  // A timetable link always names a period; when attendance is taken once a day, only the class counts.
-  const session = sessions.find(
-    (item) => item.class.id === classId && (options.data?.mode === "day" || (item.slot_id ?? "") === slotId),
-  );
+  const session = sessions.find((item) => item.class.id === url("class"));
   const day = date || options.data?.date;
   const register = useFacultyQuery<RegisterPage>(
-    session && day
-      ? `attendance/register/?class_id=${session.class.id}&date=${day}${session.slot_id ? `&slot_id=${session.slot_id}` : ""}`
-      : null,
+    session && day ? `attendance/register/?class_id=${session.class.id}&date=${day}` : null,
   );
 
   return (
@@ -69,7 +62,7 @@ function Attendance() {
                   label={showDate(data.date)}
                   date={data.date}
                   today={data.today}
-                  min={data.term_starts}
+                  min={data.first_day}
                   max={data.today}
                   onChange={(next) => setUrl({ date: next === data.today ? "" : next })}
                 />
@@ -80,11 +73,11 @@ function Attendance() {
                     <h2 className="mb-(--space-2) font-semibold">{t("attendance.chooseClass")}</h2>
                     <ul className="grid grid-cols-2 gap-(--space-2) sm:grid-cols-3 lg:grid-cols-4">
                       {sessions.map((item) => (
-                        <li key={keyOf(item)}>
+                        <li key={item.class.id}>
                           <SessionButton
                             session={item}
                             selected={item === session}
-                            onClick={() => setUrl({ class: item.class.id, slot: item.slot_id ?? "" })}
+                            onClick={() => setUrl({ class: item.class.id })}
                           />
                         </li>
                       ))}
@@ -95,13 +88,13 @@ function Attendance() {
                   <QueryState query={register}>
                     {(page) => (
                       <Card
-                        title={t("format.classDate", { class: className(page.class), date: showDate(page.date) })}
+                        title={t("format.classDate", { class: name(page.class.name), date: showDate(page.date) })}
                         action={page.register ? <Status value="submitted" /> : undefined}
                       >
                         {page.register ? (
                           <SubmittedRegister key={page.register.id} page={page} register={page.register} />
                         ) : (
-                          <TakeRegister key={`${keyOf(session)}/${page.date}`} page={page} />
+                          <TakeRegister key={`${page.class.id}/${page.date}`} page={page} />
                         )}
                       </Card>
                     )}
@@ -125,7 +118,7 @@ function SessionButton({
   selected: boolean;
   onClick: () => void;
 }) {
-  const { t, className, name, time } = useFacultyFormat();
+  const { t, name } = useFacultyFormat();
   return (
     <Button
       variant={selected ? "default" : "outline"}
@@ -133,12 +126,7 @@ function SessionButton({
       onClick={onClick}
       className="h-auto min-h-14 w-full flex-col items-start gap-0 px-(--space-4) py-(--space-2) text-left whitespace-normal"
     >
-      <span className="text-base font-semibold">{className(session.class)}</span>
-      {session.slot_id && session.lesson && (
-        <span className="font-normal">
-          {time(session.lesson.starts)} {name(session.lesson.subject.name)}
-        </span>
-      )}
+      <span className="text-base font-semibold">{name(session.class.name)}</span>
       <span className="flex items-center gap-(--space-1) font-normal">
         {session.submitted && <Check aria-hidden className="size-4" />}
         {t(session.submitted ? "attendance.sent" : "attendance.notSent")}

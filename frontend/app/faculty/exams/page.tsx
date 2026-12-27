@@ -2,7 +2,7 @@
 
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
 import { useFacultyQuery, useSend } from "@/app/faculty/_lib/api";
-import type { Exams, TeacherContext } from "@/app/faculty/_lib/types";
+import type { Exams } from "@/app/faculty/_lib/types";
 
 import { FormDialog, RequestDialog, RequestHistory } from "../_components/dialogs";
 import { FacultyForm } from "../_components/FacultyForm";
@@ -20,15 +20,14 @@ import {
 } from "../_components/ui";
 
 export default function ExamsPage() {
-  const { t, name, className, date, number } = useFacultyFormat();
+  const { t, name, date, number } = useFacultyFormat();
   const query = useFacultyQuery<Exams>("exams/");
-  const today = useFacultyQuery<TeacherContext>("context/").data?.today ?? "";
   return (
     <>
       <PageHeader title={t("exams.title")} hint={t("exams.hint")} />
       <div className="flex flex-col gap-(--space-6)">
         <QueryState query={query}>
-          {({ exams }) => {
+          {({ exams, today }) => {
             const coming = exams.filter((exam) => exam.papers.some((paper) => paper.date >= today));
             const past = exams.filter((exam) => !coming.includes(exam));
             return (
@@ -62,7 +61,7 @@ export default function ExamsPage() {
             return (
               paper && (
                 <p className="font-medium">
-                  {t("format.classSubject", { class: className(paper.class), subject: name(paper.subject.name) })} ·{" "}
+                  {t("format.classSubject", { class: name(paper.class.name), subject: name(paper.subject.name) })} ·{" "}
                   {date(paper.date)}
                 </p>
               )
@@ -89,13 +88,13 @@ function ExamCard({ exam }: { exam: Exams["exams"][number] }) {
 }
 
 function PaperRow({ paper }: { paper: Exams["exams"][number]["papers"][number] }) {
-  const { t, name, className, date, time, number } = useFacultyFormat();
+  const { t, name, date, time, number } = useFacultyFormat();
   const upload = useSend();
   return (
     <Row className="items-start">
       <div className="min-w-0 flex-1 basis-60">
         <h3 className="font-semibold">
-          {t("format.classSubject", { class: className(paper.class), subject: name(paper.subject.name) })}
+          {t("format.classSubject", { class: name(paper.class.name), subject: name(paper.subject.name) })}
         </h3>
         <p className="text-muted-foreground">{date(paper.date)}</p>
         <p className="text-muted-foreground">

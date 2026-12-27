@@ -51,11 +51,11 @@ export default function MarksPage() {
 }
 
 function Papers({ papers }: { papers: PaperProgress[] }) {
-  const { t, className, name, date, number } = useFacultyFormat();
+  const { t, name, date, number } = useFacultyFormat();
   return (
     <Rows>
       {papers.map((paper) => {
-        const label = t("format.classSubject", { class: className(paper.class), subject: name(paper.subject.name) });
+        const label = t("format.classSubject", { class: name(paper.class.name), subject: name(paper.subject.name) });
         return (
           <Row key={paper.id}>
             <div className="min-w-0 flex-1 basis-60">

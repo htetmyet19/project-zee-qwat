@@ -12,7 +12,7 @@ import type { AttendanceSummary, Classes } from "@/app/faculty/_lib/types";
 import { Card, EmptyState, QueryState, Select } from "../_components/ui";
 
 export function Summary() {
-  const { t, className, name, number } = useFacultyFormat();
+  const { t, name, number } = useFacultyFormat();
   const classes = useFacultyQuery<Classes>("classes/");
   const [chosen, setChosen] = useState("");
   const classId = chosen || classes.data?.classes[0]?.id;
@@ -31,7 +31,7 @@ export function Summary() {
                 <Select id="summary-class" value={classId} onChange={(event) => setChosen(event.target.value)}>
                   {data.classes.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {className(item)}
+                      {name(item.name)}
                     </option>
                   ))}
                 </Select>

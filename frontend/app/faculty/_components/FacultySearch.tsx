@@ -48,7 +48,7 @@ export function FacultySearch() {
 }
 
 function SearchWindow({ close }: { close: () => void }) {
-  const { t, common, name, className } = useFacultyFormat();
+  const { t, common, name } = useFacultyFormat();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const classes = useFacultyQuery<(ClassRef & { students: StudentRef[] })[]>("students/");
@@ -58,23 +58,20 @@ function SearchWindow({ close }: { close: () => void }) {
     const label = t(`search.tasks.${task.key}`);
     return { id: task.key, label, href: task.href, words: [label, task.words] };
   });
-  const classWords = (item: Pick<ClassRef, "grade" | "section">) => [
-    className(item),
-    `grade ${item.grade} ${item.section}`,
-  ];
+  const classWords = (item: ClassRef) => [item.name.en, item.name.my];
   const lists = {
     students: (classes.data ?? []).flatMap((item) =>
       item.students.map((student): SearchItem => ({
         id: student.id,
         label: name(student.name),
-        detail: className(item),
+        detail: name(item.name),
         href: `/faculty/progress?student=${student.id}`,
         words: [student.name.en, student.name.my, student.code, ...classWords(item)],
       })),
     ),
     classes: (classes.data ?? []).map((item): SearchItem => ({
       id: item.id,
-      label: className(item),
+      label: name(item.name),
       detail: t("home.takeAttendance"),
       href: `/faculty/attendance?class=${item.id}`,
       words: classWords(item),
@@ -82,7 +79,7 @@ function SearchWindow({ close }: { close: () => void }) {
     homework: (assignments.data ?? []).map((item): SearchItem => ({
       id: item.id,
       label: item.title,
-      detail: className(item.class),
+      detail: name(item.class.name),
       href: `/faculty/assignments/${item.id}`,
       words: [item.title, item.subject.name.en, item.subject.name.my, ...classWords(item.class)],
     })),
