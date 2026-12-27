@@ -1,4 +1,4 @@
-"""Expenses, payroll, budgets, reconciliation and period closing."""
+"""Expenses, budgets, reconciliation and period closing."""
 import csv
 import datetime
 import io
@@ -12,11 +12,9 @@ from apps.finance.errors import fail
 
 from . import ledger
 from .history import audit
-from .billing import check_funds
-from .ledger import lock, money_transaction, next_number, post, posted_lines, rounded, settings_for
+from .ledger import check_funds, lock, money_transaction, next_number, post, posted_lines
 from .models import (
-    ZERO, Budget, Expense, FiscalPeriod, JournalEntry, JournalLine, MoneyAccount, Payment, PayrollItem, PayrollRun,
-    Reconciliation, SalaryAdvance, SalaryProfile, StatementLine,
+    ZERO, Budget, Expense, FiscalPeriod, JournalEntry, JournalLine, MoneyAccount, Reconciliation, StatementLine,
 )
 
 # ---------- Budgets and expenses ----------
@@ -105,155 +103,6 @@ def approve_budget(budget, user):
             "An approved budget already covers these dates. Revise that one instead.",
             "ဤကာလအတွက် ခွင့်ပြုပြီး ဘတ်ဂျက် ရှိပြီးသားပါ။ အဲဤအရာကို ပြင်ဆင်ပါ။",
         )
-
-
-# ---------- Payroll ----------
-
-
-def _calculate(item, step):
-    monthly = item.base + item.allowance
-    if item.working_days:
-        item.absence_cut = min(rounded(item.base * item.unpaid_days / item.working_days, step), item.base)
-    else:
-        item.absence_cut = ZERO
-    item.gross = monthly + item.extra - item.absence_cut
-    item.net = item.gross - item.deduction - item.advance_cut
-
-
-def _total(run):
-    sums = run.items.aggregate(g=Sum("gross"), n=Sum("net"))
-    run.gross, run.net = sums["g"] or ZERO, sums["n"] or ZERO
-    run.save(update_fields=["gross", "net"])
-
-
-def _advances(staff):
-    return SalaryAdvance.objects.filter(staff=staff, status=SalaryAdvance.PAID, remaining__gt=0).order_by("id")
-
-
-def _need_draft(run):
-    run = lock(run)
-    if run.status != PayrollRun.DRAFT:
-        fail("This payroll can no longer be changed.", "ဤလစာစာရင်းကို ပြင်၍ မရတော့ပါ။")
-    return run
-
-
-def _fill(run):
-    """Bring in current salaries and approved attendance. Edited extras and notes are kept."""
-    step = settings_for(run.school).rounding
-    profiles = SalaryProfile.objects.filter(school=run.school, staff__is_active=True).select_related("staff")
-    if not profiles:
-        fail("Add staff salaries first.", "ဝန်ထမ်းလစာများကို အရင်ထည့်ပါ။")
-    run.items.exclude(staff__in=[p.staff_id for p in profiles]).delete()
-    for profile in profiles:
-        item = run.items.filter(staff=profile.staff).first()
-        if item is None:
-            cut = sum((min(a.monthly, a.remaining) for a in _advances(profile.staff)), ZERO)
-            item = PayrollItem(run=run, staff=profile.staff, deduction=profile.deduction, advance_cut=cut)
-        item.base, item.allowance = profile.base, profile.allowance
-        attendance = profile.staff.attendance.filter(month=run.month, approved=True).first()
-        item.working_days = attendance and attendance.working_days
-        item.unpaid_days = attendance.unpaid_leave_days if attendance else ZERO
-        _calculate(item, step)
-        item.save()
-    _total(run)
-
-
-@money_transaction
-def create_payroll(school, user, month):
-    month = month.replace(day=1)
-    if month > timezone.localdate():
-        fail("Payroll cannot be made for a future month.", "နောင်လအတွက် လစာစာရင်း မလုပ်နိုင်သေးပါ။")
-    if PayrollRun.objects.filter(school=school, month=month).exclude(status="rejected").exists():
-        fail("Payroll for this month already exists.", "ဤလအတွက် လစာစာရင်း ရှိပြီးသားပါ။")
-    run = PayrollRun.objects.create(school=school, created_by=user, month=month, status=PayrollRun.DRAFT)
-    _fill(run)
-    audit(user, "create", run)
-    return run
-
-
-@money_transaction
-def refresh_payroll(run, user):
-    run = _need_draft(run)
-    _fill(run)
-    return run
-
-
-@money_transaction
-def edit_payroll_item(item, user, **data):
-    run = _need_draft(item.run)
-    for name, value in data.items():
-        setattr(item, name, value)
-    if item.advance_cut > sum((a.remaining for a in _advances(item.staff)), ZERO):
-        fail("This is more than the advance still owed.", "ကျန်ရှိသော ကြိုတင်လစာထက် များနေပါသည်။")
-    _calculate(item, settings_for(run.school).rounding)
-    if item.net < 0:
-        fail("The deductions are more than the salary.", "ဖြတ်တောက်ငွေက လစာထက် များနေပါသည်။")
-    item.save()
-    _total(run)
-    audit(user, "edit", run, staff=item.staff, **data)
-    return run
-
-
-@money_transaction
-def submit_payroll(run, user):
-    run = _need_draft(run)
-    missing = [i.staff for i in run.items.select_related("staff") if not i.working_days]
-    if missing:
-        fail(
-            "No approved attendance for: " + ", ".join(s.name_en for s in missing),
-            "အတည်ပြုပြီး တက်ရောက်မှုစာရင်း မရှိသူများ - " + "၊ ".join(s.name_my for s in missing),
-        )
-    if run.items.filter(net__lt=0).exists():
-        fail("The deductions are more than the salary.", "ဖြတ်တောက်ငွေက လစာထက် များနေပါသည်။")
-    run.status, run.submitted_by = PayrollRun.SUBMITTED, user
-    run.save()
-    audit(user, "submit", run, net=run.net)
-    return run
-
-
-@money_transaction
-def pay_payroll(run, user, account, date):
-    run = lock(run)
-    if run.status != PayrollRun.APPROVED:
-        fail("Only approved payroll can be paid.", "ခွင့်ပြုပြီးသော လစာစာရင်းကိုသာ ပေးချေနိုင်ပါသည်။")
-    if date < run.month:
-        fail("The payment date is before the payroll month.", "ပေးချေရက်က လစာလထက် စောနေပါသည်။")
-    check_funds(account, run.net, date)
-    recovered = deducted = ZERO
-    for item in run.items.select_related("staff"):
-        left = item.advance_cut
-        for advance in _advances(item.staff).select_for_update():
-            cut = min(left, advance.remaining)
-            advance.remaining -= cut
-            advance.save(update_fields=["remaining"])
-            left -= cut
-        if left:
-            fail(f"The advance for {item.staff} changed. Make this payroll again.", f"{item.staff.name_my} ၏ ကြိုတင်လစာ ပြောင်းသွားပါပြီ။ လစာစာရင်း ပြန်လုပ်ပါ။")
-        recovered += item.advance_cut
-        deducted += item.deduction
-    lines = [
-        (ledger.SALARIES, run.gross, 0), (ledger.STAFF_ADVANCES, 0, recovered),
-        (ledger.PAYROLL_DEDUCTIONS, 0, deducted), (account.ledger, 0, run.net),
-    ]
-    post(run.school, user, date, str(run), lines, "payroll", run)
-    run.status, run.paid_from, run.paid_on = PayrollRun.PAID, account, date
-    run.save()
-    audit(user, "pay", run, net=run.net)
-    return run
-
-
-@money_transaction
-def pay_advance(advance, user, account, date):
-    advance = lock(advance)
-    if advance.status != SalaryAdvance.APPROVED:
-        fail("Only approved advances can be paid.", "ခွင့်ပြုပြီးသော ကြိုတင်လစာကိုသာ ပေးချေနိုင်ပါသည်။")
-    check_funds(account, advance.amount, date)
-    lines = [(ledger.STAFF_ADVANCES, advance.amount, 0), (account.ledger, 0, advance.amount)]
-    post(advance.school, user, date, f"Salary advance: {advance.staff}", lines, "advance", advance)
-    advance.status, advance.paid_from, advance.paid_on, advance.remaining = "paid", account, date, advance.amount
-    advance.save()
-    audit(user, "pay", advance, amount=advance.amount)
-    return advance
 
 
 # ---------- Reconciliation ----------
@@ -406,8 +255,6 @@ def create_reconciliation(school, user, account, date, counted, note=""):
 
 def approve_reconciliation(item, user):
     account = lock(item.account)
-    if Payment.objects.filter(account=account, status="pending", date__lte=item.date).exists():
-        fail("Check the waiting transfers for this account first.", "ဤငွေစာရင်း၏ မစစ်ရသေးသော ငွေလွှဲများကို အရင်စစ်ပါ။")
     if ledger.ledger_balance(account.ledger, item.date) != item.expected:
         fail(
             "New entries were posted after this count. Reject it and count again.",
@@ -431,14 +278,13 @@ def closing_blocks(period):
     if FiscalPeriod.objects.filter(school=school, start__lt=period.start, status="open").exists():
         blocks.append({"en": "Close the earlier periods first.", "my": "အရင်ကာလများကို အရင်ပိတ်ပါ။"})
     waiting = (
-        Payment.objects.filter(school=school, status="pending", date__lte=end).count()
-        + Expense.objects.filter(school=school, status="submitted", date__lte=end).count()
+        Expense.objects.filter(school=school, status="submitted", date__lte=end).count()
         + JournalEntry.objects.filter(school=school, status="submitted", date__lte=end).count()
     )
     if waiting:
         blocks.append({
-            "en": f"{waiting} payments, expenses or journals are still waiting for a decision.",
-            "my": f"ဆုံးဖြတ်ချက်စောင့်နေသော ငွေပေးချေမှု၊ စရိတ် သို့မဟုတ် စာရင်း {waiting} ခု ရှိနေပါသည်။",
+            "en": f"{waiting} expenses or journals are still waiting for a decision.",
+            "my": f"ဆုံးဖြတ်ချက်စောင့်နေသော စရိတ် သို့မဟုတ် စာရင်း {waiting} ခု ရှိနေပါသည်။",
         })
     for account in MoneyAccount.objects.filter(school=school):
         used = posted_lines(school, end=end).filter(account=account.ledger).exists()

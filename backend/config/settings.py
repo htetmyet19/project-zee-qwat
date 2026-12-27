@@ -12,8 +12,6 @@ env = environ.Env(
     POSTGRES_HOST=(str, "localhost"),
     POSTGRES_PORT=(str, "5432"),
     MEDIA_ROOT=(str, ""),
-    BACKUP_DIR=(str, ""),
-    BACKUP_KEEP=(int, 30),
 )
 environ.Env.read_env(BASE_DIR.parent / ".env")
 
@@ -97,9 +95,6 @@ STATIC_URL = "static/"
 # Evidence files are private: only the permission-checked finance download view serves them.
 MEDIA_ROOT = Path(env("MEDIA_ROOT") or BASE_DIR / "media")
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
-# Outside the project folder, so losing the project does not take the backups with it.
-BACKUP_DIR = Path(env("BACKUP_DIR") or Path.home() / "ZeeQwat backups")
-BACKUP_KEEP = max(1, env("BACKUP_KEEP"))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {

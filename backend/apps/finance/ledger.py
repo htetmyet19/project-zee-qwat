@@ -11,7 +11,7 @@ from apps.schools.models import School
 
 from .history import audit
 from .models import (
-    ZERO, Account, ExpenseCategory, FeeCategory, FinanceSettings, FiscalPeriod, JournalEntry, JournalLine, MoneyAccount,
+    ZERO, Account, ExpenseCategory, FinanceSettings, FiscalPeriod, JournalEntry, JournalLine, MoneyAccount,
     Reconciliation, Sequence,
 )
 
@@ -45,13 +45,6 @@ CHART = [
     ("5050", "Office and other costs", "ရုံးသုံးနှင့် အခြားစရိတ်", "expense"),
     (CASH_OVER_SHORT, "Cash over or short", "ငွေသားပို/လို", "expense"),
 ]
-FEE_CATEGORIES = [
-    ("admission", "Admission fee", "ဝင်ခွင့်ကြေး", "4010", True, False),
-    ("tuition", "Tuition fee", "ကျောင်းလခ", "4000", False, False),
-    ("hostel", "Hostel fee", "အဆောင်ကြေး", "4020", False, True),
-    ("transport", "Transport fee", "ကျောင်းကားကြေး", "4030", False, True),
-    ("other", "Books and activities", "စာအုပ်နှင့် လှုပ်ရှားမှုကြေး", "4040", True, False),
-]
 
 
 @transaction.atomic
@@ -63,12 +56,6 @@ def setup_school(school, effective_from):
     }
     if not MoneyAccount.objects.filter(school=school).exists():
         add_money_account(school, None, name_en="Cash office", name_my="ငွေသားကောင်တာ", kind="cash")
-    if not FeeCategory.objects.filter(school=school).exists():
-        for kind, en, my, code, one_time, optional in FEE_CATEGORIES:
-            FeeCategory.objects.create(
-                school=school, kind=kind, name_en=en, name_my=my, income_account=accounts[code],
-                one_time=one_time, optional=optional,
-            )
     if not ExpenseCategory.objects.filter(school=school).exists():
         for code, en, my, kind in CHART:
             if kind == "expense" and code not in (SALARIES, CASH_OVER_SHORT):
@@ -240,3 +227,12 @@ def ledger_balance(account, end=None):
     """Debit minus credit up to and including a date."""
     total = posted_lines(account.school, end=end).filter(account=account).aggregate(d=Sum("debit"), c=Sum("credit"))
     return (total["d"] or ZERO) - (total["c"] or ZERO)
+
+
+def check_funds(account, amount, date):
+    if not account.is_active:
+        fail("This payment method is switched off.", "ဤငွေပေးချေနည်းကို ပိတ်ထားပါသည်။")
+    # Lock so two payouts at the same moment cannot both spend the last money.
+    account = lock(account)
+    if min(ledger_balance(account.ledger, date), ledger_balance(account.ledger)) < amount:
+        fail("There is not enough money in this account.", "ဤငွေစာရင်းမှာ ငွေမလုံလောက်ပါ။")

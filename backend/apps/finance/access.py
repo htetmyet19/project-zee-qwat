@@ -36,10 +36,6 @@ class OfficeUser(FinanceUser):
         return super().has_permission(request, view) and position(request.user) in OFFICE
 
 
-class IsParent(HasRole):
-    allowed_roles = (Role.PARENT,)
-
-
 class FinanceAction(FinanceUser):
     """Each view declares which positions may read and which may run each action."""
 

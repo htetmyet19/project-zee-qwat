@@ -2,10 +2,9 @@
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from apps.audit.models import AuditLog
-from apps.finance import ledger
 from apps.finance.models import MoneyAccount
 
-from .conftest import PNG, Desk
+from .conftest import PNG, Desk, read_file
 
 URL = "/api/finance/money-accounts/"
 
@@ -26,7 +25,7 @@ def test_method_with_qr_is_added_and_everyone_in_finance_can_show_it(db):
     file = f"/api/finance/files/qr/{made.data['id']}/"
     for role in ("cashier", "clerk", "manager", "admin"):
         reply = desk.clients[role].get(file)
-        assert reply.status_code == 200 and b"".join(reply.streaming_content) == PNG
+        assert reply.status_code == 200 and read_file(reply) == PNG
     listed = {a["id"]: a for a in desk.clients["cashier"].get("/api/finance/lookups/").data["money_accounts"]}
     assert listed[made.data["id"]]["qr"] is True and listed[desk.cash.pk]["qr"] is False
     assert desk.clients["cashier"].get(f"/api/finance/files/qr/{desk.cash.pk}/").status_code == 404
@@ -69,17 +68,3 @@ def test_other_schools_cannot_see_or_change_it(db):
     pk = add(desk).data["id"]
     assert other.clients["admin"].get(f"/api/finance/files/qr/{pk}/").status_code == 404
     assert other.clients["admin"].patch(f"{URL}{pk}/edit/", {"number": "x"}, format="json").status_code == 404
-
-
-def test_daily_report_shows_each_method_in_its_own_column(db):
-    from apps.finance import billing
-    import uuid
-
-    desk = Desk("qr7")
-    methods = [ledger.add_money_account(desk.school, None, name_en=n, name_my=n, kind="wallet") for n in ("KBZPay", "AYA Pay")]
-    for method, amount in zip(methods, (1000, 2500)):
-        payment = billing.record_payment(desk.student, desk.users["cashier"], method, desk.today, amount, uuid.uuid4(), f"T{amount}")
-        billing.verify_payment(payment, desk.users["manager"], True)
-    report = desk.clients["manager"].get(f"/api/finance/reports/collections/?start={desk.today}&end={desk.today}").data
-    assert [c["en"] if "en" in c else c["label"]["en"] for c in report["columns"]] == ["Date", "KBZPay", "AYA Pay", "Total"]
-    assert [int(v) for k, v in report["rows"][0].items() if k != "date"] == [1000, 2500, 3500]
