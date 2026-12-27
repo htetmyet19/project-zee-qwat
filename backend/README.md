@@ -106,6 +106,8 @@ The command prints a summary and the full list of logins when it finishes.
 
 `manage.py seed_bulk` is an opt-in extra for trying the app with volume: run it after `seed_demo` (otherwise it stops with "Run `python manage.py seed_demo` first."). It adds 250 accounts to Demo Private School, 50 for each role: `bulk-admin-001@demo.zeeqwat.test` … `bulk-admin-050@demo.zeeqwat.test`, and the same pattern with `bulk-finance-`, `bulk-teacher-`, `bulk-student-` and `bulk-parent-`, all with the password `Demo-pass-2026` (finance accounts are clerks; teachers and parents are accounts only). Each bulk student login also gets a student record `BULK-0001` … `BULK-0050` with a Burmese name, enrolled across the current year's sections without a roll number. It is safe to run again and, like `seed_demo`, needs `DJANGO_DEBUG=True`. `manage.py seed_bulk --remove` deletes the bulk enrolments, students and accounts and leaves the `seed_demo` data alone; an account something still points at (for example a class teacher you assigned) is deactivated instead, and the command says how many.
 
+Don't run `seed_bulk` on the database the e2e tests use: the e2e expects the `seed_demo` counts (dashboard numbers and user lists), and the bulk accounts change them.
+
 ## Tests
 
 From `backend/`, with the database running:
