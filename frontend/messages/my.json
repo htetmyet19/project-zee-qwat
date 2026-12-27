@@ -1647,7 +1647,6 @@
       "inUseFrom": "စတင်သည့်ရက်",
       "lateFee": "နောက်ကျကြေး",
       "schoolYear": "ပညာသင်နှစ်",
-      "branch": "ကျောင်းခွဲ",
       "close": "ပိတ်ရန်",
       "cancel": "မလုပ်တော့ပါ",
       "month": "လ",
@@ -1667,7 +1666,8 @@
       "schoolClerk": "ကျောင်းစာရေး",
       "financeManager": "ဘဏ္ဍာရေးမန်နေဂျာ",
       "cashier": "ငွေကိုင်",
-      "qrCodeOf": "{name} ၏ QR ကုဒ်"
+      "qrCodeOf": "{name} ၏ QR ကုဒ်",
+      "class": "အတန်း"
     },
     "budgets": {
       "wholeYear": "တစ်နှစ်စာ",
@@ -1729,7 +1729,6 @@
       "youRecordedThisAnotherPersonChecks": "သင်တင်ထားတာဖြစ်၍ အခြားသူ စစ်ရပါမည်။",
       "transferNotFound": "ငွေလွှဲ မတွေ့ပါ",
       "reject": "ပယ်ချမည်",
-      "rejectedTheGuardianWasTold": "ပယ်ချပြီး အုပ်ထိန်းသူကို အသိပေးပြီးပါပြီ။",
       "followTheThreeStepsTheReceipt": "အဆင့် ၃ ဆင့်အတိုင်း လုပ်ပါ။ ပြေစာ အလိုအလျောက် ထွက်ပါမည်။",
       "lookInTheBankOrWallet": "ဘဏ် သို့မဟုတ် ဝေါလက်တွင် ကြည့်ပါ။ ဤငွေ ရောက်ရှိပြီးပါသလား။",
       "findAnEarlierPaymentAndPrint": "ယခင်ပေးချေမှုကို ရှာပြီး ပြေစာ ပြန်ထုတ်နိုင်ပါသည်။",
@@ -1738,7 +1737,8 @@
       "pastPayments": "ယခင်ပေးချေမှုများ",
       "sendTheMoneyTo": "ငွေလွှဲရန် အမှတ်",
       "showTheQrCodeToThe": "QR ကုဒ်ကို မိဘအား ပြပါ။ ငွေပေးပြီးပါက ငွေလွှဲအမှတ်ကို အောက်တွင် ဖြည့်ပါ။",
-      "giveThisNumberToTheFamily": "ဤအမှတ်ကို မိဘအား ပေးပါ။ ငွေပေးပြီးပါက ငွေလွှဲအမှတ်ကို အောက်တွင် ဖြည့်ပါ။"
+      "giveThisNumberToTheFamily": "ဤအမှတ်ကို မိဘအား ပေးပါ။ ငွေပေးပြီးပါက ငွေလွှဲအမှတ်ကို အောက်တွင် ဖြည့်ပါ။",
+      "rejected": "ငွေလွှဲကို ပယ်ချပြီးပါပြီ"
     },
     "concessions": {
       "scholarship": "ပညာသင်ဆု",
@@ -1865,13 +1865,16 @@
       "payment": "အကြိမ်",
       "partOfTheFee": "ကြေး၏ ရာခိုင်နှုန်း",
       "billsSent": "ပို့ပြီးအစောင်",
-      "allBranches": "ကျောင်းခွဲအားလုံး",
       "daysBeforeTheLateFee": "နောက်ကျကြေးမကောက်မီ ရက်",
       "feesForTheWholeYear": "တစ်နှစ်စာ ကြေးများ",
       "howItIsSplitIntoPayments": "အရစ်ကျ ခွဲပေးပုံ",
       "dueDate": "နောက်ဆုံးရက်",
       "chargeOnceWithTheFirstPayment": "ပထမအရစ်တွင် တစ်ကြိမ်သာ",
-      "onlyForStudentsWhoChooseIt": "ရွေးချယ်သူများသာ"
+      "onlyForStudentsWhoChooseIt": "ရွေးချယ်သူများသာ",
+      "joinsDuringTheYear": "နှစ်လယ်မှ ဝင်ရောက်သော ကျောင်းသား",
+      "payFromTheMonthOfJoining": "နှစ်လယ်မှ ဝင်ရောက်သူများသည် ဝင်ရောက်သည့်လမှစ၍သာ ပေးချေရပါမည်",
+      "paysFromThatMonth": "ဝင်ရောက်သည့်လမှစ၍ ပေးချေရပါမည်",
+      "paysTheWholeYear": "တစ်နှစ်စာ အပြည့် ပေးချေရပါမည်"
     },
     "ledger": {
       "asset": "ပိုင်ဆိုင်မှု",
@@ -1913,10 +1916,7 @@
       "itMustFollowDirectlyAfterThe": "စာရင်းရှိ နောက်ဆုံးလ၏ နောက်တစ်လ ဖြစ်ရပါမည်။"
     },
     "outstanding": {
-      "theReminderIsInTheFamilys": "သတိပေးစာကို မိဘထံ ပို့ပြီးပါပြီ",
-      "callTheFamilySendAReminder": "မိဘကို ဖုန်းခေါ်၊ သတိပေး သို့မဟုတ် ငွေလက်ခံပါ။ အမည်ကိုနှိပ်ပြီး ငွေတောင်းခံလွှာ ကြည့်နိုင်ပါသည်။",
       "addLateFees": "နောက်ကျကြေး ထည့်ရန်",
-      "remindAllLateFamilies": "ရက်လွန်သူအားလုံး သတိပေးရန်",
       "late": "ရက်လွန်နေသူများ",
       "everyoneWhoOwes": "ပေးရန်ကျန်သူအားလုံး",
       "askedForMoreTime": "ရက်တိုးတောင်းသူများ",
@@ -1927,18 +1927,16 @@
       "hasToPay": "ပေးရန်",
       "daysLate": "{dueDate} ရက် နောက်ကျ",
       "by": "နောက်ဆုံးရက်",
-      "remind": "သတိပေး",
       "takePayment": "ငွေလက်ခံ",
       "askForMoreTime": "ရက်တိုးတောင်းရန်",
       "askForMoreTime2": "ရက်တိုးတောင်းခံရန်",
       "newDueDate": "နောက်ဆုံးရက်အသစ်",
-      "remindAllLateFamilies2": "ရက်လွန်သူအားလုံးကို သတိပေးမလား",
-      "sendReminders": "သတိပေးစာ ပို့မည်",
-      "eachLateBillGetsOneMessage": "ရက်လွန် ငွေတောင်းခံလွှာတစ်စောင်လျှင် မိဘစာမျက်နှာသို့ သတိပေးစာ တစ်စောင် ပို့ပါမည်။ ယနေ့ သတိပေးပြီးသားကို ထပ်မပို့ပါ။",
       "addLateFees2": "နောက်ကျကြေး ထည့်မလား",
       "lateFeesAdded": "နောက်ကျကြေး ထည့်ပြီးပါပြီ",
       "addLateFees3": "ထည့်မည်",
-      "everyBillThatIsPastIts": "သတ်မှတ်ရက်ကျော်နေသော ငွေတောင်းခံလွှာတိုင်းတွင် ကြေးနှုန်းဇယားပါ နောက်ကျကြေးကို ထည့်ပါမည်။ တစ်စောင်လျှင် တစ်ကြိမ်သာ ဖြစ်ပါသည်။"
+      "everyBillThatIsPastIts": "သတ်မှတ်ရက်ကျော်နေသော ငွေတောင်းခံလွှာတိုင်းတွင် ကြေးနှုန်းဇယားပါ နောက်ကျကြေးကို ထည့်ပါမည်။ တစ်စောင်လျှင် တစ်ကြိမ်သာ ဖြစ်ပါသည်။",
+      "callTheFamilyAndWriteANote": "မိဘကို ဖုန်းခေါ်၍ ပြောဆိုချက်ကို မှတ်သားပါ၊ သို့မဟုတ် ငွေလက်ခံပါ။ အမည်ကိုနှိပ်ပြီး ငွေတောင်းခံလွှာ ကြည့်နိုင်ပါသည်။",
+      "callsAndNotes": "ဆက်သွယ်မှုမှတ်တမ်း"
     },
     "dashboard": {
       "seeWhoStillOwes": "ပေးရန်ကျန်သူ ကြည့်ရန်",
@@ -1973,7 +1971,7 @@
       "ofThisYearsPlan": "ယခုနှစ် လျာထားငွေအနက်",
       "whereTheMoneyIs": "ငွေလက်ကျန်များ",
       "findAStudent": "ကျောင်းသား ရှာရန်",
-      "searchHint": "ကျောင်းသားအမည်၊ အမှတ်၊ ဖုန်း"
+      "searchHint": "ကျောင်းသားအမည် သို့မဟုတ် အမှတ်"
     },
     "payroll": {
       "backToAllMonths": "လအားလုံးသို့ ပြန်ရန်",
@@ -2038,7 +2036,8 @@
       "notWithThisAccount": "ဤအကောင့်ဖြင့် မရပါ",
       "emailForSigningIn": "အကောင့်ဝင်ရန် အီးမေးလ်",
       "recordExpensesAndCountTheCash": "စရိတ်များ မှတ်တမ်းတင်ပြီး ငွေသား ရေတွက်ခြင်း",
-      "prepareBudgetsAndAccountRecords": "ဘတ်ဂျက်များ ပြင်ဆင်ပြီး စာရင်းသွင်းခြင်း"
+      "prepareBudgetsAndAccountRecords": "ဘတ်ဂျက်များ ပြင်ဆင်ပြီး စာရင်းသွင်းခြင်း",
+      "sendBillsFeePricesAndDiscounts": "ငွေတောင်းခံလွှာ ပို့ခြင်း၊ ကြေးနှုန်းနှင့် လျှော့ငွေများ ပြင်ဆင်ခြင်း"
     },
     "reconciliation": {
       "countedOn": "ရေတွက်သည့်ရက်",
@@ -2115,7 +2114,6 @@
       "doBothSidesOfTheBooks": "စာရင်းနှစ်ဖက် ညီမညီ",
       "reports": "အစီရင်ခံစာများ",
       "chooseWhatYouWantToKnow": "သိလိုသည်ကို ရွေးပါ။ ပုံနှိပ်နိုင်ပြီး Excel ဖြင့်လည်း ဖွင့်နိုင်ပါသည်။",
-      "everyBranch": "ကျောင်းခွဲအားလုံး",
       "theLastSixMonths": "ပြီးခဲ့သည့် ခြောက်လ"
     },
     "settings": {
@@ -2354,8 +2352,8 @@
       "on": "ဖွင့်ထား",
       "off": "ပိတ်ထား",
       "chooseAnotherStudent": "အခြားကျောင်းသား ရွေးရန်",
-      "nameIdOrPhone": "အမည်၊ အမှတ် သို့မဟုတ် ဖုန်း",
-      "noStudentFound": "ကျောင်းသား ရှာမတွေ့ပါ"
+      "noStudentFound": "ကျောင်းသား ရှာမတွေ့ပါ",
+      "nameOrStudentId": "အမည် သို့မဟုတ် ကျောင်းသားအမှတ်"
     },
     "months": {
       "1": "ဇန်နဝါရီ",

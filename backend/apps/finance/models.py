@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 
-from apps.finance.base import Named, Permanent, SchoolOwned
+from apps.finance.base import Named, Permanent, SchoolOwned, names
 
 ZERO = Decimal(0)
 
@@ -43,7 +43,7 @@ class FinanceMember(models.Model):
     POSITIONS = [("manager", "Finance manager"), ("clerk", "School clerk"), ("cashier", "Cashier")]
 
     school = models.ForeignKey("schools.School", models.PROTECT, related_name="+")
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, models.CASCADE, related_name="finance_member")
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, models.CASCADE, related_name="member")
     position = models.CharField(max_length=8, choices=POSITIONS, default="clerk")
 
     def __str__(self):
@@ -184,6 +184,254 @@ class JournalLine(Permanent):
                 condition=Q(debit__gt=0, credit=0) | Q(debit=0, credit__gt=0), name="finance_line_is_debit_or_credit"
             )
         ]
+
+
+# ---------- Fees, invoices and payments ----------
+
+
+class FeeCategory(Named, SchoolOwned):
+    KINDS = [(k, k) for k in ("admission", "tuition", "hostel", "transport", "other")]
+    kind = models.CharField(max_length=10, choices=KINDS)
+    income_account = models.ForeignKey(Account, models.PROTECT, related_name="+")
+    one_time = models.BooleanField(default=False)
+    optional = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["id"]
+
+
+class StudentFeeOption(SchoolOwned):
+    """Optional fees (hostel, transport) are billed only to students who chose them."""
+
+    student = models.ForeignKey("students.Student", models.PROTECT, related_name="fee_options")
+    category = models.ForeignKey(FeeCategory, models.PROTECT, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["student", "category"], name="finance_fee_option_once")]
+
+
+class FeeStructure(Approvable):
+    PUBLISHED = "published"
+    academic_year = models.ForeignKey("academics.AcademicYear", models.PROTECT, related_name="+")
+    grade = models.ForeignKey("academics.Grade", models.PROTECT, related_name="+")
+    effective_from = models.DateField()
+    late_fee = money()
+    grace_days = models.PositiveSmallIntegerField(default=7)
+    # A student who joins during the year pays the yearly fees only from the month of joining.
+    part_year = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["-academic_year__start_date", "grade__order", "-id"]
+
+    @property
+    def name_en(self):
+        return f"{names(self.grade)['en']}, {names(self.academic_year)['en']}"
+
+    @property
+    def name_my(self):
+        return f"{names(self.grade)['my']}၊ {names(self.academic_year)['my']}"
+
+    def __str__(self):
+        return self.name_en
+
+
+class FeeItem(models.Model):
+    structure = models.ForeignKey(FeeStructure, models.CASCADE, related_name="items")
+    category = models.ForeignKey(FeeCategory, models.PROTECT, related_name="+")
+    amount = money()
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(fields=["structure", "category"], name="finance_fee_item_once"),
+            positive("finance_fee_item_positive"),
+        ]
+
+
+class Installment(models.Model):
+    structure = models.ForeignKey(FeeStructure, models.CASCADE, related_name="installments")
+    order = models.PositiveSmallIntegerField()
+    percent = models.DecimalField(max_digits=5, decimal_places=2)
+    due_date = models.DateField()
+
+    class Meta:
+        ordering = ["order"]
+        constraints = [models.UniqueConstraint(fields=["structure", "order"], name="finance_installment_order_once")]
+
+
+class Invoice(Permanent, SchoolOwned):
+    number = models.CharField(max_length=24)
+    student = models.ForeignKey("students.Student", models.PROTECT, related_name="invoices")
+    installment = models.ForeignKey(Installment, models.PROTECT, null=True, related_name="invoices")
+    issue_date = models.DateField()
+    due_date = models.DateField()
+    original_due_date = models.DateField()
+    total = money()
+    credited = money()
+    paid = money()
+    # Kept equal to total - credited - paid by the check constraint below.
+    balance = money()
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["school", "number"], name="finance_invoice_number_once"),
+            models.UniqueConstraint(
+                fields=["student", "installment"], condition=Q(installment__isnull=False), name="finance_installment_billed_once"
+            ),
+            models.CheckConstraint(condition=Q(balance=F("total") - F("credited") - F("paid")), name="finance_invoice_adds_up"),
+            models.CheckConstraint(condition=Q(balance__gte=0, paid__gte=0, credited__gte=0), name="finance_invoice_not_negative"),
+        ]
+
+    def __str__(self):
+        return self.number
+
+
+class InvoiceLine(Permanent):
+    CHARGE, DISCOUNT, LATE = "charge", "discount", "late_fee"
+    invoice = models.ForeignKey(Invoice, models.PROTECT, related_name="lines")
+    kind = models.CharField(max_length=10, default=CHARGE)
+    category = models.ForeignKey(FeeCategory, models.PROTECT, null=True, related_name="+")
+    text_en = models.CharField(max_length=160)
+    text_my = models.CharField(max_length=160)
+    amount = money()
+
+    class Meta:
+        ordering = ["id"]
+
+
+class CreditNote(Permanent, SchoolOwned):
+    number = models.CharField(max_length=24)
+    invoice = models.ForeignKey(Invoice, models.PROTECT, related_name="credit_notes")
+    date = models.DateField()
+    amount = money()
+    reason = models.CharField(max_length=250)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["school", "number"], name="finance_credit_note_number_once"),
+            positive("finance_credit_note_positive"),
+        ]
+
+    def __str__(self):
+        return self.number
+
+
+class Payment(Permanent, SchoolOwned):
+    PENDING, POSTED, REJECTED, REVERSED = "pending", "posted", "rejected", "reversed"
+    number = models.CharField(max_length=24, blank=True, editable=False)
+    student = models.ForeignKey("students.Student", models.PROTECT, related_name="payments")
+    account = models.ForeignKey(MoneyAccount, models.PROTECT, related_name="+")
+    date = models.DateField()
+    amount = money()
+    reference = models.CharField(max_length=80, blank=True)
+    evidence = models.FileField(upload_to="evidence/%Y/%m", blank=True)
+    status = models.CharField(max_length=10, default=PENDING, editable=False)
+    # Which invoices the cashier chose, kept until a transfer is verified.
+    requested = models.JSONField(default=list, blank=True, editable=False)
+    # Money received but not yet used for an invoice.
+    unallocated = money(editable=False)
+    refunded = money(editable=False)
+    # Sent by the browser once per form, so a double click cannot create two receipts.
+    request_key = models.UUIDField()
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, models.PROTECT, related_name="+", null=True, blank=True, editable=False
+    )
+    verified_at = models.DateTimeField(null=True, blank=True, editable=False)
+    note = models.CharField(max_length=250, blank=True, editable=False)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["school", "number"], condition=~Q(number=""), name="finance_receipt_number_once"),
+            models.UniqueConstraint(fields=["school", "request_key"], name="finance_payment_request_once"),
+            models.UniqueConstraint(
+                fields=["account", "reference"],
+                condition=~Q(reference="") & Q(status__in=["pending", "posted"]),
+                name="finance_transfer_reference_once",
+            ),
+            positive("finance_payment_positive"),
+            models.CheckConstraint(condition=Q(unallocated__gte=0, refunded__gte=0), name="finance_payment_not_negative"),
+        ]
+
+    def __str__(self):
+        return self.number or f"{self.reference or self.pk}"
+
+
+class Allocation(models.Model):
+    payment = models.ForeignKey(Payment, models.PROTECT, related_name="allocations")
+    invoice = models.ForeignKey(Invoice, models.PROTECT, related_name="allocations")
+    amount = money()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["payment", "invoice"], name="finance_allocation_once"),
+            positive("finance_allocation_positive"),
+        ]
+
+
+class Extension(Approvable):
+    invoice = models.ForeignKey(Invoice, models.PROTECT, related_name="extensions")
+    new_due_date = models.DateField()
+    reason = models.CharField(max_length=250)
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"{self.invoice} to {self.new_due_date}"
+
+
+class FollowUp(SchoolOwned):
+    """A note about a call or a visit to the family."""
+
+    invoice = models.ForeignKey(Invoice, models.PROTECT, related_name="follow_ups")
+    note = models.CharField(max_length=250)
+
+    class Meta:
+        ordering = ["-id"]
+
+
+class Concession(Approvable):
+    KINDS = [(k, k) for k in ("scholarship", "sibling", "waiver", "other")]
+    student = models.ForeignKey("students.Student", models.PROTECT, related_name="concessions")
+    kind = models.CharField(max_length=12, choices=KINDS)
+    category = models.ForeignKey(FeeCategory, models.PROTECT, null=True, blank=True, related_name="+")
+    # With an invoice it is a one-time adjustment. Without one it applies to every new invoice in its dates.
+    invoice = models.ForeignKey(Invoice, models.PROTECT, null=True, blank=True, related_name="+")
+    percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    amount = money(null=True, blank=True, default=None)
+    starts = models.DateField()
+    ends = models.DateField()
+    reason = models.CharField(max_length=250)
+    evidence = models.FileField(upload_to="evidence/%Y/%m", blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"{self.kind}: {self.student}"
+
+
+class Correction(Approvable):
+    REFUND, CREDIT, REVERSAL = "refund", "credit_note", "reversal"
+    DONE = "done"
+    kind = models.CharField(max_length=12, choices=[(k, k) for k in (REFUND, CREDIT, REVERSAL)])
+    payment = models.ForeignKey(Payment, models.PROTECT, null=True, blank=True, related_name="corrections")
+    invoice = models.ForeignKey(Invoice, models.PROTECT, null=True, blank=True, related_name="corrections")
+    amount = money()
+    reason = models.CharField(max_length=250)
+    paid_from = models.ForeignKey(MoneyAccount, models.PROTECT, null=True, blank=True, related_name="+", editable=False)
+    paid_on = models.DateField(null=True, blank=True, editable=False)
+    reference = models.CharField(max_length=80, blank=True, editable=False)
+    evidence = models.FileField(upload_to="evidence/%Y/%m", blank=True, editable=False)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [positive("finance_correction_positive")]
+
+    def __str__(self):
+        return f"{self.kind} {self.payment or self.invoice}"
 
 
 # ---------- Expenses and budgets ----------

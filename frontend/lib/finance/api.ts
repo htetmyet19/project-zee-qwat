@@ -97,6 +97,9 @@ export function useAction() {
 
 export type MoneyAccount = Ref & { kind: "cash" | "bank" | "wallet"; is_active: boolean; number: string; qr: boolean };
 export type Lookups = {
+  years: (Ref & { start: string; end: string; current: boolean })[];
+  grades: Ref[];
+  fee_categories: (Ref & { kind: string; one_time: boolean; optional: boolean })[];
   money_accounts: MoneyAccount[];
   expense_categories: Ref[];
   suppliers: Ref[];
@@ -105,7 +108,9 @@ export type Lookups = {
   receipt_note: Both;
 };
 const EMPTY: Lookups = {
-  money_accounts: [], expense_categories: [], suppliers: [],
+  years: [], grades: [], fee_categories: [], money_accounts: [], expense_categories: [], suppliers: [],
   event_budgets: [], accounts: [], receipt_note: { en: "", my: "" },
 };
 export const useLookups = () => useApi<Lookups>("lookups").data ?? EMPTY;
+/** The school year that is going on now, as set by the school admin. */
+export const currentYear = (look: Lookups) => look.years.find((y) => y.current) ?? look.years[0];

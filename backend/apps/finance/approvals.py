@@ -4,15 +4,24 @@ from rest_framework.exceptions import NotFound
 
 from apps.finance.errors import fail
 
-from . import ledger, operations
+from . import billing, ledger, operations
 from .access import ADMIN, MANAGER, position
+from .base import names
 from .history import audit
 from .ledger import lock, money_transaction, settings_for
-from .models import Budget, Expense, FinanceSettings, JournalEntry, Reconciliation
+from .models import (
+    Budget, Concession, Correction, Expense, Extension, FeeStructure, FinanceSettings, JournalEntry, Reconciliation,
+)
 
 
 def _none(item, user):
     pass
+
+
+def _concession_level(item, limits):
+    if item.percent is not None:
+        return MANAGER if item.percent <= limits.discount_percent_limit else ADMIN
+    return MANAGER if item.amount <= limits.discount_amount_limit else ADMIN
 
 
 def _expense_level(item, limits):
@@ -21,6 +30,13 @@ def _expense_level(item, limits):
 
 # kind: (model, page, english, burmese, lowest role that may approve, what approval does)
 KINDS = {
+    "fee-structure": (FeeStructure, "fees", "Fee structure", "ကြေးနှုန်းဇယား", lambda i, s: ADMIN, _none),
+    "concession": (Concession, "concessions", "Discount", "လျှော့ငွေ", _concession_level, billing.approve_concession),
+    "correction": (
+        Correction, "refunds", "Refund or correction", "ငွေပြန်အမ်း/ပြင်ဆင်မှု",
+        lambda i, s: MANAGER if i.amount <= s.refund_limit else ADMIN, billing.approve_correction,
+    ),
+    "extension": (Extension, "outstanding", "Payment extension", "ရက်တိုးတောင်းခံမှု", lambda i, s: MANAGER, billing.approve_extension),
     "expense": (Expense, "expenses", "Expense", "စရိတ်", _expense_level, operations.approve_expense),
     "budget": (Budget, "budgets", "Budget", "ဘတ်ဂျက်", lambda i, s: ADMIN, operations.approve_budget),
     "reconciliation": (
@@ -85,12 +101,12 @@ def waiting(user):
     rows = []
     for kind, (model, page, en, my, _, _) in KINDS.items():
         for item in model._base_manager.filter(school=user.school_id, status="submitted").select_related("created_by").order_by("-id")[:50]:
-            subject = getattr(item, "account", None) or getattr(item, "category", None)
-            named = subject or item
+            about = getattr(item, "invoice", None) or getattr(item, "payment", None) or item
+            subject = getattr(about, "student", None) or getattr(item, "account", None) or getattr(item, "category", None) or item
             rows.append({
                 "kind": kind, "id": item.pk, "page": page, "title": {"en": en, "my": my},
-                "subject": {"en": getattr(named, "name_en", str(named)), "my": getattr(named, "name_my", str(named))},
-                "amount": getattr(item, "amount", None), "at": item.created_at, "needs": needed_role(item, limits),
+                "subject": names(subject), "amount": getattr(item, "amount", None),
+                "percent": getattr(item, "percent", None), "at": item.created_at, "needs": needed_role(item, limits),
                 "by": item.created_by and {"en": item.created_by.full_name, "my": item.created_by.full_name},
                 "can_decide": can_decide(item, user, limits),
             })

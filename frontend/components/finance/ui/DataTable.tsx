@@ -1,9 +1,10 @@
 "use client";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileSpreadsheet, Search } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { useApi, type Page, type Params } from "@/lib/finance/api";
+import { useApi, type Page, type Params, url } from "@/lib/finance/api";
 import { useLang } from "@/lib/finance/i18n";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FileButton } from "./Button";
 import { TextInput } from "./TextInput";
 import { EmptyState, ErrorNote, Loading } from "./Feedback";
 
@@ -60,8 +61,12 @@ export function Pagination({ page, count, size, onChange }: { page: number; coun
   );
 }
 
+/** Lists that the server can also give as an Excel file. */
+const IN_EXCEL = ["students", "invoices", "payments", "concessions", "corrections", "expenses", "suppliers", "journals"];
+
 /** A table that loads its own pages from a list endpoint. */
 export function PagedTable<T extends { id: number }>({ path, params, ...table }: Omit<TableProps<T>, "rows"> & { path: string; params?: Params }) {
+  const { t, lang } = useLang();
   const key = JSON.stringify(params);
   // Another search or filter starts at its first page.
   const [at, setAt] = useState({ key, page: 1 });
@@ -73,6 +78,7 @@ export function PagedTable<T extends { id: number }>({ path, params, ...table }:
     <>
       <DataTable {...table} rows={data.results} />
       <div className="no-print flex flex-wrap items-center border-t border-(--border) empty:hidden">
+        {IN_EXCEL.includes(path) && data.count > 0 && <FileButton small look="outline" icon={FileSpreadsheet} href={url(`${path}`, { ...params, file: "xlsx", lang })} className="m-(--space-2) sm:ms-(--space-3)">{t("ui.openThisListInExcel")}</FileButton>}
         <Pagination page={page} count={data.count} size={20} onChange={(next) => setAt({ key, page: next })} />
       </div>
     </>

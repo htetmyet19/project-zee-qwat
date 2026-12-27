@@ -11,11 +11,16 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from apps.academics.selectors import current_academic_year
 from apps.accounts.management.commands.seed_demo import DEMO_PASSWORD
 from apps.accounts.models import Role, User
-from apps.finance import approvals, ledger, operations
-from apps.finance.models import Account, Budget, BudgetLine, ExpenseCategory, FinanceMember, FiscalPeriod, Letterhead, MoneyAccount, Supplier
+from apps.finance import approvals, billing, ledger, operations
+from apps.finance.models import (
+    Account, Budget, BudgetLine, Concession, Correction, ExpenseCategory, FeeCategory, FeeItem, FeeStructure, FinanceMember,
+    FiscalPeriod, Installment, Invoice, Letterhead, MoneyAccount, StudentFeeOption, Supplier,
+)
 from apps.schools.models import School
+from apps.students.models import Student
 
 D = datetime.date
 PIXEL = bytes.fromhex(
@@ -97,6 +102,36 @@ def seed():
     )
     approve(entry, manager)
 
+    # The students, classes and the school year come from seed_demo.
+    year = current_academic_year(school)
+    fees = {c.kind: c for c in FeeCategory.objects.filter(school=school)}
+    students = list(Student.objects.filter(school=school).order_by("admission_no"))
+    joiner = students[19]  # came in November
+    for i, student in enumerate(students):
+        for kind, every in (("transport", 3), ("hostel", 10)):
+            if i % every == 1:
+                StudentFeeOption.objects.create(school=school, student=student, category=fees[kind], created_by=clerk)
+
+    structures = []
+    for i, grade in enumerate(school.grades.all()):
+        structure = FeeStructure.objects.create(
+            school=school, created_by=clerk, academic_year=year, grade=grade, effective_from=D(2026, 6, 1), late_fee=5000, grace_days=7
+        )
+        for kind, amount in (("admission", 150000), ("tuition", 900000 + 90000 * i), ("hostel", 1200000), ("transport", 300000), ("other", 60000)):
+            FeeItem.objects.create(structure=structure, category=fees[kind], amount=amount)
+        for order, (percent, due) in enumerate([(40, D(2026, 6, 20)), (30, D(2026, 9, 20)), (30, D(2026, 12, 20))], 1):
+            Installment.objects.create(structure=structure, order=order, percent=percent, due_date=due)
+        structure = approve(structure, admin)
+        structure.status = "published"
+        structure.save()
+        structures.append(structure)
+
+    for student, kind, percent, who in ((students[1], "sibling", 10, manager), (students[6], "scholarship", 50, admin)):
+        approve(Concession.objects.create(
+            school=school, created_by=clerk, student=student, kind=kind, category=fees["tuition"], percent=percent,
+            starts=D(2026, 6, 1), ends=D(2027, 3, 31), reason="Demo", evidence=picture(),
+        ), who)
+
     categories = {c.account.code: c for c in ExpenseCategory.objects.filter(school=school).select_related("account")}
     budget = Budget.objects.create(
         school=school, created_by=clerk, name_en="School year budget", name_my="ပညာသင်နှစ် ဘတ်ဂျက်", kind="annual", start=D(2026, 4, 1), end=D(2027, 3, 31)
@@ -110,8 +145,24 @@ def seed():
     ]
     canteen = Account.objects.get(school=school, code="4040")
 
+    def pay(student, amount, date, account):
+        payment = billing.record_payment(
+            student, cashier, account, date, amount, uuid.uuid4(), reference="" if account.kind == "cash" else f"DEMO-{rng.randrange(10**8):08d}"
+        )
+        return billing.verify_payment(payment, clerk, True) if payment.status == "pending" else payment
+
+    def bill(order, date, chance, who):
+        for structure in structures:
+            billing.bill_installment(school, structure.installments.get(order=order), clerk, date, who)
+        for invoice in Invoice.objects.filter(school=school, installment__order=order, issue_date=date).select_related("student__school").order_by("id"):
+            if rng.random() < chance:
+                when = date + datetime.timedelta(days=rng.randrange(2, 24))
+                amount = invoice.balance if rng.random() < 0.85 else (invoice.balance / 2).quantize(Decimal(1))
+                if amount:
+                    pay(invoice.student, amount, when, rng.choice([cash, bank, wallet, wallet]))
+
     def rent(month):
-        """The shop in the canteen pays every month. Income from fees comes with the billing part."""
+        """The shop in the canteen pays every month."""
         lines = [(bank.ledger, 450000, 0), (canteen, 0, 450000)]
         approve(ledger.draft_manual(school, clerk, D(2026, month, 5), "ကျောင်းဆိုင်ခန်းငှားခ", lines), manager)
 
@@ -131,6 +182,11 @@ def seed():
         if month % 2:
             spend("5030", 230000, D(2026, month, 22), "စာသင်ခန်း ပြုပြင်", suppliers[1])
 
+    early, everyone = [s.pk for s in students if s != joiner], [s.pk for s in students]
+    bill(1, D(2026, 6, 1), 0.98, early)
+    bill(2, D(2026, 9, 1), 0.9, early)
+    for order in (1, 2):
+        bill(order, D(2026, 11, 2), 1, [joiner.pk])
     for month in range(6, 12):
         rent(month)
         month_costs(month)
@@ -142,6 +198,7 @@ def seed():
         operations.close_period(period, manager)
 
     # December stays open, with work waiting on every desk.
+    bill(3, D(2026, 12, 1), 0.55, everyone)
     rent(12)
     month_costs(12)
     spend("5030", 260000, D(2026, 12, 23), "ရေပိုက် ပြုပြင်", suppliers[1], done=False)
@@ -150,6 +207,19 @@ def seed():
     approve(spend("5020", 90000, D(2026, 12, 22), "စာအုပ်နှင့် ခဲတံ", suppliers[0], done=False), manager)
     ledger.draft_manual(
         school, clerk, D(2026, 12, 24), "ကျောင်းဟောင်းသားများ၏ အလှူငွေ", [(cash.ledger, 300000, 0), (canteen, 0, 300000)]
+    )
+    today = timezone.localdate()
+    unpaid = list(Invoice.objects.filter(school=school, balance__gt=0).select_related("student__school").order_by("-id")[:4])
+    for invoice, reference in zip(unpaid[:2], ("DEMO-WAIT-1", "DEMO-WAIT-2")):
+        billing.record_payment(invoice.student, cashier, wallet, today, invoice.balance, uuid.uuid4(), reference, picture())
+    Concession.objects.create(
+        school=school, created_by=clerk, student=unpaid[2].student, kind="waiver", invoice=unpaid[2], percent=30,
+        starts=today, ends=today, reason="မိသားစု အခက်အခဲ", evidence=picture(),
+    )
+    owed = sum(i.balance for i in students[0].invoices.all())
+    extra = pay(students[0], owed + 80000, today, cash)
+    Correction.objects.create(
+        school=school, created_by=cashier, kind="refund", payment=extra, amount=extra.unallocated, reason="ပိုပေးမိ၍"
     )
 
 

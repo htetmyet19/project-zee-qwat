@@ -179,9 +179,10 @@ def test_closed_period_blocks_posting_and_year_end_moves_the_surplus(desk):
 
 def test_waiting_expenses_and_journals_block_the_closing(desk):
     spend(desk, 100)
+    desk.pay(5, account=desk.bank, reference="T1")
     ledger.draft_manual(desk.school, desk.users["clerk"], desk.today, "x", [(desk.cash.ledger, 5, 0), (desk.bank.ledger, 0, 5)])
     period = FiscalPeriod.objects.get(school=desk.school, start__lte=desk.today, end__gte=desk.today)
-    assert any(b["en"].startswith("2 expenses or journals") for b in operations.closing_blocks(period))
+    assert any(b["en"].startswith("3 payments, expenses or journals") for b in operations.closing_blocks(period))
 
 
 def test_excel_report_keeps_text_as_text(desk):
@@ -200,7 +201,7 @@ def test_dashboard_numbers_come_from_the_books(desk, other):
     desk.approve("manager", "expense", item["id"])
     data = desk.call("clerk", "get", "dashboard").data
     assert (data["spent"], data["money"], data["to_pay"], data["budget"]) == (4000, 2009000, 1, None)
-    assert data["trend"][-1] == {"month": desk.today.replace(day=1), "income": 9000, "spent": 4000} and len(data["trend"]) == 6
+    assert data["trend"][-1] == {"month": desk.today.replace(day=1), "collected": 0, "spent": 4000} and len(data["trend"]) == 6
     assert {a["en"]: a["balance"] for a in data["accounts"]} == {"Cash office": 9000, "Bank": 2000000}
 
 
@@ -219,3 +220,38 @@ def test_demo_data_books_agree(db, settings):
     assert numbers == list(range(1, len(numbers) + 1))
     with pytest.raises(CommandError):
         call_command("seed_finance")
+
+
+def test_home_numbers_and_calendar(desk, other):
+    invoice = desk.bill()
+    desk.pay(1000)
+    other.bill()
+    data = desk.call("admin", "get", "dashboard").data
+    assert data["fees"] == {"billed": invoice.total, "paid": 1000} and data["budget"] is None
+    month = invoice.due_date.replace(day=1)
+    days = {d["date"]: d for d in desk.call("cashier", "get", f"calendar?month={month}").data["days"]}
+    assert days[invoice.due_date]["bills"] == 1 and days[invoice.due_date]["due"] == invoice.total - 1000
+    today = {d["date"]: d for d in desk.call("cashier", "get", "calendar").data["days"]}
+    assert today[desk.today]["received"] == 1000
+    assert desk.call("parent", "get", "calendar", ok=False).status_code == 403
+
+
+def test_unchecked_transfers_block_the_count_of_that_account(desk):
+    item = desk.pay(700, account=desk.bank, reference="T1").data
+    data = {"account": desk.bank.pk, "date": str(desk.today), "counted": 0}
+    count = desk.call("clerk", "post", "reconciliations", data).data
+    assert desk.approve("manager", "reconciliation", count["id"], ok=False).status_code == 400
+    desk.call("clerk", "post", f"payments/{item['id']}/reject", {"note": "not there"})
+    desk.approve("manager", "reconciliation", count["id"])
+
+
+def test_late_families_are_grouped_by_how_late_they_are(desk):
+    import datetime
+
+    from apps.finance.models import Invoice
+
+    invoice = desk.bill()
+    Invoice.objects.filter(pk=invoice.pk).update(due_date=desk.today - datetime.timedelta(days=40))
+    row = desk.call("cashier", "get", f"reports/outstanding?grade={desk.grade.pk}").data["rows"][0]
+    assert row["d60"] == row["total"] == invoice.total and row["grade"] == {"en": "G1", "my": "G1"} and row["code"] == "S1"
+    assert desk.call("cashier", "get", f"reports/outstanding?grade={desk.grade.pk + 1}").data["rows"] == []
