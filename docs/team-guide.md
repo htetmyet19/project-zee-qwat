@@ -211,6 +211,157 @@ for s in students_in_section(section, on_date=day):   # attendance for one day
 - A model of yours that points at `Term` (or any academic or student table) uses `on_delete=models.PROTECT`, so the admin can't delete a term your records depend on.
 - For audited, school-scoped CRUD, you can reuse `AuditedSchoolViewSet` from `apps/schools/api_base.py`. It scopes every view to the user's school, writes the audit log, and turns blocked deletes and database races into `400 {"detail": ...}`. Set `audit_name` and `audit_fields` (add your actions to `AuditAction`), and your own `permission_classes`: the default is `IsSchoolAdmin`.
 
+## 7b. Guardians: use the helpers
+
+Admin owns guardians (`Guardian`), their links to students (`GuardianLink`: relation, "pays the fees", "teachers may contact") and the link from a guardian to a parent login. Your module reads them **only through these helpers** in `apps.students.selectors`.
+
+- **The rule:** don't query the guardian tables yourself. If you need a new question answered, ask the Admin owner to add a helper.
+- **`guardians_for` and `fee_payer` carry phones and emails and are for office staff only** (school admin, finance). Never return them, or anything filled in from them, to a teacher, student or parent: not even to a parent of the same child, who would see another guardian's phone. A parent may see their own record from `guardian_for_user`. Teachers use `guardian_contacts`.
+- Every helper filters by school (the link's, the guardian's and the student's) and never raises for "nothing found": you get an empty list, `None` or `False`.
+- The parent and sibling helpers **include inactive students and students who left**. Each `Student` carries `is_active`, so filter if you need to.
+
+| Helper | Returns | For |
+|---|---|---|
+| `children_for_parent(user)` | The students linked to the guardian record of a parent login, by name. Empty unless `user` has role `parent` and a guardian record in its school. | Parents |
+| `parent_can_see_student(user, student)` | `True` when the student is one of `children_for_parent(user)`. Never across schools. | Parents, Finance |
+| `guardian_for_user(user)` | The guardian record linked to a parent login, or `None`. Only while the login's role is `parent`, and only in its school. | Parents, Finance |
+| `guardians_for(student)` | The student's guardians, payer first, then by name. Each carries this link's `relation`, `pays_fees` and `teachers_may_contact`. **Contains phone numbers: office staff only.** | Finance, Admin |
+| `fee_payer(student)` | The guardian whose link pays the fees, or `None`. A student may have no payer. | Finance |
+| `guardian_contacts(student, for_user)` | A list of `GuardianContact` (`guardian_id`, `full_name`, `name_my`, `relation`, `phone`, `email`): the guardians `for_user` may contact, with the phone rule applied (below). | Faculty |
+| `siblings(student)` | Other students of the same school who share at least one guardian, each once, by name. The student is left out. | Finance, Parents, Faculty |
+
+**The phone rule** (`guardian_contacts`). Email follows the same rule as phone.
+
+| `for_user` | Gets |
+|---|---|
+| School admin or finance user of the student's school | Every guardian, with phone and email |
+| Faculty user who teaches the student (`teacher_can_see_student`, the teacher rule in §7a, so a student who left counts) | Only guardians whose link is ticked "teachers may contact", with phone and email. Unticked guardians are **invisible** to teachers, names included. |
+| Faculty user who doesn't teach the student | `[]` |
+| Anyone else (student, parent, even of the same child, super admin, another school, signed out) | `[]` |
+
+`GuardianContact` is a frozen dataclass, not a model, so a view can't reach fields the rule hides.
+
+```python
+from django.http import Http404
+from django.shortcuts import get_object_or_404
+from apps.students.selectors import (
+    children_for_parent, fee_payer, guardian_contacts, parent_can_see_student,
+)
+
+# Parents: an unlinked child and an unknown id both give the same 404.
+student = get_object_or_404(children_for_parent(request.user), pk=child_id)
+
+# Parents or Finance, with a student you already have (e.g. an invoice's student):
+if not parent_can_see_student(request.user, invoice.student):
+    raise Http404
+
+# Finance: the payer may be missing.
+payer = fee_payer(student)
+payer_name = payer.full_name if payer else ""
+
+# Faculty: call home, with the phone rule applied.
+for c in guardian_contacts(student, request.user):
+    print(c.full_name, c.relation, c.phone)
+```
+
+**Phone format**
+- Phones are always saved as `09` followed by 7 to 9 digits, e.g. `09123456789`.
+- `normalize_mm_phone(text)` in `apps/students/phone.py` accepts `09…` or `+959…`, spaces, dashes and Burmese digits, and returns `09…` or `None`. Finance may reuse it for `payer_phone`. Landlines are refused.
+
+**Good to know**
+- Siblings are derived from shared guardians; there is no sibling table.
+- A parent login whose role is later changed in Users keeps its link to the guardian, but `children_for_parent`, `parent_can_see_student` and `guardian_for_user` then give nothing.
+- Demo data: `parent1@demo.zeeqwat.test` (U Tun Tun) has Aung Myat and Su Myat Noe; `parent2@demo.zeeqwat.test` (Daw Mya Mya) has Htet Arkar. Khin Lay (DPS-0020) has no fee payer. `teacher1` gets only U Tun Tun from `guardian_contacts` for Aung Myat; `teacher4` gets `[]`.
+
+## 7c. Staff data: use the helpers
+
+Admin owns staff records (teaching and non-teaching, each with an optional linked login) and staff attendance (one mark per person per day, closed month by month). Your module reads them **only through these helpers**.
+
+- **The rule:** don't query the `staff` tables yourself. If you need a new question answered, ask the Admin owner to add a helper.
+- Every helper filters by school. "Today" is the server's date in Myanmar time (`timezone.localdate()`, `Asia/Yangon`).
+- **Counts** are a dict `{"present", "late", "absent", "leave", "marked"}`. `marked` is the sum of the other four; days at work = `present + late`.
+- A month outside 1–12 raises `ValueError`.
+- **A closed month's marks can't change**, by any path, and a closed month can't be reopened in this slice.
+
+**`apps.staff.selectors`**
+
+| Helper | Returns |
+|---|---|
+| `staff_for_user(user)` | The staff record linked to this login in the login's school, active or not, or `None`. |
+| `active_staff(school, on_date=None)` | Active staff employed on `on_date` (default: today), by name. |
+| `staff_attendance_month(staff, year, month)` | One person's counts for a **closed** month; `None` while the month is open. |
+| `all_staff_attendance_month(school, year, month)` | `[(staff, counts), ...]` for everyone of a **closed** month (employed on at least one day of it, or marked in it; `is_active` ignored), by name, zeros where nothing was marked; `None` while the month is open. |
+| `month_is_closed(school, year, month)` | `True` once the admin has closed the month. |
+| `closed_months(school)` | `(year, month)` pairs of the closed months, newest first. |
+| `attendance_for_staff(staff, start=None, end=None)` | One person's marks (`StaffAttendance`: `date`, `status`, `note`), newest first; `start` and `end` inclusive; open months included. |
+
+```python
+from apps.staff.selectors import all_staff_attendance_month
+
+rows = all_staff_attendance_month(school, 2026, 11)   # None while November is open
+if rows is not None:
+    for staff, counts in rows:
+        print(staff.staff_code, counts["present"] + counts["late"], counts["leave"])
+```
+
+**Employment dates**
+- A person is **employed on a date D** when `joined_on ≤ D ≤ left_on`, where an empty `left_on` means no end. `left_on` is the **last working day**, so the person is still employed that day.
+- Leaving and deactivating are separate (as for students). `active_staff(school, on_date=...)` still requires `is_active`, so a person deactivated since isn't in a past day's list. The month counts include people deactivated since.
+
+**Finance note**
+- Pay only from `all_staff_attendance_month` (or `staff_attendance_month` for one person). Treat `None` as "not ready": the month isn't closed yet.
+- Decide how `leave` is paid until leave types exist.
+- Point salary rows at `StaffMember` with `on_delete=models.PROTECT`.
+- **A closed month's list can still gain or lose a person, never change one.** It can gain a person with all-zero counts (a record created later with an earlier joined date) or lose one (a record with no marks that was deleted). Existing people's figures never change. Pay only people with `marked > 0`, or snapshot the list when you pay.
+
+**Faculty note**
+- **Profile:** today `ProfileView` reads the login (`User`: name, phone, email). Switch it to `staff_for_user(request.user)` for `phone`, `email`, `address` and `joined_on` (and `full_name` / `name_my`, `is_active` if you show them). When it returns `None`, show "Ask the school office to add your staff record".
+- **Phone of record:** `StaffMember.phone` is the phone the office and payroll use. A contact correction doesn't update it, so approving one must not be treated as changing the staff phone. Pause `contact_correction` until Admin's office inbox (wave 2), which will update the staff phone through an Admin service.
+- **Leave:** an approved leave request (`ReviewRequest(kind="leave")`) doesn't mark attendance. The admin marks `leave` on the day sheet, and payroll counts marks only.
+- **Leave page:** bring back the teacher's own attendance list from `attendance_for_staff(staff)`; `checked_in` stays `null`. Label a month "not final yet" until `month_is_closed` is `True`.
+- Status values are `present | late | absent | leave`.
+
+**Building on these tables**
+- A model of yours that points at `StaffMember` uses `on_delete=models.PROTECT`.
+- Phone and address are for school admins, and the person's own Profile; never other teachers, students or parents.
+- `staff_with_month_counts` is for the admin screens and isn't part of this contract.
+
+## 7d. School settings: use the helpers
+
+Admin owns the school profile (names, address, phone, email) and the school-wide switches, edited at `/admin/settings`. A school has no settings row until its admin first saves; the helpers then give the defaults.
+
+- **The rule:** read settings **only through these helpers**. Never use `SchoolSettings.objects`, and never `.save()` the row `school_settings()` returns: only the admin screen saves.
+- Need a new switch? Ask the Admin owner to add it here, rather than adding a table of your own.
+- Each helper call costs one database query. Call `school_settings` / `school_days` once per request and reuse the value, not once per day inside a loop.
+
+**`apps.schools.selectors`**
+
+| Helper | Returns |
+|---|---|
+| `school_settings(school)` | The saved `SchoolSettings` row, or an **unsaved** one with the defaults. Never `None`, never writes. |
+| `school_days(school)` | The teaching weekdays as `date.weekday()` numbers (Monday = 0): `(0, 1, 2, 3, 4)` or `(0, 1, 2, 3, 4, 5)`. It doesn't know about holidays (Events, later): a holiday on a teaching weekday is still listed. |
+| `school_profile(school)` | `{"name": {"en", "my"}, "address": {"en", "my"}, "phone", "email"}`. Each Burmese value falls back to the English one. |
+
+```python
+from apps.schools.selectors import school_days, school_settings
+
+if school_settings(request.user.school).attendance_mode == "day":
+    ...                                   # one register per class per day
+if day.weekday() not in school_days(request.user.school):
+    ...                                   # no attendance on this day
+```
+
+**The switches**
+- `attendance_mode` is `day` (once a day) or `period` (per period). It is `day` until the Timetable slice sets `PERIOD_ATTENDANCE_READY = True` in `apps/schools/models.py`: until then the admin screen can't choose `period` (Django admin can, so you can test per-period mode on a dev database).
+- `school_week` is `mon_fri` or `mon_sat`. A change applies from now: past records aren't changed, and a report over a past range uses today's week.
+
+**Burmese school name**
+- `GET /api/auth/me/` returns `school` as `{id, name, name_my}`. `name_my` is `""` when it isn't set.
+- **Display rule** (as in §7a): when the UI language is Burmese and `name_my` isn't blank, show it; otherwise show `name`.
+
+**Finance note**
+- `school_profile(school)` has the shape of `letterhead(school)` plus `email`, so the letterhead can switch to it with a one-line change.
+
 ## 8. Tests
 
 - Backend: write pytest tests first, in `backend/tests/`.

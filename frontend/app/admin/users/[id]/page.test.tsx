@@ -31,7 +31,7 @@ const ADMIN: Me = {
   full_name: "Daw Admin",
   role: "school_admin",
   preferred_language: "en",
-  school: { id: 1, name: "Demo School" },
+  school: { id: 1, name: "Demo School", name_my: "" },
 };
 
 function makeUser(overrides: Partial<SchoolUser> = {}): SchoolUser {

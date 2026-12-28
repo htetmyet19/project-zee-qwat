@@ -36,9 +36,19 @@ class AuditAction(models.TextChoices):
     STUDENT_DELETED = "student.deleted", "Student deleted"
     STUDENT_ACCOUNT_LINKED = "student.account_linked", "Student account linked"
     STUDENT_ACCOUNT_UNLINKED = "student.account_unlinked", "Student account unlinked"
+    # Guardians and their links to students (admin slice 5).
+    GUARDIAN_CREATED = "guardian.created", "Guardian created"
+    GUARDIAN_UPDATED = "guardian.updated", "Guardian updated"
+    GUARDIAN_DELETED = "guardian.deleted", "Guardian deleted"
+    GUARDIAN_ACCOUNT_LINKED = "guardian.account_linked", "Guardian account linked"
+    GUARDIAN_ACCOUNT_UNLINKED = "guardian.account_unlinked", "Guardian account unlinked"
+    GUARDIAN_LINK_CREATED = "guardian_link.created", "Guardian linked to student"
+    GUARDIAN_LINK_UPDATED = "guardian_link.updated", "Guardian link updated"
+    GUARDIAN_LINK_DELETED = "guardian_link.deleted", "Guardian unlinked from student"
     ENROLLMENT_CREATED = "enrollment.created", "Enrolment created"
     ENROLLMENT_UPDATED = "enrollment.updated", "Enrolment updated"
     ENROLLMENT_DELETED = "enrollment.deleted", "Enrolment deleted"
+    # Faculty: teachers' work and the school office's decisions (faculty PR 2)
     ATTENDANCE_SUBMITTED = "attendance.submitted", "Attendance submitted"
     ASSIGNMENT_PUBLISHED = "assignment.published", "Homework published"
     SUBMISSION_RETURNED = "submission.returned", "Homework checked and returned"
@@ -53,6 +63,18 @@ class AuditAction(models.TextChoices):
     TEACHER_REQUEST_CREATED = "teacher_request.created", "Teacher request sent"
     TEACHER_REQUEST_APPROVED = "teacher_request.approved", "Teacher request approved"
     TEACHER_REQUEST_REJECTED = "teacher_request.rejected", "Teacher request refused"
+    # School settings (admin slice 7).
+    SCHOOL_SETTINGS_UPDATED = "school_settings.updated", "School settings updated"
+    # Faculty management (admin slice 6)
+    STAFF_CREATED = "staff.created", "Staff record created"
+    STAFF_UPDATED = "staff.updated", "Staff record updated"
+    STAFF_DELETED = "staff.deleted", "Staff record deleted"
+    STAFF_ACCOUNT_LINKED = "staff.account_linked", "Staff login linked"
+    STAFF_ACCOUNT_UNLINKED = "staff.account_unlinked", "Staff login unlinked"
+    STAFF_ATTENDANCE_CREATED = "staff_attendance.created", "Staff attendance marked"
+    STAFF_ATTENDANCE_UPDATED = "staff_attendance.updated", "Staff attendance changed"
+    STAFF_ATTENDANCE_DELETED = "staff_attendance.deleted", "Staff attendance cleared"
+    STAFF_ATTENDANCE_MONTH_CLOSED = "staff_attendance.month_closed", "Staff attendance month closed"
 
 
 class AuditLog(models.Model):

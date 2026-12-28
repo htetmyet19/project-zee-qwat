@@ -12,7 +12,8 @@ Safe to run again: users are matched by email, students by (school, admission
 number) and enrolments by (student, year), all in one transaction. Refuses to run
 unless DEBUG is on, like ``seed_demo``.
 
-``--remove`` deletes the bulk enrolments, students and accounts. An account that
+``--remove`` deletes the bulk enrolments, guardian links (the guardians stay),
+students and accounts. An account that
 something still points at through a protected foreign key (for example a class
 teacher or a finance entry it created) is deactivated instead, and counted.
 """
@@ -28,7 +29,7 @@ from apps.academics.models import Section
 from apps.academics.selectors import current_academic_year
 from apps.accounts.models import Role, User
 from apps.schools.models import School
-from apps.students.models import Enrollment, Gender, Student
+from apps.students.models import Enrollment, Gender, GuardianLink, Student
 
 from .seed_demo import DEMO_PASSWORD
 
@@ -225,6 +226,7 @@ class Command(BaseCommand):
                 school__code=SCHOOL_CODE, admission_no__startswith=ADMISSION_PREFIX
             )
             Enrollment.objects.filter(student__in=students).delete()
+            GuardianLink.objects.filter(student__in=students).delete()
             student_count = students.count()
             students.delete()
 

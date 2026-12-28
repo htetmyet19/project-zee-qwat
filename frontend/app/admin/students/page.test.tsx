@@ -114,6 +114,8 @@ function stubApi(data: Partial<Data> = {}, write?: Write) {
     if (path === "/api/admin/sections/") return json(200, page([sectionA, sectionB]));
     if (path === "/api/admin/students/") return json(200, page(all.students));
     if (path === "/api/admin/students/account-options/") return json(200, all.accounts);
+    // The Guardians section in the student dialog.
+    if (path === "/api/admin/guardian-links/") return json(200, page([]));
     const detail = /^\/api\/admin\/students\/(\d+)\/$/.exec(path);
     if (detail) {
       const student = all.students.find((s) => s.id === Number(detail[1]));
@@ -252,6 +254,13 @@ describe("Students page: list and filters", () => {
     const second = row("DPS-0002");
     expect(second.textContent).toContain("Not enrolled");
     expect(second.textContent).toContain("No login");
+  });
+
+  it("links to the guardian list from the header", async () => {
+    stubApi();
+    await renderPage();
+    const link = Array.from(host.querySelectorAll("a")).find((a) => a.textContent?.trim() === "Guardians");
+    expect(link?.getAttribute("href")).toBe("/admin/students/guardians");
   });
 
   it("shows the Burmese class name in Burmese", async () => {
@@ -499,5 +508,24 @@ describe("Students page: account and delete", () => {
 
     expect(writes(fetchMock)).toEqual([{ url: "/api/admin/students/32/", method: "DELETE", body: undefined }]);
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("names guardian links when a student can't be deleted", async () => {
+    const fetchMock = stubApi({}, () =>
+      json(400, {
+        detail: "Can't delete this student. It is still used by: enrollment (1), guardian link (2)",
+        used_by: { enrollment: 1, guardianlink: 2 },
+      }),
+    );
+    await renderPage();
+
+    await openStudent("Aung Myat");
+    await click(button("Delete", dialog()));
+    await click(button("Delete", dialog()));
+
+    expect(writes(fetchMock)).toEqual([{ url: "/api/admin/students/31/", method: "DELETE", body: undefined }]);
+    expect(dialog().querySelector('[role="alert"]')?.textContent).toBe(
+      "Can't delete this. It is still used by: enrolments (1), guardian links (2)",
+    );
   });
 });

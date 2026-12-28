@@ -42,6 +42,15 @@ export const AUDIT_ACTIONS = [
   "student.deleted",
   "student.account_linked",
   "student.account_unlinked",
+  // Guardians and their links to students (admin slice 5).
+  "guardian.created",
+  "guardian.updated",
+  "guardian.deleted",
+  "guardian.account_linked",
+  "guardian.account_unlinked",
+  "guardian_link.created",
+  "guardian_link.updated",
+  "guardian_link.deleted",
   "enrollment.created",
   "enrollment.updated",
   "enrollment.deleted",
@@ -60,6 +69,18 @@ export const AUDIT_ACTIONS = [
   "teacher_request.created",
   "teacher_request.approved",
   "teacher_request.rejected",
+  // School settings (admin slice 7).
+  "school_settings.updated",
+  // Faculty management (admin slice 6).
+  "staff.created",
+  "staff.updated",
+  "staff.deleted",
+  "staff.account_linked",
+  "staff.account_unlinked",
+  "staff_attendance.created",
+  "staff_attendance.updated",
+  "staff_attendance.deleted",
+  "staff_attendance.month_closed",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -70,9 +91,9 @@ export function isAuditAction(value: string): value is AuditAction {
 
 /**
  * The fields an audit entry's `changes` can hold: users (`EDITABLE_FIELDS` in
- * backend/apps/accounts/services.py), then the academic records (each
- * viewset's `audit_fields`; a link's `user` holds the account's email), then
- * the teachers' records (`date`, `status`).
+ * backend/apps/accounts/services.py), then the academic records and guardians
+ * (each viewset's `audit_fields`; a link's `user` holds the account's email),
+ * then the teachers' records (`date`, `status`).
  * Labels live under `audit.fields`.
  */
 export const AUDIT_FIELDS = [
@@ -103,9 +124,28 @@ export const AUDIT_FIELDS = [
   "is_active",
   "user",
   "student",
+  "guardian",
+  "relation",
+  "pays_fees",
+  "teachers_may_contact",
   "roll_no",
   "date",
   "status",
+  "address_en",
+  "address_my",
+  "attendance_mode",
+  "school_week",
+  // Faculty management (admin slice 6).
+  "staff_code",
+  "position",
+  "position_my",
+  "staff_type",
+  "joined_on",
+  "left_on",
+  "address",
+  "note",
+  "year",
+  "month",
 ] as const;
 
 export type AuditField = (typeof AUDIT_FIELDS)[number];

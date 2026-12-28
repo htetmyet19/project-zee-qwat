@@ -26,6 +26,7 @@ import { useStudent, useUnlinkAccount } from "@/services/students";
 import type { AcademicYear, Student } from "@/types/api";
 
 import { EnrolModal } from "./EnrolModal";
+import { GuardiansSection } from "./GuardiansSection";
 import { LeaveSchoolModal } from "./LeaveSchoolModal";
 import { LeavingBadge, useDay } from "./LeavingBadge";
 import { LinkAccountModal } from "./LinkAccountModal";
@@ -73,7 +74,6 @@ export function StudentDetailModal({ studentId, open, onOpenChange, currentYear,
 
   function actionProps(name: Action) {
     return {
-      key: `${name}-${action.key}`,
       open: action.name === name && action.open,
       onOpenChange: (next: boolean) => setAction((state) => ({ ...state, open: next })),
     };
@@ -139,17 +139,18 @@ export function StudentDetailModal({ studentId, open, onOpenChange, currentYear,
 
       {student && (
         <>
-          <StudentFormModal {...actionProps("edit")} student={student} />
-          <EnrolModal {...actionProps("enrol")} student={student} currentYear={currentYear} />
+          <StudentFormModal key={`edit-${action.key}`} {...actionProps("edit")} student={student} />
+          <EnrolModal key={`enrol-${action.key}`} {...actionProps("enrol")} student={student} currentYear={currentYear} />
           {enrollment && currentYear && (
             <LeaveSchoolModal
+              key={`leave-${action.key}`}
               {...actionProps("leave")}
               studentName={student.full_name}
               enrollment={enrollment}
               year={currentYear}
             />
           )}
-          <LinkAccountModal {...actionProps("link")} student={student} />
+          <LinkAccountModal key={`link-${action.key}`} {...actionProps("link")} student={student} />
           <Modal
             open={action.name === "unlink" && action.open}
             onOpenChange={(next) => {
@@ -288,6 +289,7 @@ function StudentDetails({
           {tAcademics("actions.delete")}
         </Button>
       </div>
+      <GuardiansSection student={student} />
     </div>
   );
 }

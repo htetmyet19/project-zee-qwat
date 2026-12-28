@@ -122,6 +122,14 @@ describe("AUDIT_ACTIONS", () => {
       "student.deleted",
       "student.account_linked",
       "student.account_unlinked",
+      "guardian.created",
+      "guardian.updated",
+      "guardian.deleted",
+      "guardian.account_linked",
+      "guardian.account_unlinked",
+      "guardian_link.created",
+      "guardian_link.updated",
+      "guardian_link.deleted",
       "enrollment.created",
       "enrollment.updated",
       "enrollment.deleted",
@@ -139,6 +147,16 @@ describe("AUDIT_ACTIONS", () => {
       "teacher_request.created",
       "teacher_request.approved",
       "teacher_request.rejected",
+      "school_settings.updated",
+      "staff.created",
+      "staff.updated",
+      "staff.deleted",
+      "staff.account_linked",
+      "staff.account_unlinked",
+      "staff_attendance.created",
+      "staff_attendance.updated",
+      "staff_attendance.deleted",
+      "staff_attendance.month_closed",
     ]);
     expect(isAuditAction("user.created")).toBe(true);
     expect(isAuditAction("academic_year.set_current")).toBe(true);
@@ -160,7 +178,7 @@ describe("audit labels", () => {
     }
   });
 
-  it("labels every field an entry's changes can hold, including the academic records' fields", () => {
+  it("labels every field an entry's changes can hold, including the academic records' and guardians' fields", () => {
     expect(AUDIT_FIELDS).toEqual(
       expect.arrayContaining([
         "name",
@@ -186,9 +204,17 @@ describe("audit labels", () => {
         "is_active",
         "user",
         "student",
+        "guardian",
+        "relation",
+        "pays_fees",
+        "teachers_may_contact",
         "roll_no",
         "date",
         "status",
+        "address_en",
+        "address_my",
+        "attendance_mode",
+        "school_week",
       ]),
     );
     for (const field of AUDIT_FIELDS) {
