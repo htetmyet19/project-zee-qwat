@@ -837,6 +837,52 @@
         "total": "Total",
         "empty": "Nothing was recorded in these dates."
       }
+    },
+    "schoolSettings": {
+      "subtitle": "Your school's details and the rules that apply to the whole school.",
+      "profile": {
+        "title": "School profile",
+        "hint": "Shown on printed documents such as receipts and report cards.",
+        "name": "School name (English)",
+        "nameMy": "School name (Burmese)",
+        "addressEn": "Address (English)",
+        "addressMy": "Address (Burmese)",
+        "phone": "Phone",
+        "email": "Email",
+        "code": "School code",
+        "codeHint": "Set by ZeeQwat. It can't be changed here.",
+        "save": "Save profile",
+        "saved": "School profile saved."
+      },
+      "rules": {
+        "title": "School rules",
+        "attendanceMode": "Attendance is taken",
+        "day": "Once a day",
+        "period": "Per period",
+        "periodLocked": "Needs the timetable (coming soon)",
+        "schoolWeek": "School days",
+        "monFri": "Monday to Friday",
+        "monSat": "Monday to Saturday",
+        "weekHint": "A change applies from today. Past attendance isn't changed.",
+        "save": "Save rules",
+        "saved": "School rules saved."
+      },
+      "saving": "Saving…",
+      "errors": {
+        "required": "Enter the school's name in English.",
+        "tooLong": "This is too long.",
+        "invalidEmail": "Enter a valid email address.",
+        "periodLocked": "Per-period attendance needs the timetable, which isn't built yet.",
+        "saveFailed": "We couldn't save. Try again."
+      },
+      "forbidden": {
+        "title": "You don't have access to school settings",
+        "description": "Only school admins can see this page."
+      },
+      "loadError": {
+        "title": "We couldn't load the school settings",
+        "description": "Check your connection and try again."
+      }
     }
   },
   "audit": {
@@ -925,6 +971,9 @@
         "created": "Teacher request sent",
         "approved": "Teacher request approved",
         "rejected": "Teacher request refused"
+        },
+      "school_settings": {
+        "updated": "School settings updated"
       }
     },
     "fields": {
@@ -957,7 +1006,11 @@
       "student": "Student",
       "roll_no": "Roll number",
       "date": "Date",
-      "status": "Status"
+      "status": "Status",
+      "address_en": "Address (English)",
+      "address_my": "Address (Burmese)",
+      "attendance_mode": "Attendance mode",
+      "school_week": "School days"
     }
   },
   "parents": {

@@ -211,6 +211,42 @@ for s in students_in_section(section, on_date=day):   # attendance for one day
 - A model of yours that points at `Term` (or any academic or student table) uses `on_delete=models.PROTECT`, so the admin can't delete a term your records depend on.
 - For audited, school-scoped CRUD, you can reuse `AuditedSchoolViewSet` from `apps/schools/api_base.py`. It scopes every view to the user's school, writes the audit log, and turns blocked deletes and database races into `400 {"detail": ...}`. Set `audit_name` and `audit_fields` (add your actions to `AuditAction`), and your own `permission_classes`: the default is `IsSchoolAdmin`.
 
+## 7d. School settings: use the helpers
+
+Admin owns the school profile (names, address, phone, email) and the school-wide switches, edited at `/admin/settings`. A school has no settings row until its admin first saves; the helpers then give the defaults.
+
+- **The rule:** read settings **only through these helpers**. Never use `SchoolSettings.objects`, and never `.save()` the row `school_settings()` returns: only the admin screen saves.
+- Need a new switch? Ask the Admin owner to add it here, rather than adding a table of your own.
+- Each helper call costs one database query. Call `school_settings` / `school_days` once per request and reuse the value, not once per day inside a loop.
+
+**`apps.schools.selectors`**
+
+| Helper | Returns |
+|---|---|
+| `school_settings(school)` | The saved `SchoolSettings` row, or an **unsaved** one with the defaults. Never `None`, never writes. |
+| `school_days(school)` | The teaching weekdays as `date.weekday()` numbers (Monday = 0): `(0, 1, 2, 3, 4)` or `(0, 1, 2, 3, 4, 5)`. It doesn't know about holidays (Events, later): a holiday on a teaching weekday is still listed. |
+| `school_profile(school)` | `{"name": {"en", "my"}, "address": {"en", "my"}, "phone", "email"}`. Each Burmese value falls back to the English one. |
+
+```python
+from apps.schools.selectors import school_days, school_settings
+
+if school_settings(request.user.school).attendance_mode == "day":
+    ...                                   # one register per class per day
+if day.weekday() not in school_days(request.user.school):
+    ...                                   # no attendance on this day
+```
+
+**The switches**
+- `attendance_mode` is `day` (once a day) or `period` (per period). It is `day` until the Timetable slice sets `PERIOD_ATTENDANCE_READY = True` in `apps/schools/models.py`: until then the admin screen can't choose `period` (Django admin can, so you can test per-period mode on a dev database).
+- `school_week` is `mon_fri` or `mon_sat`. A change applies from now: past records aren't changed, and a report over a past range uses today's week.
+
+**Burmese school name**
+- `GET /api/auth/me/` returns `school` as `{id, name, name_my}`. `name_my` is `""` when it isn't set.
+- **Display rule** (as in §7a): when the UI language is Burmese and `name_my` isn't blank, show it; otherwise show `name`.
+
+**Finance note**
+- `school_profile(school)` has the shape of `letterhead(school)` plus `email`, so the letterhead can switch to it with a one-line change.
+
 ## 8. Tests
 
 - Backend: write pytest tests first, in `backend/tests/`.

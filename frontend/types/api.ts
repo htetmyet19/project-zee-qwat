@@ -7,6 +7,8 @@ export type Language = "en" | "my";
 export interface SchoolSummary {
   id: number;
   name: string;
+  /** "" when not set. */
+  name_my: string;
 }
 
 /** `GET /api/auth/me/` and `POST /api/auth/login/` (MeSerializer). */

@@ -17,6 +17,7 @@ from apps.accounts.api.admin_users import SchoolUserViewSet
 from apps.accounts.api.dashboard import DashboardSummaryView
 from apps.accounts.urls import auth_urls
 from apps.audit.api import AuditLogViewSet
+from apps.schools.api import SchoolSettingsView
 from apps.students.api import EnrollmentViewSet, StudentViewSet
 
 admin_router = SimpleRouter()
@@ -39,6 +40,7 @@ urlpatterns = [
     path("api/admin/dashboard/summary/", DashboardSummaryView.as_view(), name="admin-dashboard-summary"),
     path("api/admin/curriculum/", CurriculumView.as_view(), name="admin-curriculum"),
     path("api/admin/teacher-options/", TeacherOptionsView.as_view(), name="admin-teacher-options"),
+    path("api/admin/school-settings/", SchoolSettingsView.as_view(), name="admin-school-settings"),
     path("api/admin/", include(admin_router.urls)),
     path("api/finance/", include("apps.finance.urls")),
     path("api/student/", include("apps.student_portal.urls")),

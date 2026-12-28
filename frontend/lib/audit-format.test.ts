@@ -139,6 +139,7 @@ describe("AUDIT_ACTIONS", () => {
       "teacher_request.created",
       "teacher_request.approved",
       "teacher_request.rejected",
+      "school_settings.updated",
     ]);
     expect(isAuditAction("user.created")).toBe(true);
     expect(isAuditAction("academic_year.set_current")).toBe(true);
@@ -189,6 +190,10 @@ describe("audit labels", () => {
         "roll_no",
         "date",
         "status",
+        "address_en",
+        "address_my",
+        "attendance_mode",
+        "school_week",
       ]),
     );
     for (const field of AUDIT_FIELDS) {
