@@ -120,7 +120,13 @@ export function GuardiansSection({ student }: { student: Student }) {
             <ToneBadge tone="warning">{t("badges.noPayer")}</ToneBadge>
           )}
         </div>
-        <Button variant="outline" onClick={() => openAction("add")} className="px-(--space-4)">
+        {/* Waits for the links: the dialog pre-ticks "Pays the fees" only when no current link pays. */}
+        <Button
+          variant="outline"
+          onClick={() => openAction("add")}
+          disabled={!query.data}
+          className="px-(--space-4)"
+        >
           {t("section.add")}
         </Button>
       </div>

@@ -290,6 +290,26 @@ describe("GuardianLinkModal: find an existing guardian", () => {
     expect(linked.disabled).toBe(true);
   });
 
+  it("applies the search on Enter without submitting the link form", async () => {
+    const fetchMock = stubApi((text) => (text === "Mya" ? [myaMya] : []));
+    await render();
+
+    // SearchBar is a form of its own; it must not sit inside the link form.
+    expect(dialog().querySelector("form form")).toBeNull();
+    const box = dialog().querySelector<HTMLInputElement>('input[aria-label="Search guardians"]')!;
+    type(box, "Mya");
+    await act(async () => {
+      box.form!.requestSubmit();
+    });
+    await flush();
+
+    expect(gets(fetchMock)).toEqual(["/api/admin/guardians/?search=Mya"]);
+    expect(result("Daw Mya Mya")).toBeTruthy();
+    expect(dialog().textContent).not.toContain("Choose an existing guardian or enter a new one.");
+    expect(errorFor(field("Relation"))).toBeNull();
+    expect(writes(fetchMock)).toEqual([]);
+  });
+
   it("says when no guardian matches", async () => {
     stubApi(() => []);
     await render();

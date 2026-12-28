@@ -312,6 +312,56 @@ export function GuardianLinkModal({ open, onOpenChange, student, links, link }: 
         </>
       }
     >
+      {formError && <FormAlert>{formError}</FormAlert>}
+
+      {!link && (
+        <div role="group" aria-label={t("linkModal.modeLabel")} className="flex flex-wrap gap-(--space-2)">
+          {(["existing", "new"] as const).map((option) => (
+            <Button
+              key={option}
+              type="button"
+              variant={mode === option ? "default" : "outline"}
+              aria-pressed={mode === option}
+              onClick={() => switchMode(option)}
+              className="px-(--space-4)"
+            >
+              {option === "existing" ? t("linkModal.findExisting") : t("linkModal.addNew")}
+            </Button>
+          ))}
+        </div>
+      )}
+
+      {!link && mode === "existing" && (
+        <div className="flex flex-col gap-(--space-2)">
+          {chosen ? (
+            <div className="flex flex-wrap items-center justify-between gap-(--space-2) rounded-(--button-radius) bg-(--info-bg) px-(--space-3) py-(--space-2)">
+              <span className="font-medium text-(--info)">
+                {t("linkModal.chosen", { name: localName(chosen.full_name, chosen.name_my, locale) })}
+              </span>
+              <Button type="button" variant="outline" onClick={() => choose(null)} className="px-(--space-4)">
+                {t("linkModal.change")}
+              </Button>
+            </div>
+          ) : (
+            <>
+              <SearchBar
+                value={search}
+                onChange={setSearch}
+                label={t("linkModal.searchLabel")}
+                placeholder={t("linkModal.searchPlaceholder")}
+              />
+              {searchResults()}
+            </>
+          )}
+          {guardianError && (
+            <p className="text-(length:--font-size-caption) text-destructive">
+              {guardianError}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* The search sits outside the form: SearchBar is a form of its own, and forms can't nest. */}
       <form
         id={formId}
         noValidate
@@ -319,55 +369,6 @@ export function GuardianLinkModal({ open, onOpenChange, student, links, link }: 
         onSubmit={(event) => form.handleSubmit(onSubmit)(event)}
         className="flex flex-col gap-(--space-4)"
       >
-        {formError && <FormAlert>{formError}</FormAlert>}
-
-        {!link && (
-          <div role="group" aria-label={t("linkModal.modeLabel")} className="flex flex-wrap gap-(--space-2)">
-            {(["existing", "new"] as const).map((option) => (
-              <Button
-                key={option}
-                type="button"
-                variant={mode === option ? "default" : "outline"}
-                aria-pressed={mode === option}
-                onClick={() => switchMode(option)}
-                className="px-(--space-4)"
-              >
-                {option === "existing" ? t("linkModal.findExisting") : t("linkModal.addNew")}
-              </Button>
-            ))}
-          </div>
-        )}
-
-        {!link && mode === "existing" && (
-          <div className="flex flex-col gap-(--space-2)">
-            {chosen ? (
-              <div className="flex flex-wrap items-center justify-between gap-(--space-2) rounded-(--button-radius) bg-(--info-bg) px-(--space-3) py-(--space-2)">
-                <span className="font-medium text-(--info)">
-                  {t("linkModal.chosen", { name: localName(chosen.full_name, chosen.name_my, locale) })}
-                </span>
-                <Button type="button" variant="outline" onClick={() => choose(null)} className="px-(--space-4)">
-                  {t("linkModal.change")}
-                </Button>
-              </div>
-            ) : (
-              <>
-                <SearchBar
-                  value={search}
-                  onChange={setSearch}
-                  label={t("linkModal.searchLabel")}
-                  placeholder={t("linkModal.searchPlaceholder")}
-                />
-                {searchResults()}
-              </>
-            )}
-            {guardianError && (
-              <p className="text-(length:--font-size-caption) text-destructive">
-                {guardianError}
-              </p>
-            )}
-          </div>
-        )}
-
         {!link && mode === "new" && (
           <>
             <GuardianFields register={register} errors={errors} text={text} />

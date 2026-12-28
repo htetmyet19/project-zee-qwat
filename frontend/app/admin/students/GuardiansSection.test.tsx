@@ -245,6 +245,36 @@ describe("GuardiansSection", () => {
     expect(cards()[0].textContent).toContain("U Tun Tun");
   });
 
+  it("waits for the links before offering Add guardian", async () => {
+    // Loading: the answer is held back.
+    let release: (response: Response) => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((resolve) => (release = resolve))),
+    );
+    await render();
+    expect(button("Add guardian", host).disabled).toBe(true);
+    await act(async () => {
+      release(new Response(JSON.stringify(page([tun])), { status: 200 }));
+    });
+    await flush();
+    expect(button("Add guardian", host).disabled).toBe(false);
+
+    // A load error: still unknown, so still disabled until a retry succeeds.
+    act(() => root.unmount());
+    root = createRoot(host);
+    let status = 500;
+    stubApi(
+      () => [tun],
+      () => status,
+    );
+    await render();
+    expect(button("Add guardian", host).disabled).toBe(true);
+    status = 200;
+    await click(button("Try again", host));
+    expect(button("Add guardian", host).disabled).toBe(false);
+  });
+
   it("unlinking the fee payer warns and sends a delete", async () => {
     const fetchMock = stubApi(() => [tun, khin]);
     await render();
