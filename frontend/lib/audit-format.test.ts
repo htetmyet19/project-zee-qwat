@@ -122,6 +122,14 @@ describe("AUDIT_ACTIONS", () => {
       "student.deleted",
       "student.account_linked",
       "student.account_unlinked",
+      "guardian.created",
+      "guardian.updated",
+      "guardian.deleted",
+      "guardian.account_linked",
+      "guardian.account_unlinked",
+      "guardian_link.created",
+      "guardian_link.updated",
+      "guardian_link.deleted",
       "enrollment.created",
       "enrollment.updated",
       "enrollment.deleted",
@@ -146,7 +154,7 @@ describe("audit labels", () => {
     }
   });
 
-  it("labels every field an entry's changes can hold, including the academic records' fields", () => {
+  it("labels every field an entry's changes can hold, including the academic records' and guardians' fields", () => {
     expect(AUDIT_FIELDS).toEqual(
       expect.arrayContaining([
         "name",
@@ -172,6 +180,10 @@ describe("audit labels", () => {
         "is_active",
         "user",
         "student",
+        "guardian",
+        "relation",
+        "pays_fees",
+        "teachers_may_contact",
         "roll_no",
       ]),
     );
