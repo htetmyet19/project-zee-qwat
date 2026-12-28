@@ -55,12 +55,12 @@ def test_status_on_a_day(school):
     assert off.status_on(date(2026, 12, 28)) == "inactive"
 
 
-def test_django_admin_keeps_dates_and_login_read_only(school):
+def test_django_admin_keeps_school_dates_and_login_read_only(school):
     rf_request = RequestFactory().get("/")
     obj = make_staff(school)
     staff_admin = admin.site._registry[StaffMember]
     readonly = staff_admin.get_readonly_fields(rf_request, obj)
-    assert {"joined_on", "left_on", "user"} <= set(readonly)
-    assert not staff_admin.get_readonly_fields(rf_request, None)
+    assert {"school", "joined_on", "left_on", "user"} <= set(readonly)
+    assert list(staff_admin.get_readonly_fields(rf_request, None)) == ["user"]
     assert admin.site._registry[StaffAttendance].has_change_permission(rf_request) is False
     assert admin.site._registry[AttendanceMonthClose].has_change_permission(rf_request) is False

@@ -74,7 +74,8 @@ def staff_with_month_counts(school, year: int, month: int) -> QuerySet[StaffMemb
     """
     first, last = month_bounds(year, month)
     marked_in_month = StaffAttendance.objects.filter(school=school, date__range=(first, last)).values("staff_id")
-    in_range = Q(attendance__date__range=(first, last))
+    # ``attendance__school`` too: a mark counts only in the school it was made in.
+    in_range = Q(attendance__school=school, attendance__date__range=(first, last))
     return (
         StaffMember.objects.filter(school=school)
         .filter(

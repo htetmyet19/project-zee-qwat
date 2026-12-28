@@ -7,6 +7,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from freezegun import freeze_time
 
+from apps.accounts.management.commands._demo_staff import _fill_contact_from_login
 from apps.accounts.management.commands.seed_demo import DEMO_PASSWORD
 from apps.accounts.models import Role, User
 from apps.audit.models import AuditLog
@@ -150,6 +151,31 @@ def test_seed_links_only_free_logins(db):
     seed("2026-12-28 15:00:00+06:30")
     assert staff("T-001").user is None
     assert staff_for_user(teacher1).staff_code == "X-001"
+
+
+def test_seed_fills_blank_contact_details_from_the_login_and_keeps_edits(db):
+    seed(MON)
+    assert staff("T-003").email == "teacher3@demo.zeeqwat.test"
+    assert staff("T-005").email == ""  # no login
+    StaffMember.objects.filter(school=demo(), staff_code="T-001").update(email="hnin.wai@example.com")
+    seed("2026-12-28 15:00:00+06:30")
+    assert staff("T-001").email == "hnin.wai@example.com"
+    assert staff("T-003").email == "teacher3@demo.zeeqwat.test"
+
+
+def test_fill_contact_from_login_fills_only_blanks(db):
+    seed(MON)
+    User.objects.filter(pk=user("teacher2").pk).update(phone="09 777 000 002")
+    t2 = staff("T-002")
+    t2.phone, t2.email = "", ""
+    _fill_contact_from_login(t2)
+    t2.refresh_from_db()
+    assert (t2.phone, t2.email) == ("09 777 000 002", "teacher2@demo.zeeqwat.test")
+    User.objects.filter(pk=user("teacher4").pk).update(phone="09 777 000 004")
+    t4 = staff("T-004")
+    _fill_contact_from_login(t4)  # the record's own phone is kept
+    t4.refresh_from_db()
+    assert t4.phone == "09 400 000 004"
 
 
 def test_seed_prints_the_staff_summary(db):
