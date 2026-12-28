@@ -1,6 +1,9 @@
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.schools.models import School
+from apps.schools.selectors import school_settings
 
 from .models import LoginEvent, User
 from .services import SCHOOL_ROLES
@@ -18,9 +21,15 @@ class ActivateSerializer(serializers.Serializer):
 
 
 class SchoolSummarySerializer(serializers.ModelSerializer):
+    name_my = serializers.SerializerMethodField()
+
     class Meta:
         model = School
-        fields = ["id", "name"]
+        fields = ["id", "name", "name_my"]
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_name_my(self, obj) -> str:
+        return school_settings(obj).name_my
 
 
 class MeSerializer(serializers.ModelSerializer):
