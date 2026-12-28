@@ -21,6 +21,7 @@ from apps.accounts.models import Role, User
 from apps.schools.models import School
 
 from ._demo_academics import SUMMARY, seed_academics
+from ._demo_settings import seed_settings
 
 DEMO_PASSWORD = "Demo-pass-2026"
 
@@ -105,6 +106,8 @@ class Command(BaseCommand):
             student_users = [
                 users[f"student{i}@demo.zeeqwat.test"] for i in range(1, len(STUDENT_NAMES) + 1)
             ]
+
+        seed_settings(demo, north, e2e)
 
         try:
             with transaction.atomic():
