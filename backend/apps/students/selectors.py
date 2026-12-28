@@ -1,9 +1,14 @@
-"""Read helpers for student records and enrolment. Every one filters by school.
+"""Read helpers for student records, enrolment and guardians. Every one filters by school.
 
 The year defaults to the school's current year; with no year they return an
 empty queryset, None, False or 0. "Today" is ``timezone.localdate()``.
+
+The guardian helpers (team guide §7b) never raise for "nothing found". The
+parent and sibling helpers include inactive students and students who left;
+each ``Student`` carries ``is_active``, so callers can filter.
 """
 
+from dataclasses import dataclass
 from datetime import date
 
 from django.db.models import F, OuterRef, Q, QuerySet, Subquery
@@ -11,8 +16,9 @@ from django.utils import timezone
 
 from apps.academics.models import AcademicYear
 from apps.academics.selectors import current_academic_year, sections_for_teacher
+from apps.accounts.models import Role
 
-from .models import Enrollment, Student
+from .models import Enrollment, Guardian, GuardianLink, Student
 
 
 def _on_roll(enrollments: QuerySet[Enrollment], on_date: date | None) -> QuerySet[Enrollment]:
@@ -138,3 +144,127 @@ def enrolled_student_count(school, year: AcademicYear | None = None) -> int:
     if year is None:
         return 0
     return _on_roll(Enrollment.objects.filter(school=school, academic_year=year), None).count()
+
+
+# Guardians (team guide §7b). A row counts only when the link, its guardian and
+# its student all belong to the same school.
+
+
+@dataclass(frozen=True)
+class GuardianContact:
+    """A guardian that ``guardian_contacts``' caller may reach, with the contact data."""
+
+    guardian_id: int
+    full_name: str
+    name_my: str
+    relation: str
+    phone: str
+    email: str
+
+
+def guardian_for_user(user) -> Guardian | None:
+    """The guardian record linked to ``user``'s login, or None.
+
+    None unless the login's role is ``parent`` and the record is in its school.
+    """
+    school_id = getattr(user, "school_id", None)
+    if getattr(user, "role", None) != Role.PARENT or school_id is None:
+        return None
+    return Guardian.objects.filter(user=user, school_id=school_id).first()
+
+
+def children_for_parent(user) -> QuerySet[Student]:
+    """The students linked to ``user``'s guardian record (see ``guardian_for_user``),
+    by name. Includes inactive students and students who left.
+    """
+    guardian = guardian_for_user(user)
+    if guardian is None:
+        return Student.objects.none()
+    return Student.objects.filter(
+        school_id=guardian.school_id,
+        guardian_links__guardian=guardian,
+        guardian_links__school_id=guardian.school_id,
+    ).order_by("full_name", "admission_no")
+
+
+def parent_can_see_student(user, student) -> bool:
+    """True when ``student`` is one of ``children_for_parent(user)``. Never across schools."""
+    return children_for_parent(user).filter(pk=student.pk).exists()
+
+
+def guardians_for(student) -> QuerySet[Guardian]:
+    """The student's guardians, payer first, then by name and phone.
+
+    Each carries this link's ``relation``, ``pays_fees`` and ``teachers_may_contact``.
+
+    Contains phone numbers: office staff only. Never use it in a teacher's view;
+    use ``guardian_contacts``.
+    """
+    # The annotations reuse the filter's join, so they read this student's link.
+    return (
+        Guardian.objects.filter(
+            school_id=student.school_id,
+            links__student=student,
+            links__school_id=student.school_id,
+        )
+        .annotate(
+            relation=F("links__relation"),
+            pays_fees=F("links__pays_fees"),
+            teachers_may_contact=F("links__teachers_may_contact"),
+        )
+        .order_by("-pays_fees", "full_name", "phone", "id")
+    )
+
+
+def fee_payer(student) -> Guardian | None:
+    """The guardian whose link to ``student`` pays the fees, or None."""
+    return Guardian.objects.filter(
+        school_id=student.school_id,
+        links__student=student,
+        links__school_id=student.school_id,
+        links__pays_fees=True,
+    ).first()
+
+
+def guardian_contacts(student, for_user) -> list[GuardianContact]:
+    """The guardians ``for_user`` may contact, in ``guardians_for`` order: the phone rule.
+
+    - School admin or finance of the student's school: every guardian.
+    - Faculty who teach the student (``teacher_can_see_student``): only guardians
+      whose link is ticked "teachers may contact". Unticked ones aren't listed at all.
+    - Anyone else (another school, no school, student, parent, anonymous): ``[]``.
+    """
+    school_id = getattr(for_user, "school_id", None)
+    role = getattr(for_user, "role", None)
+    if school_id is None or school_id != student.school_id:
+        return []
+    guardians = guardians_for(student)
+    if role in (Role.SCHOOL_ADMIN, Role.FINANCE):
+        pass
+    elif role == Role.FACULTY and teacher_can_see_student(for_user, student):
+        guardians = guardians.filter(teachers_may_contact=True)
+    else:
+        return []
+    return [
+        GuardianContact(g.pk, g.full_name, g.name_my, g.relation, g.phone, g.email)
+        for g in guardians
+    ]
+
+
+def siblings(student) -> QuerySet[Student]:
+    """Other students of the school who share at least one guardian, each once, by name.
+
+    The student is left out; inactive students and students who left are included.
+    """
+    school_id = student.school_id
+    shared_guardians = GuardianLink.objects.filter(
+        school_id=school_id, student=student, guardian__school_id=school_id
+    ).values("guardian")
+    linked = GuardianLink.objects.filter(
+        school_id=school_id, guardian__in=shared_guardians
+    ).values("student")
+    return (
+        Student.objects.filter(school_id=school_id, pk__in=linked)
+        .exclude(pk=student.pk)
+        .order_by("full_name", "admission_no")
+    )

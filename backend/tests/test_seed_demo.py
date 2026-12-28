@@ -4,14 +4,22 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import IntegrityError
+from django.db.models import Count
 
 from apps.academics.models import AcademicYear, Grade, Section, Subject, TeachingAssignment, Term
 from apps.academics.selectors import current_academic_year, terms_for_year
 from apps.accounts.management.commands.seed_demo import DEMO_PASSWORD
 from apps.accounts.models import Role, User
 from apps.schools.models import School
-from apps.students.models import Enrollment, Student
-from apps.students.selectors import enrolled_student_count, student_for_user
+from apps.students.models import Enrollment, Guardian, GuardianLink, Student
+from apps.students.selectors import (
+    children_for_parent,
+    enrolled_student_count,
+    fee_payer,
+    guardian_contacts,
+    siblings,
+    student_for_user,
+)
 
 
 def test_seed_demo_creates_schools_and_accounts(db, settings):
@@ -29,10 +37,11 @@ def test_seed_demo_creates_schools_and_accounts(db, settings):
 def test_seed_demo_is_idempotent(db, settings):
     settings.DEBUG = True
     call_command("seed_demo"); call_command("seed_demo")
-    assert User.objects.count() == 25 and School.objects.count() == 3
+    assert User.objects.count() == 26 and School.objects.count() == 3
     counts = (AcademicYear.objects.count(), Term.objects.count(), Section.objects.count(), Student.objects.count(),
               Enrollment.objects.count(), TeachingAssignment.objects.count())
     assert counts == (4, 3, 13, 22, 22, 90)
+    assert (Guardian.objects.count(), GuardianLink.objects.count()) == (20, 23)
 
 
 def test_seed_demo_builds_academic_setup(db, settings):
@@ -94,6 +103,7 @@ def test_seed_demo_e2e_school_accounts_and_current_year(db, settings):
         "admin@e2e.zeeqwat.test": (Role.SCHOOL_ADMIN, "E2E Admin"),
         "teacher@e2e.zeeqwat.test": (Role.FACULTY, "E2E Teacher"),
         "student@e2e.zeeqwat.test": (Role.STUDENT, "E2E Student"),
+        "parent@e2e.zeeqwat.test": (Role.PARENT, "E2E Parent"),
     }
     assert User.objects.get(email="admin@e2e.zeeqwat.test").check_password(DEMO_PASSWORD)
     # An e2e run leaves its own year current; the next seed makes 2026–2027 current again.
@@ -106,7 +116,7 @@ def test_seed_demo_e2e_school_accounts_and_current_year(db, settings):
 def test_seed_demo_prints_the_summary(db, settings, capsys):
     settings.DEBUG = True; call_command("seed_demo")
     out = capsys.readouterr().out
-    assert "Seeded 25 demo accounts in 3 schools." in out
+    assert "Seeded 26 demo accounts in 3 schools." in out
     assert "Academic setup: demo 2 years, 3 terms, 12 sections, 8 subjects, 20 students; north 2 students; e2e 1 year." in out
 
 
@@ -175,3 +185,80 @@ def test_seed_demo_keeps_the_password_reset_when_the_academic_seed_fails(db, set
     with pytest.raises(CommandError):
         call_command("seed_demo")
     assert _demo_users_can_sign_in()
+
+
+# Guardians (_demo_guardians).
+
+def _demo_student(admission_no):
+    return Student.objects.get(school__code="demo", admission_no=admission_no)
+
+
+def _no_student_has_two_payers():
+    return not GuardianLink.objects.filter(pays_fees=True).values("student").annotate(n=Count("id")).filter(n__gt=1).exists()
+
+
+def test_seed_demo_links_guardians(db, settings):
+    settings.DEBUG = True; call_command("seed_demo")
+    demo, north, e2e = (School.objects.get(code=c) for c in ("demo", "north", "e2e"))
+    counts = {s.code: (Guardian.objects.filter(school=s).count(), GuardianLink.objects.filter(school=s).count())
+              for s in (demo, north, e2e)}
+    assert counts == {"demo": (19, 22), "north": (1, 1), "e2e": (0, 0)}
+    parent1, parent2 = (User.objects.get(email=f"parent{i}@demo.zeeqwat.test") for i in (1, 2))
+    assert [s.full_name for s in children_for_parent(parent1)] == ["Aung Myat", "Su Myat Noe"]
+    assert [s.full_name for s in children_for_parent(parent2)] == ["Htet Arkar"]
+    assert fee_payer(_demo_student("DPS-0020")) is None
+    assert fee_payer(_demo_student("DPS-0015")).full_name == "Daw Aye Aye"
+    assert sum(fee_payer(s) is not None for s in Student.objects.filter(school=demo)) == 19
+    assert _no_student_has_two_payers()
+    assert [s.admission_no for s in siblings(_demo_student("DPS-0001"))] == ["DPS-0002"]
+    assert [s.admission_no for s in siblings(_demo_student("DPS-0013"))] == ["DPS-0014"]
+    teacher1, teacher4 = (User.objects.get(email=f"teacher{i}@demo.zeeqwat.test") for i in (1, 4))
+    assert [c.full_name for c in guardian_contacts(_demo_student("DPS-0001"), teacher1)] == ["U Tun Tun"]
+    assert guardian_contacts(_demo_student("DPS-0001"), teacher4) == []
+    tun = Guardian.objects.get(school=demo, full_name="U Tun Tun")
+    assert (tun.phone, tun.email, tun.name_my) == ("09000000001", "tun.tun@demo.zeeqwat.test", "ဦးထွန်းထွန်း")
+    assert Guardian.objects.get(school=demo, full_name="U Htay Aung").phone == "09000000019"
+
+
+def test_seed_demo_reclaims_the_parent_login_and_the_payer(db, settings):
+    settings.DEBUG = True; call_command("seed_demo")
+    demo, parent1 = School.objects.get(code="demo"), User.objects.get(email="parent1@demo.zeeqwat.test")
+    aung = _demo_student("DPS-0001")
+    tun = Guardian.objects.get(school=demo, full_name="U Tun Tun")
+    tun.user = None; tun.save()
+    hand = Guardian.objects.create(school=demo, full_name="Daw Hand Added", phone="09987654321", user=parent1)
+    GuardianLink.objects.filter(student=aung, guardian=tun).update(pays_fees=False)
+    hand_link = GuardianLink.objects.create(school=demo, student=aung, guardian=hand, relation="guardian", pays_fees=True)
+    _scramble_demo_passwords()
+    call_command("seed_demo")
+    hand.refresh_from_db(); tun.refresh_from_db(); hand_link.refresh_from_db()
+    assert hand.user is None
+    assert tun.user == parent1
+    assert fee_payer(aung) == tun
+    assert hand_link.pays_fees is False
+    assert _demo_users_can_sign_in()
+
+
+def test_seed_demo_survives_a_shared_seeded_phone(db, settings):
+    settings.DEBUG = True; call_command("seed_demo")
+    demo = School.objects.get(code="demo")
+    tun = Guardian.objects.get(school=demo, full_name="U Tun Tun")
+    khin = Guardian.objects.get(school=demo, full_name="Daw Khin Myat")
+    wah = Guardian.objects.get(school=demo, full_name="Daw Wah Wah")
+    hand = Guardian.objects.create(school=demo, full_name="U Same Phone", phone="09000000001")
+    wah.phone = "09000000002"; wah.save()
+    call_command("seed_demo")
+    tun.refresh_from_db(); hand.refresh_from_db(); wah.refresh_from_db()
+    assert tun.user.email == "parent1@demo.zeeqwat.test" and tun.links.count() == 2
+    assert hand.user is None and not hand.links.exists()
+    assert [s.full_name for s in children_for_parent(tun.user)] == ["Aung Myat", "Su Myat Noe"]
+    # Daw Khin Myat is older than the edited Daw Wah Wah, so she is the row matched for 09000000002.
+    khin.refresh_from_db()
+    assert list(khin.links.values_list("student__admission_no", flat=True).order_by("student__admission_no")) == ["DPS-0001", "DPS-0002"]
+    assert (wah.full_name, wah.phone) == ("Daw Wah Wah", "09000000002")
+    assert list(wah.links.values_list("student__admission_no", flat=True)) == ["DPS-0020"]
+    fresh = Guardian.objects.get(school=demo, phone="09000000006")
+    assert fresh.pk != wah.pk and fresh.full_name == "Daw Wah Wah"
+    assert list(fresh.links.values_list("student__admission_no", flat=True)) == ["DPS-0020"]
+    assert (Guardian.objects.filter(school=demo).count(), GuardianLink.objects.filter(school=demo).count()) == (21, 23)
+    assert _no_student_has_two_payers()

@@ -21,6 +21,7 @@ from apps.accounts.models import Role, User
 from apps.schools.models import School
 
 from ._demo_academics import SUMMARY, seed_academics
+from ._demo_guardians import seed_guardians
 
 DEMO_PASSWORD = "Demo-pass-2026"
 
@@ -49,7 +50,7 @@ class Command(BaseCommand):
         if not settings.DEBUG:
             raise CommandError("seed_demo only runs with DEBUG=True (development databases).")
 
-        # Hash once: 25 PBKDF2 hashes would make every run (and test) slow.
+        # Hash once: one hash per account would make every run (and test) slow.
         password_hash = make_password(DEMO_PASSWORD)
 
         # Accounts and passwords first, in their own transaction: they must survive
@@ -80,6 +81,7 @@ class Command(BaseCommand):
                 ("admin@e2e.zeeqwat.test", "E2E Admin", Role.SCHOOL_ADMIN, e2e),
                 ("teacher@e2e.zeeqwat.test", "E2E Teacher", Role.FACULTY, e2e),
                 ("student@e2e.zeeqwat.test", "E2E Student", Role.STUDENT, e2e),
+                ("parent@e2e.zeeqwat.test", "E2E Parent", Role.PARENT, e2e),
                 ("super@zeeqwat.test", "Super Admin", Role.SUPER_ADMIN, None),
             ]
 
@@ -109,6 +111,11 @@ class Command(BaseCommand):
         try:
             with transaction.atomic():
                 seed_academics(demo, north, e2e, teachers, student_users)
+                seed_guardians(
+                    demo,
+                    north,
+                    [users["parent1@demo.zeeqwat.test"], users["parent2@demo.zeeqwat.test"]],
+                )
         except IntegrityError as exc:
             raise CommandError(
                 "The demo accounts and passwords were refreshed, but the academic demo data "

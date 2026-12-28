@@ -5,13 +5,14 @@ from io import StringIO
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from guardian_factories import link_guardian, make_guardian
 
 from apps.academics.models import Section
 from apps.academics.selectors import current_academic_year
 from apps.accounts.models import LoginEvent, Role, User
 from apps.audit.models import AuditLog
 from apps.schools.models import School
-from apps.students.models import Enrollment, Student
+from apps.students.models import Enrollment, Guardian, GuardianLink, Student
 from apps.students.selectors import enrolled_student_count
 
 ROLES = [Role.SCHOOL_ADMIN, Role.FINANCE, Role.FACULTY, Role.STUDENT, Role.PARENT]
@@ -80,7 +81,7 @@ def test_seed_bulk_twice_keeps_the_same_counts(seeded):
 
 def test_seed_bulk_leaves_demo_data_alone(seeded):
     _bulk()
-    assert User.objects.exclude(email__startswith="bulk-").count() == 25
+    assert User.objects.exclude(email__startswith="bulk-").count() == 26
     assert Student.objects.exclude(admission_no__startswith="BULK-").count() == 22
     assert enrolled_student_count(seeded) == 20 + 50
 
@@ -107,7 +108,7 @@ def test_seed_bulk_remove_deletes_only_bulk_data(seeded):
     _bulk()
     out = _bulk("--remove")
     assert _bulk_counts() == (0, 0, 0)
-    assert User.objects.count() == 25 and Student.objects.filter(school=seeded).count() == 20
+    assert User.objects.count() == 26 and Student.objects.filter(school=seeded).count() == 20
     assert enrolled_student_count(seeded) == 20
     assert "Removed 250 bulk accounts and 50 bulk students; deactivated 0 that are still referenced." in out
 
@@ -145,7 +146,7 @@ def test_seed_bulk_remove_deactivates_a_protected_account(seeded):
     teacher.refresh_from_db()
     assert not teacher.is_active
     assert User.objects.filter(email__startswith="bulk-").count() == 1
-    assert User.objects.exclude(email__startswith="bulk-").count() == 25
+    assert User.objects.exclude(email__startswith="bulk-").count() == 26
 
 
 def test_seed_bulk_prints_summary(seeded):
@@ -153,3 +154,14 @@ def test_seed_bulk_prints_summary(seeded):
     assert (
         "Bulk demo data: 250 accounts (50 per role) and 50 enrolled students in Demo Private School." in out
     )
+
+
+def test_seed_bulk_remove_drops_guardian_links_of_bulk_students(seeded):
+    _bulk()
+    student = Student.objects.get(admission_no="BULK-0001")
+    guardian = make_guardian(seeded, "Daw Bulk Guardian", "09000000777")
+    link = link_guardian(student, guardian)
+    _bulk("--remove")
+    assert not Student.objects.filter(pk=student.pk).exists()
+    assert not GuardianLink.objects.filter(pk=link.pk).exists()
+    assert Guardian.objects.filter(pk=guardian.pk).exists()
