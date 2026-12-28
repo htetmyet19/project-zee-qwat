@@ -39,6 +39,7 @@ urlpatterns = [
     path("api/admin/dashboard/summary/", DashboardSummaryView.as_view(), name="admin-dashboard-summary"),
     path("api/admin/curriculum/", CurriculumView.as_view(), name="admin-curriculum"),
     path("api/admin/teacher-options/", TeacherOptionsView.as_view(), name="admin-teacher-options"),
+    path("api/admin/", include("apps.staff.urls")),
     path("api/admin/", include(admin_router.urls)),
     path("api/finance/", include("apps.finance.urls")),
     path("api/student/", include("apps.student_portal.urls")),
