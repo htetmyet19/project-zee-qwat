@@ -18,12 +18,15 @@ class EnrollmentAdmin(admin.ModelAdmin):
 
 @admin.register(Guardian)
 class GuardianAdmin(admin.ModelAdmin):
-    list_display = ("full_name", "phone", "email", "school", "user")
+    # Phones and emails are office-only (spec anti-goal): not even the super admin sees them here.
+    list_display = ("full_name", "school", "user")
     list_filter = ["school"]
-    search_fields = ["full_name", "name_my", "phone", "email"]
+    search_fields = ["full_name", "name_my"]
+    exclude = ("phone", "email")
 
 
 @admin.register(GuardianLink)
 class GuardianLinkAdmin(admin.ModelAdmin):
     list_display = ("guardian", "student", "relation", "pays_fees", "teachers_may_contact", "school")
+    list_select_related = ("guardian", "student", "school")
     list_filter = ["school"]

@@ -197,8 +197,10 @@ def guardians_for(student) -> QuerySet[Guardian]:
 
     Each carries this link's ``relation``, ``pays_fees`` and ``teachers_may_contact``.
 
-    Contains phone numbers: office staff only. Never use it in a teacher's view;
-    use ``guardian_contacts``.
+    Carries phones and emails: office staff only (school admin, finance). Never
+    return it to a teacher, student or parent, not even a parent of the same child.
+    A parent sees their own record from ``guardian_for_user``; teachers use
+    ``guardian_contacts``.
     """
     # The annotations reuse the filter's join, so they read this student's link.
     return (
@@ -217,7 +219,13 @@ def guardians_for(student) -> QuerySet[Guardian]:
 
 
 def fee_payer(student) -> Guardian | None:
-    """The guardian whose link to ``student`` pays the fees, or None."""
+    """The guardian whose link to ``student`` pays the fees, or None.
+
+    Carries phones and emails: office staff only (school admin, finance). Never
+    return it, or a form pre-filled from it, to a teacher, student or parent, not
+    even a parent of the same child. A parent sees their own record from
+    ``guardian_for_user``; teachers use ``guardian_contacts``.
+    """
     return Guardian.objects.filter(
         school_id=student.school_id,
         links__student=student,
