@@ -39,6 +39,8 @@ class AuditAction(models.TextChoices):
     ENROLLMENT_CREATED = "enrollment.created", "Enrolment created"
     ENROLLMENT_UPDATED = "enrollment.updated", "Enrolment updated"
     ENROLLMENT_DELETED = "enrollment.deleted", "Enrolment deleted"
+    # School settings (admin slice 7).
+    SCHOOL_SETTINGS_UPDATED = "school_settings.updated", "School settings updated"
 
 
 class AuditLog(models.Model):

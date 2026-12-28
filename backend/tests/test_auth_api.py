@@ -25,7 +25,7 @@ def test_login_success_returns_me_and_records_event(api_client, make_user, schoo
     make_user(email="faculty@demo.test")
     r = api_client.post("/api/auth/login/", {"email": "faculty@demo.test", "password": "Str0ng-pass-123"}, format="json")
     assert r.status_code == 200
-    assert r.data["role"] == "faculty" and r.data["school"] == {"id": school.id, "name": "Demo School"}
+    assert r.data["role"] == "faculty" and r.data["school"] == {"id": school.id, "name": "Demo School", "name_my": ""}
     assert "sessionid" in r.cookies
     assert LoginEvent.objects.get().success is True
 
@@ -127,7 +127,7 @@ def test_me_returns_signed_in_user(admin_client, school_admin, school):
         "full_name": "Demo Admin",
         "role": "school_admin",
         "preferred_language": "en",
-        "school": {"id": school.id, "name": "Demo School"},
+        "school": {"id": school.id, "name": "Demo School", "name_my": ""},
     }
 
 
