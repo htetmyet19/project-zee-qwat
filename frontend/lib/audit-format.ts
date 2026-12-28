@@ -45,6 +45,8 @@ export const AUDIT_ACTIONS = [
   "enrollment.created",
   "enrollment.updated",
   "enrollment.deleted",
+  // School settings (admin slice 7).
+  "school_settings.updated",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -88,6 +90,10 @@ export const AUDIT_FIELDS = [
   "user",
   "student",
   "roll_no",
+  "address_en",
+  "address_my",
+  "attendance_mode",
+  "school_week",
 ] as const;
 
 export type AuditField = (typeof AUDIT_FIELDS)[number];

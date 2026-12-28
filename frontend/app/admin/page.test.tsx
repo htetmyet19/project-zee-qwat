@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "@/messages/en.json";
+import my from "@/messages/my.json";
 import type { DashboardSummary, Me } from "@/types/api";
 
 import AdminDashboardPage from "./page";
@@ -17,15 +18,18 @@ const me: Me = {
   full_name: "Daw Admin",
   role: "school_admin",
   preferred_language: "en",
-  school: { id: 1, name: "Demo School" },
+  school: { id: 1, name: "Demo School", name_my: "ဒီမို ကျောင်း" },
 };
 
 const summary: DashboardSummary = { students: 12, teachers: 4, staff: 2 };
 
-/** `/api/auth/me/` answers `me` and Finance's approvals `[]`; the summary answers `status` with `body`. */
-function mockApi(status: number, body: unknown) {
+/**
+ * `/api/auth/me/` answers `meBody` (`me` by default) and Finance's approvals
+ * `[]`; the summary answers `status` with `body`.
+ */
+function mockApi(status: number, body: unknown, meBody: Me = me) {
   const fetchMock = vi.fn(async (path: string) => {
-    if (path === "/api/auth/me/") return new Response(JSON.stringify(me), { status: 200 });
+    if (path === "/api/auth/me/") return new Response(JSON.stringify(meBody), { status: 200 });
     if (path === "/api/finance/approvals/") return new Response(JSON.stringify([]), { status: 200 });
     return new Response(JSON.stringify(body), { status });
   });
@@ -47,12 +51,12 @@ afterEach(() => {
   host.remove();
 });
 
-async function renderPage({ settle = true } = {}) {
+async function renderPage({ settle = true, locale = "en" }: { settle?: boolean; locale?: "en" | "my" } = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     root.render(
       <QueryClientProvider client={queryClient}>
-        <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Yangon">
+        <NextIntlClientProvider locale={locale} messages={locale === "my" ? my : en} timeZone="Asia/Yangon">
           <AdminDashboardPage />
         </NextIntlClientProvider>
       </QueryClientProvider>,
@@ -90,6 +94,21 @@ describe("Admin dashboard", () => {
     expect(host.textContent).toContain("Demo School");
     const firstCard = host.querySelector("dl")!;
     expect(firstCard.compareDocumentPosition(host.querySelector("h1")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows the school's Burmese name in Burmese", async () => {
+    mockApi(200, summary);
+    await renderPage({ locale: "my" });
+
+    expect(host.textContent).toContain("ဒီမို ကျောင်း");
+    expect(host.textContent).not.toContain("Demo School");
+  });
+
+  it("falls back to the English school name when the Burmese one is blank", async () => {
+    mockApi(200, summary, { ...me, school: { id: 1, name: "Demo School", name_my: "" } });
+    await renderPage({ locale: "my" });
+
+    expect(host.textContent).toContain("Demo School");
   });
 
   it("shows loading cards until the counts arrive", async () => {
