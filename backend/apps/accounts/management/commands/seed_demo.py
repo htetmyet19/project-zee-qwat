@@ -122,8 +122,8 @@ class Command(BaseCommand):
                 )
         except IntegrityError as exc:
             raise CommandError(
-                "The demo accounts and passwords were refreshed, but the academic demo data "
-                f"could not be: {exc}"
+                "The demo accounts and passwords were refreshed, but the academic and guardian "
+                f"demo data could not be: {exc}"
             ) from exc
         seed_staff(demo, north, stdout=self.stdout)
 
