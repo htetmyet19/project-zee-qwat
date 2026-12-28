@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fileUrl, uploadFile, useFacultyQuery, useSend } from "./api";
+import { fileUrl, send, uploadFile, useFacultyQuery, useSend } from "./api";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -11,6 +11,7 @@ const request = vi.fn<typeof fetch>();
 let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
+  document.cookie = "csrftoken=abc";
   request.mockImplementation(async () => Response.json({ id: "7", name: "a.pdf", size: 3 }));
   vi.stubGlobal("fetch", request);
   root = createRoot(document.createElement("div"));
@@ -18,6 +19,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => root.unmount());
+  document.cookie = "csrftoken=; Max-Age=0";
   vi.unstubAllGlobals();
   request.mockReset();
 });
@@ -61,5 +63,23 @@ describe("the Faculty API", () => {
     expect((init?.body as FormData).get("file")).toBeInstanceOf(File);
     expect(new Headers(init?.headers).has("Content-Type")).toBe(false); // the browser adds the boundary
     expect(fileUrl("7")).toBe("/api/teacher/files/7/");
+  });
+
+  it("gets the CSRF cookie first when the browser has none, for a save and for a file", async () => {
+    const saves: [string, () => Promise<unknown>][] = [
+      ["/api/teacher/requests/", () => send({ method: "POST", path: "requests/", body: {} })],
+      ["/api/teacher/files/", () => uploadFile(new File(["%PDF"], "a.pdf"))],
+    ];
+    for (const [path, save] of saves) {
+      request.mockClear();
+      document.cookie = "csrftoken=; Max-Age=0";
+      request.mockImplementationOnce(async () => {
+        document.cookie = "csrftoken=new";
+        return Response.json({});
+      });
+      await save();
+      expect(paths()).toEqual(["/api/auth/csrf/", path]);
+      expect(new Headers(request.mock.calls[1][1]?.headers).get("X-CSRFToken")).toBe("new");
+    }
   });
 });
