@@ -217,6 +217,7 @@ Admin owns the school profile (names, address, phone, email) and the school-wide
 
 - **The rule:** read settings **only through these helpers**. Never use `SchoolSettings.objects`, and never `.save()` the row `school_settings()` returns: only the admin screen saves.
 - Need a new switch? Ask the Admin owner to add it here, rather than adding a table of your own.
+- Each helper call costs one database query. Call `school_settings` / `school_days` once per request and reuse the value, not once per day inside a loop.
 
 **`apps.schools.selectors`**
 
