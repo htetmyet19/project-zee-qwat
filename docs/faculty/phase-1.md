@@ -1,11 +1,11 @@
 # Faculty module, phase 1
 
-Status on 28 December 2026. The module reaches `main` in two pull requests, as agreed in issue #8:
+Status on 28 December 2026. The module reached `main` in two pull requests, as agreed in issue #8:
 
 | Pull request | Status | What |
 |---|---|---|
 | PR 1 (#14) | merged | All 13 Faculty screens in English and Burmese, on sample data |
-| **PR 2** | this one | The Faculty backend on Admin's academic tables, and the screens connected to it. The sample data is gone |
+| PR 2 (#19) | merged | The Faculty backend on Admin's academic tables, and the screens connected to it. The sample data is gone |
 
 ## Run it
 
@@ -74,7 +74,7 @@ The screens are in `frontend/app/faculty/`. `_lib/api.ts` is the only file that 
 - Teachers read "school office" (ကျောင်းရုံးခန်း) where the team says Admin.
 - Things that are rarely needed are folded: past exams, finished marks, student lists, privacy.
 
-## Shared files this pull request changes
+## Shared files PR 2 changed
 
 | File | Change |
 |---|---|
@@ -102,7 +102,7 @@ Still open from PR 1, in shared files: a portal's own search box and notificatio
 
 An AI wrote the Burmese in the `faculty` section of `frontend/messages/my.json`. A native-speaking teacher must review it. Start with:
 
-- New in this pull request: the Home texts about attendance, "You are the class teacher" (သင်သည် အတန်းပိုင် ဖြစ်ပါသည်), the hint on the Leave page, the phone correction, the "speak to the principal" text on student records, and the 14 audit labels
+- New in PR 2: the Home texts about attendance, "You are the class teacher" (သင်သည် အတန်းပိုင် ဖြစ်ပါသည်), the hint on the Leave page, the phone correction, the "speak to the principal" text on student records, and the 14 audit labels
 - Attendance words: တက် / နောက်ကျ / ပျက် / ခွင့်, and "Mark the rest present": ကျန်သူများကို တက် ဟု မှတ်မည်
 - Status words: မူကြမ်း, ထုတ်ပြန်ပြီး, ခွင့်မပြုပါ, ပြင်ဆင်ရန် ပြန်ပို့ထား
 - Exam words: စာမေးပွဲ ကြီးကြပ်သူ, စာမေးပွဲ ကြီးကြပ်ရေးမှူး, မေးခွန်းလွှာ, စာမေးပွဲခန်း
@@ -125,11 +125,11 @@ Last run, 28 December 2026, on a new database:
 
 | Check | Result |
 |---|---|
-| Backend tests | 474 passed (83 of them Faculty) |
+| Backend tests | 485 passed (84 of them Faculty) |
 | `check`, `makemigrations --check`, API schema | No problems |
-| Frontend unit tests | 531 passed |
+| Frontend unit tests | 615 passed |
 | Type check, ESLint, production build | No problems |
-| Browser tests | 63 passed (13 of them Faculty) |
+| Browser tests | 67 passed (13 of them Faculty) |
 
 The backend tests ran in three parts at the same time with a faster test-only password hasher, because the normal one takes long on a laptop.
 
