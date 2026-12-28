@@ -60,7 +60,7 @@ export function GuardiansSection({ student }: { student: Student }) {
   }
 
   function actionProps(name: Action) {
-    return { key: `${name}-${action.key}`, open: action.name === name && action.open, onOpenChange: setOpen };
+    return { open: action.name === name && action.open, onOpenChange: setOpen };
   }
 
   async function confirmUnlink(link: GuardianLink) {
@@ -132,13 +132,14 @@ export function GuardiansSection({ student }: { student: Student }) {
       </div>
       {body}
 
-      <GuardianLinkModal {...actionProps("add")} student={student} links={links} />
+      <GuardianLinkModal key={`add-${action.key}`} {...actionProps("add")} student={student} links={links} />
       {current && guardian && (
         <>
-          <GuardianLinkModal {...actionProps("editLink")} student={student} links={links} link={current} />
-          <GuardianFormModal {...actionProps("editDetails")} guardian={guardian} />
-          <LinkGuardianAccountModal {...actionProps("linkLogin")} guardian={guardian} />
+          <GuardianLinkModal key={`editLink-${action.key}`} {...actionProps("editLink")} student={student} links={links} link={current} />
+          <GuardianFormModal key={`editDetails-${action.key}`} {...actionProps("editDetails")} guardian={guardian} />
+          <LinkGuardianAccountModal key={`linkLogin-${action.key}`} {...actionProps("linkLogin")} guardian={guardian} />
           <UnlinkGuardianAccountModal
+            key={`unlinkLogin-${action.key}`}
             {...actionProps("unlinkLogin")}
             guardianId={guardian.id}
             guardianName={localName(guardian.full_name, guardian.name_my, locale)}

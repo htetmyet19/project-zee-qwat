@@ -123,7 +123,7 @@ class Guardian(models.Model):
         verbose_name = "guardian"
 
     def __str__(self):
-        return f"{self.full_name} ({self.phone})"
+        return self.full_name
 
 
 class GuardianLink(models.Model):
