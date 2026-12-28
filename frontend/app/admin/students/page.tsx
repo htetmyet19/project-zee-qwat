@@ -8,7 +8,8 @@
 // enrolment the Class and Roll no. columns show, and which sections the
 // section filter offers.
 
-import { GraduationCap, ShieldAlert, UserPlus } from "lucide-react";
+import { GraduationCap, ShieldAlert, UserPlus, Users } from "lucide-react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 
@@ -110,10 +111,18 @@ function StudentsPageContent() {
         <p className="mt-(--space-1) text-muted-foreground">{t("subtitle")}</p>
       </div>
       {!forbidden && (
-        <Button ref={createRef} className="px-(--space-4)" onClick={() => setCreate((state) => ({ open: true, key: state.key + 1 }))}>
-          <UserPlus aria-hidden />
-          {t("create")}
-        </Button>
+        <div className="flex flex-wrap gap-(--space-2)">
+          <Button variant="outline" asChild className="px-(--space-4)">
+            <Link href="/admin/students/guardians">
+              <Users aria-hidden />
+              {tNav("guardians")}
+            </Link>
+          </Button>
+          <Button ref={createRef} className="px-(--space-4)" onClick={() => setCreate((state) => ({ open: true, key: state.key + 1 }))}>
+            <UserPlus aria-hidden />
+            {t("create")}
+          </Button>
+        </div>
       )}
     </div>
   );
