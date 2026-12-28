@@ -5,17 +5,17 @@
 // fields; the school code is shown read-only (ZeeQwat sets it).
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { type FieldError, useForm } from "react-hook-form";
 import type { z } from "zod";
 
 import { FormInput } from "@/components/FormInput";
-import { Button } from "@/components/ui/button";
-import { isSettingsMessageKey, PROFILE_FIELDS, profileSchema, settingsFormErrors } from "@/lib/school-settings-form";
+import { PROFILE_FIELDS, profileSchema } from "@/lib/school-settings-form";
 import { useSaveSchoolSettings } from "@/services/school-settings";
 import type { SchoolSettings } from "@/types/school-settings";
+
+import { applySaveError, SaveRow, useServerText } from "./SaveRow";
 
 type ProfileInput = z.input<typeof profileSchema>;
 type ProfileValues = z.output<typeof profileSchema>;
@@ -36,6 +36,7 @@ export function ProfileCard({ settings }: { settings: SchoolSettings }) {
   const save = useSaveSchoolSettings();
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const serverText = useServerText();
 
   const form = useForm<ProfileInput, unknown, ProfileValues>({
     resolver: zodResolver(profileSchema),
@@ -45,11 +46,6 @@ export function ProfileCard({ settings }: { settings: SchoolSettings }) {
     register,
     formState: { errors },
   } = form;
-
-  /** An API message: a known one in the UI language, others as the server sent them. */
-  function serverText(value: string): string {
-    return isSettingsMessageKey(value) ? t(`errors.${value}`) : value;
-  }
 
   /** A field's error: a Zod key (lib/school-settings-form.ts) in the UI language, or an API message. */
   function fieldError(error: FieldError | undefined): string | undefined {
@@ -72,20 +68,7 @@ export function ProfileCard({ settings }: { settings: SchoolSettings }) {
       form.reset(toFormValues(updated));
       setSaved(true);
     } catch (error) {
-      const { fields, form: formMessage } = settingsFormErrors(error, PROFILE_FIELDS);
-      let first = true;
-      for (const name of PROFILE_FIELDS) {
-        const fieldMessage = fields[name];
-        if (fieldMessage !== undefined) {
-          form.setError(name, { type: "server", message: fieldMessage }, { shouldFocus: first });
-          first = false;
-        }
-      }
-      if (formMessage !== undefined) {
-        setFormError(serverText(formMessage));
-      } else if (first) {
-        setFormError(t("errors.saveFailed"));
-      }
+      setFormError(applySaveError(error, PROFILE_FIELDS, form.setError, serverText, t("errors.saveFailed")));
     }
   }
 
@@ -154,24 +137,13 @@ export function ProfileCard({ settings }: { settings: SchoolSettings }) {
           />
           <FormInput label={t("profile.code")} hint={t("profile.codeHint")} value={settings.code} readOnly />
         </div>
-        {formError && (
-          <p role="alert" className="rounded-(--button-radius) bg-(--error-bg) px-(--space-3) py-(--space-2) text-(--error)">
-            {formError}
-          </p>
-        )}
-        <div className="flex flex-col gap-(--space-3) sm:flex-row sm:items-center sm:justify-end">
-          <p role="status" className="flex items-center gap-(--space-1) text-(--success) empty:hidden">
-            {saved && (
-              <>
-                <Check aria-hidden className="size-4" />
-                {t("profile.saved")}
-              </>
-            )}
-          </p>
-          <Button type="submit" disabled={save.isPending} className="px-(--space-4)">
-            {save.isPending ? t("saving") : t("profile.save")}
-          </Button>
-        </div>
+        <SaveRow
+          formError={formError}
+          saved={saved}
+          savedText={t("profile.saved")}
+          saveText={t("profile.save")}
+          pending={save.isPending}
+        />
       </form>
     </section>
   );

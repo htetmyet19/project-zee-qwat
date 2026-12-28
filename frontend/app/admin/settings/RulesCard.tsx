@@ -6,16 +6,16 @@
 // it checked, and Controller still submits it.
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Controller, type ControllerRenderProps, type FieldPath, useForm } from "react-hook-form";
 import type { z } from "zod";
 
-import { Button } from "@/components/ui/button";
-import { isSettingsMessageKey, RULES_FIELDS, rulesSchema, settingsFormErrors } from "@/lib/school-settings-form";
+import { RULES_FIELDS, rulesSchema } from "@/lib/school-settings-form";
 import { useSaveSchoolSettings } from "@/services/school-settings";
 import type { SchoolSettings } from "@/types/school-settings";
+
+import { applySaveError, SaveRow, useServerText } from "./SaveRow";
 
 type RulesValues = z.infer<typeof rulesSchema>;
 
@@ -93,6 +93,7 @@ export function RulesCard({ settings }: { settings: SchoolSettings }) {
   const save = useSaveSchoolSettings();
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const serverText = useServerText();
   const lockedId = useId();
   const locked = !settings.period_attendance_ready;
 
@@ -102,10 +103,9 @@ export function RulesCard({ settings }: { settings: SchoolSettings }) {
   });
   const { errors } = form.formState;
 
-  /** An API message: a known one in the UI language, others as the server sent them. */
-  function serverText(value: string | undefined): string | undefined {
-    if (value === undefined) return undefined;
-    return isSettingsMessageKey(value) ? t(`errors.${value}`) : value;
+  /** A group's error: only the API sets one (the radios can't hold an invalid value). */
+  function groupError(message: string | undefined): string | undefined {
+    return message === undefined ? undefined : serverText(message);
   }
 
   async function onSubmit(values: RulesValues) {
@@ -119,20 +119,7 @@ export function RulesCard({ settings }: { settings: SchoolSettings }) {
       form.reset({ attendance_mode: updated.attendance_mode, school_week: updated.school_week });
       setSaved(true);
     } catch (error) {
-      const { fields, form: formMessage } = settingsFormErrors(error, RULES_FIELDS);
-      let first = true;
-      for (const name of RULES_FIELDS) {
-        const fieldMessage = fields[name];
-        if (fieldMessage !== undefined) {
-          form.setError(name, { type: "server", message: fieldMessage }, { shouldFocus: first });
-          first = false;
-        }
-      }
-      if (formMessage !== undefined) {
-        setFormError(serverText(formMessage) ?? null);
-      } else if (first) {
-        setFormError(t("errors.saveFailed"));
-      }
+      setFormError(applySaveError(error, RULES_FIELDS, form.setError, serverText, t("errors.saveFailed")));
     }
   }
 
@@ -157,7 +144,7 @@ export function RulesCard({ settings }: { settings: SchoolSettings }) {
             <RadioGroup
               field={field}
               legend={t("rules.attendanceMode")}
-              error={serverText(errors.attendance_mode?.message)}
+              error={groupError(errors.attendance_mode?.message)}
               options={[
                 { value: "day", label: t("rules.day") },
                 {
@@ -179,7 +166,7 @@ export function RulesCard({ settings }: { settings: SchoolSettings }) {
               field={field}
               legend={t("rules.schoolWeek")}
               hint={t("rules.weekHint")}
-              error={serverText(errors.school_week?.message)}
+              error={groupError(errors.school_week?.message)}
               options={[
                 { value: "mon_fri", label: t("rules.monFri") },
                 { value: "mon_sat", label: t("rules.monSat") },
@@ -187,24 +174,13 @@ export function RulesCard({ settings }: { settings: SchoolSettings }) {
             />
           )}
         />
-        {formError && (
-          <p role="alert" className="rounded-(--button-radius) bg-(--error-bg) px-(--space-3) py-(--space-2) text-(--error)">
-            {formError}
-          </p>
-        )}
-        <div className="flex flex-col gap-(--space-3) sm:flex-row sm:items-center sm:justify-end">
-          <p role="status" className="flex items-center gap-(--space-1) text-(--success) empty:hidden">
-            {saved && (
-              <>
-                <Check aria-hidden className="size-4" />
-                {t("rules.saved")}
-              </>
-            )}
-          </p>
-          <Button type="submit" disabled={save.isPending} className="px-(--space-4)">
-            {save.isPending ? t("saving") : t("rules.save")}
-          </Button>
-        </div>
+        <SaveRow
+          formError={formError}
+          saved={saved}
+          savedText={t("rules.saved")}
+          saveText={t("rules.save")}
+          pending={save.isPending}
+        />
       </form>
     </section>
   );
