@@ -26,6 +26,7 @@ import { useStudent, useUnlinkAccount } from "@/services/students";
 import type { AcademicYear, Student } from "@/types/api";
 
 import { EnrolModal } from "./EnrolModal";
+import { GuardiansSection } from "./GuardiansSection";
 import { LeaveSchoolModal } from "./LeaveSchoolModal";
 import { LeavingBadge, useDay } from "./LeavingBadge";
 import { LinkAccountModal } from "./LinkAccountModal";
@@ -288,6 +289,7 @@ function StudentDetails({
           {tAcademics("actions.delete")}
         </Button>
       </div>
+      <GuardiansSection student={student} />
     </div>
   );
 }
