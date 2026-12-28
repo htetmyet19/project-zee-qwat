@@ -328,6 +328,27 @@ describe("Day sheet", () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toBe(expected);
   });
 
+  it("fetches the sheet again after a refused save, so a month closed meanwhile shows as closed", async () => {
+    const refusal = "December 2026 is closed. Its attendance can't change.";
+    const fetchMock = stubApi({ put: () => json(400, { detail: refusal }) });
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+      url.startsWith(DAY_PATH) && (init?.method ?? "GET") === "GET" && dayPuts(fetchMock).length > 0
+        ? json(200, sheet({ month_closed: true }))
+        : answer(url, init),
+    );
+    await renderDay();
+    expect(dayGets(fetchMock)).toHaveLength(1);
+
+    await press(button("Late", group(DRIVER)));
+    await press(button("Save changes"));
+
+    expect(dayGets(fetchMock)).toHaveLength(2);
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(refusal);
+    expect(statusTexts()).toContain("This month is closed. Its attendance can't change.");
+    expect(maybeButton("Save changes")).toBeUndefined();
+  });
+
   it("is read-only for a closed month", async () => {
     stubApi({ day: sheet({ month_closed: true }) });
     await renderDay();

@@ -130,10 +130,15 @@ export function useUnlinkStaffAccount() {
   });
 }
 
+/** The query key of the day sheet for `date`. */
+export function staffDayKey(date: string) {
+  return [...STAFF_ATTENDANCE_KEY, "day", date] as const;
+}
+
 /** The day sheet for `date` (`YYYY-MM-DD`). A future date is `ApiError` 400 `{"date": [msg]}`. */
 export function useStaffDay(date: string) {
   return useQuery({
-    queryKey: [...STAFF_ATTENDANCE_KEY, "day", date],
+    queryKey: staffDayKey(date),
     queryFn: () => apiFetch<DaySheet>(`/api/admin/staff-attendance/day/?date=${encodeURIComponent(date)}`),
   });
 }
@@ -141,15 +146,20 @@ export function useStaffDay(date: string) {
 /**
  * Saves a day's changed marks, all or nothing, and shows the fresh sheet at
  * once. Errors with `ApiError` 400: `{"detail": msg}` (closed month, future
- * day) or `{"detail": msg, "rows": {"<staff id>": msg}}` (`rowErrorKey`).
+ * day) or `{"detail": msg, "rows": {"<staff id>": msg}}` (`rowErrorKey`). A
+ * refused save refetches the sheet, so a month another admin just closed shows
+ * as closed (the caller keeps its staged marks).
  */
 export function useSaveStaffDay() {
   const queryClient = useQueryClient();
   return useMutation<DaySheet, Error, { date: string; entries: DayEntry[] }>({
     mutationFn: (body) => send<DaySheet>("PUT", "/api/admin/staff-attendance/day/", body),
     onSuccess: (sheet, { date }) => {
-      queryClient.setQueryData([...STAFF_ATTENDANCE_KEY, "day", date], sheet);
+      queryClient.setQueryData(staffDayKey(date), sheet);
       invalidateAll(queryClient);
+    },
+    onError: (_err, { date }) => {
+      void queryClient.invalidateQueries({ queryKey: staffDayKey(date) });
     },
   });
 }

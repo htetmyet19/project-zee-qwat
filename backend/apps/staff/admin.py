@@ -1,7 +1,10 @@
 """The Django admin can't change what the API guards.
 
-A staff member's dates and login are read-only once the record exists (the API
-checks them against marks and closed months, and links logins under a lock).
+A staff member's school, dates and login are read-only once the record exists
+(the API checks dates against marks and closed months, links logins under a
+lock, and a record never moves school: its marks stay with the school they were
+made in). The login is read-only on the add form too: logins are linked only
+from /admin/faculty.
 Marks and closed months are read-only: only ``services.py`` writes them.
 """
 
@@ -9,7 +12,7 @@ from django.contrib import admin
 
 from .models import AttendanceMonthClose, StaffAttendance, StaffMember
 
-GUARDED_FIELDS_HELP = "Edit dates and the login in /admin/faculty."
+GUARDED_FIELDS_HELP = "Edit dates and the login in /admin/faculty. A staff record can't move to another school."
 
 
 @admin.register(StaffMember)
@@ -20,8 +23,8 @@ class StaffMemberAdmin(admin.ModelAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         if obj is not None:
-            return ["joined_on", "left_on", "user"]
-        return []
+            return ["school", "joined_on", "left_on", "user"]
+        return ["user"]
 
     def get_fieldsets(self, request, obj=None):
         fieldsets = super().get_fieldsets(request, obj)

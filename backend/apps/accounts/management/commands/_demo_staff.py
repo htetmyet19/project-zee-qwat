@@ -6,6 +6,9 @@ Idempotent:
   to the first seed day).
 - A login is linked only when the record has none and no other record uses the
   login. ``user`` is set directly: ``services.link_account`` always audits.
+- A linked record's blank ``email`` is filled from its login's email, and a blank
+  ``phone`` from the login's phone when it has one. Only blanks are filled, so an
+  admin's edits are kept.
 - Marks go through ``services.save_day`` and the close through
   ``services.close_month`` (same lock, same closed-month check) with
   ``audit=False``: seed data writes no audit entries. Marks are created only where
@@ -140,8 +143,24 @@ def _seed_demo_records(demo, today: date) -> list[StaffMember]:
         if login is not None and record.user_id is None and not StaffMember.objects.filter(user=login).exists():
             record.user = login
             record.save(update_fields=["user"])
+        if record.user_id is not None:
+            _fill_contact_from_login(record)
         seeded.append(record)
     return seeded
+
+
+def _fill_contact_from_login(record: StaffMember) -> None:
+    """Fill the record's blank email and phone from its linked login; never overwrite."""
+    login = record.user
+    filled = {
+        field: getattr(login, field)
+        for field in ("email", "phone")
+        if not getattr(record, field) and getattr(login, field)
+    }
+    if filled:
+        for field, value in filled.items():
+            setattr(record, field, value)
+        record.save(update_fields=list(filled))
 
 
 def _seed_north_records(north) -> None:

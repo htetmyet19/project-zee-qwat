@@ -5,6 +5,7 @@ from django.utils import timezone
 from staff_factories import close, make_staff, mark
 
 from apps.accounts.models import User
+from apps.staff.models import StaffMember
 from apps.staff.selectors import (
     active_staff,
     all_staff_attendance_month,
@@ -78,6 +79,17 @@ def test_all_staff_lists_employed_or_marked_people_in_one_query(school, other_sc
         ("Bo", zeros),
         ("Cho", {**zeros, "absent": 1, "marked": 1}),
     ]
+
+
+def test_month_counts_skip_marks_made_in_another_school(school, other_school):
+    moved = make_staff(school, "S-1", "Aye")
+    mark(moved, date(2026, 11, 2))
+    mark(moved, date(2026, 11, 3), "late")
+    StaffMember.objects.filter(pk=moved.pk).update(school=other_school)  # as if moved outside the API
+    mark(StaffMember.objects.get(pk=moved.pk), date(2026, 11, 4), "absent")
+    close(other_school, 2026, 11)
+    assert [(s.full_name, c) for s, c in all_staff_attendance_month(other_school, 2026, 11)] == [
+        ("Aye", {**zeros, "absent": 1, "marked": 1})]
 
 
 def test_closed_month_list_gains_a_back_dated_zero_row(school):
