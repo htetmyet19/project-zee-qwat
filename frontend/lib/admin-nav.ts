@@ -31,7 +31,7 @@ export const ADMIN_NAV: NavItem[] = [
   },
   { key: "admissions", href: "/admin/admissions", icon: UserPlus, built: false },
   { key: "students", href: "/admin/students", icon: GraduationCap, built: true },
-  { key: "faculty", href: "/admin/faculty", icon: Presentation, built: false },
+  { key: "faculty", href: "/admin/faculty", icon: Presentation, built: true },
   { key: "academics", href: "/admin/academics", icon: BookOpen, built: true },
   { key: "attendance", href: "/admin/attendance", icon: CalendarCheck, built: false },
   { key: "timetable", href: "/admin/timetable", icon: CalendarClock, built: false },

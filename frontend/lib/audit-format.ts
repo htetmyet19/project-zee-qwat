@@ -45,6 +45,16 @@ export const AUDIT_ACTIONS = [
   "enrollment.created",
   "enrollment.updated",
   "enrollment.deleted",
+  // Faculty management (admin slice 6).
+  "staff.created",
+  "staff.updated",
+  "staff.deleted",
+  "staff.account_linked",
+  "staff.account_unlinked",
+  "staff_attendance.created",
+  "staff_attendance.updated",
+  "staff_attendance.deleted",
+  "staff_attendance.month_closed",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -88,6 +98,19 @@ export const AUDIT_FIELDS = [
   "user",
   "student",
   "roll_no",
+  // Faculty management (admin slice 6).
+  "staff_code",
+  "position",
+  "position_my",
+  "staff_type",
+  "joined_on",
+  "left_on",
+  "address",
+  "date",
+  "status",
+  "note",
+  "year",
+  "month",
 ] as const;
 
 export type AuditField = (typeof AUDIT_FIELDS)[number];

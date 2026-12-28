@@ -24,11 +24,12 @@ describe("ADMIN_NAV", () => {
     ]);
   });
 
-  it("marks the dashboard, users, students, academics and finance as built", () => {
+  it("marks the dashboard, users, students, faculty, academics and finance as built", () => {
     expect(ADMIN_NAV.filter((i) => i.built).map((i) => i.key)).toEqual([
       "dashboard",
       "users",
       "students",
+      "faculty",
       "academics",
       "finance",
     ]);
