@@ -269,7 +269,10 @@ def test_a_file_opens_only_for_its_owner_and_the_classs_teacher(world, hnin, min
     assert response["Content-Disposition"].startswith("attachment")
     min_.refused("get", f"files/{file}/", "not_found", 404)
     homework(world, subject=world.english, created_by=world.min, attachment_id=file)
-    assert min_.client.get(f"/api/teacher/files/{file}/").status_code == 200
+    teacher_copy = min_.client.get(f"/api/teacher/files/{file}/")
+    assert teacher_copy.status_code == 200
+    # Read the file to the end so FileResponse closes it (pytest runs with -W error).
+    assert b"".join(teacher_copy.streaming_content) == b"%PDF-1.4 demo"
     TeachingAssignment.objects.filter(teacher=world.min).delete()
     min_.refused("get", f"files/{file}/", "not_found", 404)
 
