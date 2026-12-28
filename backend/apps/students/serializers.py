@@ -8,7 +8,8 @@ from apps.academics.serializers import OUTSIDE_YEAR, PersonOptionSerializer
 from apps.accounts.models import Role, User
 from apps.schools.api_base import SchoolScopedFieldsMixin, SchoolScopedSerializer
 
-from .models import Enrollment, Student
+from .models import Enrollment, Guardian, GuardianLink, GuardianRelation, Student
+from .phone import PHONE_INVALID, normalize_mm_phone
 
 ADMISSION_NO_TAKEN = "A student with this admission number already exists."
 DOB_IN_FUTURE = "Date of birth can't be in the future."
@@ -17,6 +18,9 @@ ROLL_NO_TAKEN = "This roll number is already used in this section."
 SECTION_OTHER_YEAR = "Choose a section in the same academic year."
 STUDENT_INACTIVE = "Activate this student before enrolling them."
 LEFT_BEFORE_START = "The leaving date can't be before the start date."
+GUARDIAN_ALREADY_LINKED = "This guardian is already linked to this student."
+CHOOSE_GUARDIAN = "Choose an existing guardian or enter a new one."
+PAYER_RACE = "Another guardian was just made the fee payer. Reload and try again."
 
 
 def _value(attrs, instance, name):
@@ -155,3 +159,143 @@ class LinkAccountSerializer(SchoolScopedFieldsMixin, serializers.Serializer):
 
     def school_querysets(self, school):
         return {"user": User.objects.filter(school=school, role=Role.STUDENT, is_active=True)}
+
+
+def school_guardian_links(school_id):
+    """Guardian links of one school with their students, by student name then admission number."""
+    return (
+        GuardianLink.objects.filter(school_id=school_id)
+        .select_related("student")
+        .order_by("student__full_name", "student__admission_no")
+    )
+
+
+def _guardian_links(guardian):
+    """The guardian's links in its school: the viewsets' ``links`` prefetch, else a query."""
+    if "links" in getattr(guardian, "_prefetched_objects_cache", {}):
+        return guardian.links.all()
+    return school_guardian_links(guardian.school_id).filter(guardian=guardian)
+
+
+class GuardianInputSerializer(serializers.ModelSerializer):
+    """A guardian's own fields: the guardian form, and ``new_guardian`` when linking."""
+
+    class Meta:
+        model = Guardian
+        fields = ["full_name", "name_my", "phone", "email"]
+        validators = []
+
+    def validate_phone(self, value):
+        phone = normalize_mm_phone(value)
+        if phone is None:
+            raise serializers.ValidationError(PHONE_INVALID)
+        return phone
+
+    def validate_email(self, value):
+        return value.lower()
+
+
+class GuardianStudentSerializer(serializers.Serializer):
+    """One of a guardian's students, with that link's choices (read only)."""
+
+    id = serializers.IntegerField(source="student.id", read_only=True)
+    full_name = serializers.CharField(source="student.full_name", read_only=True)
+    name_my = serializers.CharField(source="student.name_my", read_only=True)
+    admission_no = serializers.CharField(source="student.admission_no", read_only=True)
+    is_active = serializers.BooleanField(source="student.is_active", read_only=True)
+    relation = serializers.ChoiceField(choices=GuardianRelation.choices, read_only=True)
+    pays_fees = serializers.BooleanField(read_only=True)
+    teachers_may_contact = serializers.BooleanField(read_only=True)
+
+
+class OtherStudentSerializer(serializers.ModelSerializer):
+    """Another student linked to the same guardian (read only)."""
+
+    class Meta:
+        model = Student
+        fields = ["id", "full_name", "name_my"]
+        read_only_fields = fields
+
+
+class GuardianDetailSerializer(serializers.ModelSerializer):
+    """The guardian embedded in a link row (read only)."""
+
+    user = PersonOptionSerializer(read_only=True)
+
+    class Meta:
+        model = Guardian
+        fields = ["id", "full_name", "name_my", "phone", "email", "user"]
+        read_only_fields = fields
+
+
+class GuardianSerializer(SchoolScopedFieldsMixin, GuardianInputSerializer):
+    """A guardian row. The login changes only through link-account and unlink-account."""
+
+    user = PersonOptionSerializer(read_only=True)
+    students = serializers.SerializerMethodField()
+
+    class Meta(GuardianInputSerializer.Meta):
+        fields = ["id", "full_name", "name_my", "phone", "email", "user", "students"]
+
+    @extend_schema_field(GuardianStudentSerializer(many=True))
+    def get_students(self, obj):
+        return GuardianStudentSerializer(_guardian_links(obj), many=True).data
+
+
+class GuardianLinkSerializer(SchoolScopedSerializer):
+    """A link row. Create takes exactly one of ``guardian`` and ``new_guardian``."""
+
+    guardian_detail = GuardianDetailSerializer(source="guardian", read_only=True)
+    student_name = serializers.CharField(source="student.full_name", read_only=True)
+    student_name_my = serializers.CharField(source="student.name_my", read_only=True)
+    student_admission_no = serializers.CharField(source="student.admission_no", read_only=True)
+    other_students = serializers.SerializerMethodField()
+    new_guardian = GuardianInputSerializer(required=False, write_only=True)
+
+    class Meta:
+        model = GuardianLink
+        fields = [
+            "id", "student", "guardian", "relation", "pays_fees", "teachers_may_contact",
+            "guardian_detail", "student_name", "student_name_my", "student_admission_no",
+            "other_students", "new_guardian",
+        ]
+        extra_kwargs = {"guardian": {"required": False}}
+        validators = []
+
+    def get_fields(self):
+        fields = super().get_fields()
+        if self.instance is not None:  # the student and the guardian are fixed after create
+            fields["student"] = serializers.PrimaryKeyRelatedField(read_only=True)
+            fields["guardian"] = serializers.PrimaryKeyRelatedField(read_only=True)
+            del fields["new_guardian"]
+        return fields
+
+    def school_querysets(self, school):
+        return {
+            "student": Student.objects.filter(school=school),
+            "guardian": Guardian.objects.filter(school=school),
+        }
+
+    @extend_schema_field(OtherStudentSerializer(many=True))
+    def get_other_students(self, obj):
+        others = [link.student for link in _guardian_links(obj.guardian) if link.student_id != obj.student_id]
+        return OtherStudentSerializer(others, many=True).data
+
+    def validate(self, attrs):
+        if self.instance is not None:
+            return attrs
+        guardian = attrs.get("guardian")
+        if (guardian is None) == ("new_guardian" not in attrs):
+            raise serializers.ValidationError({"guardian": [CHOOSE_GUARDIAN]})
+        if guardian is not None and GuardianLink.objects.filter(student=attrs["student"], guardian=guardian).exists():
+            raise serializers.ValidationError({"guardian": [GUARDIAN_ALREADY_LINKED]})
+        return attrs
+
+
+class LinkGuardianAccountSerializer(SchoolScopedFieldsMixin, serializers.Serializer):
+    """The guardian link-account body. Whether the account is already linked is checked by the service."""
+
+    user = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
+
+    def school_querysets(self, school):
+        return {"user": User.objects.filter(school=school, role=Role.PARENT, is_active=True)}
