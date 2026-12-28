@@ -253,13 +253,15 @@ if rows is not None:
 - **A closed month's list can still gain or lose a person, never change one.** It can gain a person with all-zero counts (a record created later with an earlier joined date) or lose one (a record with no marks that was deleted). Existing people's figures never change. Pay only people with `marked > 0`, or snapshot the list when you pay.
 
 **Faculty note**
-- Profile maps from `staff_for_user(request.user)`: `name.en` / `name.my` from `full_name` / `name_my`, `status` (active / inactive) from `is_active`, `joined_on`, `phone`, `email`, `address`. A teacher without a record sees "Ask the school office to add your staff record".
-- The Leave page's attendance comes from `attendance_for_staff(record)`; `checked_in` stays `null`. Label a month "not final yet" until `month_is_closed` is `True`.
-- Status values are `present | late | absent | leave`, as in the Faculty portal's stand-in models.
+- **Profile:** today `ProfileView` reads the login (`User`: name, phone, email). Switch it to `staff_for_user(request.user)` for `phone`, `email`, `address` and `joined_on` (and `full_name` / `name_my`, `is_active` if you show them). When it returns `None`, show "Ask the school office to add your staff record".
+- **Phone of record:** `StaffMember.phone` is the phone the office and payroll use. A contact correction doesn't update it, so approving one must not be treated as changing the staff phone. Pause `contact_correction` until Admin's office inbox (wave 2), which will update the staff phone through an Admin service.
+- **Leave:** an approved leave request (`ReviewRequest(kind="leave")`) doesn't mark attendance. The admin marks `leave` on the day sheet, and payroll counts marks only.
+- **Leave page:** bring back the teacher's own attendance list from `attendance_for_staff(staff)`; `checked_in` stays `null`. Label a month "not final yet" until `month_is_closed` is `True`.
+- Status values are `present | late | absent | leave`.
 
 **Building on these tables**
 - A model of yours that points at `StaffMember` uses `on_delete=models.PROTECT`.
-- Phone and address are for office staff only: don't show them to students or parents.
+- Phone and address are for school admins, and the person's own Profile; never other teachers, students or parents.
 - `staff_with_month_counts` is for the admin screens and isn't part of this contract.
 
 ## 8. Tests
