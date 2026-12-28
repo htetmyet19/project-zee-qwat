@@ -1,23 +1,32 @@
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import serializers
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
+from apps.accounts.permissions import IsSchoolAdmin
 from apps.audit.request import get_client_ip
-from apps.schools.api_base import AuditedSchoolViewSet, RuleError
+from apps.schools.api_base import AuditedSchoolViewSet, RuleError, RuleErrorMixin
 
 from . import services
 from .models import StaffMember, StaffType
 from .serializers import (
+    DayQuerySerializer,
+    DaySaveSerializer,
+    DaySheetSerializer,
+    MonthQuerySerializer,
+    MonthViewSerializer,
     StaffAccountOptionSerializer,
     StaffLinkSerializer,
     StaffMemberSerializer,
     staff_login_users,
 )
+from .sheets import day_sheet, month_view
 
 STATUS_VALUES = ("active", "left", "inactive")
 LOGIN_VALUES = ("linked", "none")
@@ -170,3 +179,77 @@ class StaffMemberViewSet(AuditedSchoolViewSet):
         """Active faculty, finance and school_admin logins of this school that no staff record uses."""
         users = staff_login_users(request.user.school).filter(staff_record__isnull=True).order_by("full_name", "email")
         return Response(StaffAccountOptionSerializer(users, many=True).data)
+
+
+class StaffDayView(RuleErrorMixin, APIView):
+    """One day's staff attendance sheet; PUT saves the whole day, all or nothing.
+
+    A save with refused rows answers ``400 {"detail", "rows": {staff id: message}}``;
+    a closed month or a future day is a plain ``detail``.
+    """
+
+    permission_classes = [IsSchoolAdmin]
+
+    @extend_schema(
+        parameters=[OpenApiParameter("date", OpenApiTypes.DATE, description="Default: today.")],
+        responses=DaySheetSerializer,
+    )
+    def get(self, request):
+        query = DayQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        day = query.validated_data.get("date") or timezone.localdate()
+        if day > timezone.localdate():
+            raise ValidationError({"date": [services.FUTURE_DAY]})  # R8
+        return Response(DaySheetSerializer(day_sheet(request.user.school, day)).data)
+
+    @extend_schema(request=DaySaveSerializer, responses=DaySheetSerializer)
+    def put(self, request):
+        body = DaySaveSerializer(data=request.data, context={"request": request})
+        body.is_valid(raise_exception=True)
+        day, school = body.validated_data["date"], request.user.school
+        services.save_day(
+            actor=request.user,
+            school=school,
+            day=day,
+            entries=[
+                services.MarkEntry(staff=e["staff"], status=e["status"], note=e["note"])
+                for e in body.validated_data["entries"]
+            ],
+            ip=get_client_ip(request),
+        )
+        return Response(DaySheetSerializer(day_sheet(school, day)).data)
+
+
+class StaffMonthView(RuleErrorMixin, APIView):
+    """One month's staff attendance counts, gaps and close state."""
+
+    permission_classes = [IsSchoolAdmin]
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("year", int, description="Default: the current year."),
+            OpenApiParameter("month", int, description="Default: the current month."),
+        ],
+        responses=MonthViewSerializer,
+    )
+    def get(self, request):
+        query = MonthQuerySerializer(data=request.query_params, partial=True)
+        query.is_valid(raise_exception=True)
+        today = timezone.localdate()
+        year = query.validated_data.get("year", today.year)
+        month = query.validated_data.get("month", today.month)
+        return Response(MonthViewSerializer(month_view(request.user.school, year, month)).data)
+
+
+class StaffMonthCloseView(RuleErrorMixin, APIView):
+    """Close a month. A closed month is never reopened."""
+
+    permission_classes = [IsSchoolAdmin]
+
+    @extend_schema(request=MonthQuerySerializer, responses=MonthViewSerializer)
+    def post(self, request):
+        body = MonthQuerySerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        year, month, school = body.validated_data["year"], body.validated_data["month"], request.user.school
+        services.close_month(actor=request.user, school=school, year=year, month=month, ip=get_client_ip(request))
+        return Response(MonthViewSerializer(month_view(school, year, month)).data)

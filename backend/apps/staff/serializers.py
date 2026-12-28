@@ -8,7 +8,7 @@ from rest_framework import serializers
 from apps.accounts.models import User
 from apps.schools.api_base import SchoolScopedFieldsMixin, SchoolScopedSerializer
 
-from .models import StaffMember
+from .models import MarkStatus, StaffMember
 from .services import ACCOUNT_TAKEN, LEFT_BEFORE_JOINED, PHONE_INVALID, STAFF_CODE_TAKEN, STAFF_LOGIN_ROLES
 
 # Digits are [0-9], never \d: Python's \d also matches Burmese digits.
@@ -110,3 +110,102 @@ class StaffLinkSerializer(SchoolScopedFieldsMixin, serializers.Serializer):
 
     def school_querysets(self, school):
         return {"user": staff_login_users(school)}
+
+
+# Staff attendance (day sheet, month view, close month).
+
+
+class StaffBriefSerializer(serializers.ModelSerializer):
+    """A staff member as the attendance rows show them."""
+
+    class Meta:
+        model = StaffMember
+        fields = ["id", "staff_code", "full_name", "name_my", "position", "position_my", "staff_type", "is_active"]
+        read_only_fields = fields
+
+
+class PersonRefSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["id", "full_name"]
+        read_only_fields = fields
+
+
+class DayRowSerializer(serializers.Serializer):
+    """One person on the day sheet. ``status`` is null when not marked; a plain string (I-3)."""
+
+    staff = StaffBriefSerializer(read_only=True)
+    status = serializers.CharField(read_only=True, allow_null=True)
+    note = serializers.CharField(read_only=True)
+    marked_by = PersonRefSerializer(read_only=True, allow_null=True)
+    updated_at = serializers.DateTimeField(read_only=True, allow_null=True)
+
+
+class DaySheetSerializer(serializers.Serializer):
+    date = serializers.DateField(read_only=True)
+    month_closed = serializers.BooleanField(read_only=True)
+    rows = DayRowSerializer(many=True, read_only=True)
+
+
+class MonthRowSerializer(serializers.Serializer):
+    """One person's counts for the month. ``gaps``: school days marked when they were on staff but not marked."""
+
+    staff = StaffBriefSerializer(read_only=True)
+    present = serializers.IntegerField(read_only=True)
+    late = serializers.IntegerField(read_only=True)
+    absent = serializers.IntegerField(read_only=True)
+    leave = serializers.IntegerField(read_only=True)
+    marked = serializers.IntegerField(read_only=True)
+    gaps = serializers.IntegerField(read_only=True)
+
+
+class MonthViewSerializer(serializers.Serializer):
+    year = serializers.IntegerField(read_only=True)
+    month = serializers.IntegerField(read_only=True)
+    closed = serializers.BooleanField(read_only=True)
+    closed_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    closed_by = PersonRefSerializer(read_only=True, allow_null=True)
+    can_close = serializers.BooleanField(read_only=True)
+    school_days_marked = serializers.IntegerField(read_only=True)
+    rows = MonthRowSerializer(many=True, read_only=True)
+
+
+class DayQuerySerializer(serializers.Serializer):
+    date = serializers.DateField(required=False)
+
+
+class SchoolStaffField(serializers.PrimaryKeyRelatedField):
+    """A staff id of the request user's school (R11).
+
+    Scoped when the value is validated, not in ``__init__``: inside
+    ``entries`` the field belongs to a list child that has no context when it is
+    built, so ``SchoolScopedFieldsMixin`` would scope it to nothing. The declared
+    ``none()`` queryset gives drf-spectacular the model.
+    """
+
+    def get_queryset(self):
+        request = self.context.get("request")
+        school_id = getattr(getattr(request, "user", None), "school_id", None)
+        if school_id is None:
+            return StaffMember.objects.none()
+        return StaffMember.objects.filter(school_id=school_id)
+
+
+class DayEntrySerializer(serializers.Serializer):
+    """One entry of a day save. ``status`` null clears the mark; ``note`` is trimmed."""
+
+    staff = SchoolStaffField(queryset=StaffMember.objects.none())
+    status = serializers.ChoiceField(choices=MarkStatus.choices, allow_null=True)
+    note = serializers.CharField(max_length=200, allow_blank=True, required=False, default="")
+
+
+class DaySaveSerializer(serializers.Serializer):
+    date = serializers.DateField()
+    entries = DayEntrySerializer(many=True, max_length=500)
+
+
+class MonthQuerySerializer(serializers.Serializer):
+    """Required on close; on GET the view validates it ``partial`` and defaults to the current month."""
+
+    year = serializers.IntegerField(min_value=2000, max_value=2100)
+    month = serializers.IntegerField(min_value=1, max_value=12)
