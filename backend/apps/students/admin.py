@@ -24,6 +24,10 @@ class GuardianAdmin(admin.ModelAdmin):
     search_fields = ["full_name", "name_my"]
     exclude = ("phone", "email")
 
+    def has_add_permission(self, request):
+        # Guardians are created only through the API, which requires and normalizes the phone.
+        return False
+
 
 @admin.register(GuardianLink)
 class GuardianLinkAdmin(admin.ModelAdmin):
