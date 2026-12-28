@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Enrollment, Student
+from .models import Enrollment, Guardian, GuardianLink, Student
 
 
 @admin.register(Student)
@@ -13,4 +13,17 @@ class StudentAdmin(admin.ModelAdmin):
 @admin.register(Enrollment)
 class EnrollmentAdmin(admin.ModelAdmin):
     list_display = ("student", "section", "academic_year", "roll_no", "start_date", "end_date", "school")
+    list_filter = ["school"]
+
+
+@admin.register(Guardian)
+class GuardianAdmin(admin.ModelAdmin):
+    list_display = ("full_name", "phone", "email", "school", "user")
+    list_filter = ["school"]
+    search_fields = ["full_name", "name_my", "phone", "email"]
+
+
+@admin.register(GuardianLink)
+class GuardianLinkAdmin(admin.ModelAdmin):
+    list_display = ("guardian", "student", "relation", "pays_fees", "teachers_may_contact", "school")
     list_filter = ["school"]
