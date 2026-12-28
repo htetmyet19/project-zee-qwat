@@ -116,6 +116,8 @@ class ClassesView(FacultyView):
 
 
 class RequestsView(FacultyView):
+    returns_list = True
+
     def get(self, request):
         form = Form(request.query_params)
         kind = form.choice("kind", inbox.KINDS)
@@ -130,6 +132,8 @@ class RequestsView(FacultyView):
 
 
 class StudentsView(FacultyView):
+    returns_list = True
+
     def get(self, request):
         return Response(
             [

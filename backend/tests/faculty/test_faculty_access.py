@@ -6,6 +6,7 @@ import pytest
 from academic_factories import assign, make_section, make_year
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import get_resolver
+from drf_spectacular.generators import SchemaGenerator
 from freezegun import freeze_time
 
 from apps.academics.models import TeachingAssignment
@@ -299,3 +300,11 @@ def test_every_action_written_by_faculty_is_one_the_admin_page_can_filter():
     written = set(re.findall(r'audit\(\s*teacher, "([a-z_.]+)"', text))
     assert len(written) >= 8
     assert written <= set(AuditAction.values)
+
+
+def test_the_api_docs_say_which_answers_are_lists(hnin):
+    schema = SchemaGenerator().get_schema(request=None, public=True)
+    for path in READS:
+        answer = schema["paths"][f"/api/teacher/{path.split('?')[0]}"]["get"]["responses"]["200"]
+        documented = answer["content"]["application/json"]["schema"]["type"]
+        assert documented == ("array" if isinstance(hnin("get", path), list) else "object"), path
