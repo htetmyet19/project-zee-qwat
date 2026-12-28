@@ -95,21 +95,36 @@ class StaffMemberViewSet(AuditedSchoolViewSet):
         return queryset
 
     def before_save(self, serializer):
-        services.lock_school(self.request.user.school_id)
         data, instance = serializer.validated_data, serializer.instance
         # R2: the race message names the code being saved.
         self._saving_code = data.get("staff_code", instance.staff_code if instance is not None else "")
         if instance is None:
+            services.lock_school(self.request.user.school_id)
             return  # R7: a create isn't checked against closed months
-        # Re-read under the lock: the instance loaded before it may carry stale dates.
-        fresh = StaffMember.objects.select_for_update().get(pk=instance.pk)
+        # perform_update has locked the school and re-read this row under the lock.
         errors = services.check_staff_dates(
-            fresh,
-            joined_on=data.get("joined_on", fresh.joined_on),
-            left_on=data.get("left_on", fresh.left_on),
+            instance,
+            joined_on=data.get("joined_on", instance.joined_on),
+            left_on=data.get("left_on", instance.left_on),
         )
         if errors:
             raise serializers.ValidationError(errors)
+
+    def perform_update(self, serializer):
+        """Lock the school, then re-read the row under the lock, before the base runs.
+
+        The audit snapshot, the date check and the save then all use that one row.
+        The instance loaded before the lock may be stale: saving it would write back
+        fields this PATCH didn't send (a concurrent ``left_on`` change, for example).
+        """
+        with transaction.atomic():
+            services.lock_school(self.request.user.school_id)
+            serializer.instance = (
+                StaffMember.objects.select_for_update(of=("self",))  # the nullable user join can't be locked
+                .select_related("user")
+                .get(pk=serializer.instance.pk)
+            )
+            super().perform_update(serializer)
 
     def _integrity_rule_error(self, exc):
         if "staff_code_unique_per_school" in str(exc):

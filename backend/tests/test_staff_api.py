@@ -9,6 +9,7 @@ from staff_factories import close, make_staff, mark
 
 from apps.accounts.models import Role, User
 from apps.audit.models import AuditLog
+from apps.staff.api import StaffMemberViewSet
 from apps.staff.models import StaffMember
 from apps.staff.serializers import StaffMemberSerializer
 
@@ -209,3 +210,20 @@ def test_signed_out_401_and_other_roles_403(api_client, make_user, url, role):
 def test_scoped_serializer_without_a_request_has_empty_querysets(make_user):
     make_user("t1@demo.test")
     assert StaffMemberSerializer().fields["user"].queryset.count() == 0
+
+
+def test_update_saves_the_row_read_under_the_lock_not_a_stale_copy(admin_client, school, monkeypatch):
+    s = make_staff(school, joined_on=date(2026, 1, 5))                      # the view loads left_on=None
+    close(school, 2026, 12)
+    load = StaffMemberViewSet.get_object
+
+    def stale_get_object(view):
+        staff = load(view)
+        StaffMember.objects.filter(pk=staff.pk).update(left_on=date(2026, 12, 20))   # another PATCH commits meanwhile
+        return staff
+
+    monkeypatch.setattr(StaffMemberViewSet, "get_object", stale_get_object)
+    r = admin_client.patch(f"{STAFF}{s.id}/", {"phone": "09 2"}, format="json")
+    assert r.status_code == 200 and r.data["left_on"] == "2026-12-20"
+    s.refresh_from_db(); assert (s.left_on, s.phone) == (date(2026, 12, 20), "09 2")   # not reverted into closed December
+    assert AuditLog.objects.get(action="staff.updated").changes == {"phone": ["09 400 000 001", "09 2"]}
