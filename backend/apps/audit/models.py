@@ -65,6 +65,16 @@ class AuditAction(models.TextChoices):
     TEACHER_REQUEST_REJECTED = "teacher_request.rejected", "Teacher request refused"
     # School settings (admin slice 7).
     SCHOOL_SETTINGS_UPDATED = "school_settings.updated", "School settings updated"
+    # Faculty management (admin slice 6)
+    STAFF_CREATED = "staff.created", "Staff record created"
+    STAFF_UPDATED = "staff.updated", "Staff record updated"
+    STAFF_DELETED = "staff.deleted", "Staff record deleted"
+    STAFF_ACCOUNT_LINKED = "staff.account_linked", "Staff login linked"
+    STAFF_ACCOUNT_UNLINKED = "staff.account_unlinked", "Staff login unlinked"
+    STAFF_ATTENDANCE_CREATED = "staff_attendance.created", "Staff attendance marked"
+    STAFF_ATTENDANCE_UPDATED = "staff_attendance.updated", "Staff attendance changed"
+    STAFF_ATTENDANCE_DELETED = "staff_attendance.deleted", "Staff attendance cleared"
+    STAFF_ATTENDANCE_MONTH_CLOSED = "staff_attendance.month_closed", "Staff attendance month closed"
 
 
 class AuditLog(models.Model):

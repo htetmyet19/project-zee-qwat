@@ -148,6 +148,15 @@ describe("AUDIT_ACTIONS", () => {
       "teacher_request.approved",
       "teacher_request.rejected",
       "school_settings.updated",
+      "staff.created",
+      "staff.updated",
+      "staff.deleted",
+      "staff.account_linked",
+      "staff.account_unlinked",
+      "staff_attendance.created",
+      "staff_attendance.updated",
+      "staff_attendance.deleted",
+      "staff_attendance.month_closed",
     ]);
     expect(isAuditAction("user.created")).toBe(true);
     expect(isAuditAction("academic_year.set_current")).toBe(true);

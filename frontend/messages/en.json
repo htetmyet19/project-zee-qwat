@@ -1012,6 +1012,207 @@
         "title": "We couldn't load the school settings",
         "description": "Check your connection and try again."
       }
+    },
+    "staff": {
+      "title": "Faculty and staff",
+      "subtitle": "Keep a record for every staff member and mark their attendance each day.",
+      "tabs": {
+        "label": "Faculty and staff",
+        "staff": "Staff",
+        "attendance": "Attendance"
+      },
+      "forbidden": {
+        "title": "You don't have access to staff records",
+        "description": "Only school admins can see this page."
+      },
+      "loadError": {
+        "title": "We couldn't load this",
+        "description": "Check your connection and try again."
+      },
+      "genericError": "Something went wrong. Try again.",
+      "unsaved": {
+        "title": "Discard unsaved changes?",
+        "description": "The attendance you changed for this day hasn't been saved.",
+        "discard": "Discard changes",
+        "stay": "Keep editing"
+      },
+      "staffType": {
+        "teaching": "Teaching staff",
+        "non_teaching": "Non-teaching staff"
+      },
+      "status": {
+        "active": "Active",
+        "left": "Left",
+        "inactive": "Inactive"
+      },
+      "badges": {
+        "loginInactive": "Login inactive",
+        "loginRoleChanged": "Login role changed"
+      },
+      "mark": {
+        "present": "Present",
+        "late": "Late",
+        "absent": "Absent",
+        "leave": "On leave"
+      },
+      "list": {
+        "searchLabel": "Search staff",
+        "searchPlaceholder": "Name, staff code, phone or position",
+        "typeFilter": "Type",
+        "allTypes": "All types",
+        "statusFilter": "Status",
+        "allStatuses": "All statuses",
+        "loginFilter": "Login",
+        "allLogins": "All",
+        "linked": "Linked",
+        "noLogin": "No login",
+        "add": "Add staff member",
+        "caption": "Staff members, by name",
+        "columns": {
+          "code": "Staff code",
+          "name": "Name",
+          "position": "Position",
+          "type": "Type",
+          "phone": "Phone",
+          "login": "Login",
+          "status": "Status"
+        },
+        "loginRole": "{email} · {role}",
+        "empty": {
+          "title": "Add your first staff member",
+          "description": "Teachers, office staff, drivers and cleaners each get a record here."
+        },
+        "emptyFiltered": "No staff member matches these filters.",
+        "clearFilters": "Show all staff",
+        "added": "Added {name}.",
+        "saved": "Saved {name}.",
+        "deleted": "Deleted {name}."
+      },
+      "form": {
+        "addTitle": "Add staff member",
+        "editTitle": "Edit {name}",
+        "staffCode": "Staff code",
+        "fullName": "Full name",
+        "nameMy": "Name in Burmese",
+        "position": "Position",
+        "positionMy": "Position in Burmese",
+        "staffType": "Staff type",
+        "joinedOn": "Joined date",
+        "leftOn": "Last working day",
+        "leftOnHint": "Leave it empty while they still work here.",
+        "phone": "Phone",
+        "phoneHint": "Digits, spaces, + and - only.",
+        "email": "Email",
+        "address": "Address",
+        "active": "Active",
+        "activeHint": "Inactive staff aren't on the attendance sheet.",
+        "fillFromLogin": "Fill from a login",
+        "fillHint": "Fills in the name, phone and email, and links the login when you save.",
+        "noLoginChoice": "No login",
+        "loginOption": "{name} · {email} · {role}",
+        "login": "Login",
+        "noLinkedLogin": "No login is linked.",
+        "linkLogin": "Link a login",
+        "unlink": "Unlink",
+        "chooseLogin": "Choose a login",
+        "noOptions": "There's no faculty, finance or school admin login left to link.",
+        "link": "Link",
+        "linked": "Linked {email}.",
+        "unlinked": "Unlinked the login.",
+        "save": "Save",
+        "saving": "Saving…",
+        "delete": "Delete",
+        "deleteTitle": "Delete {name}?",
+        "deleteDescription": "Only a staff member with no attendance marks can be deleted. Otherwise, make them inactive.",
+        "confirmDelete": "Delete staff member",
+        "back": "Back",
+        "deleteBlocked": "This staff member has {count, plural, one {# attendance mark} other {# attendance marks}}, so the record can't be deleted. Make them inactive instead."
+      },
+      "errors": {
+        "required": "Fill this in.",
+        "tooLong": "This is too long.",
+        "invalidDate": "Enter a valid date.",
+        "phone": "Use digits, spaces, + and - only.",
+        "email": "Enter a valid email address.",
+        "leftBeforeJoined": "The last working day can't be before the joined date.",
+        "noteTooLong": "Use 200 characters or fewer."
+      },
+      "messages": {
+        "staffCodeTaken": "Staff code {code} is already used.",
+        "leftBeforeJoined": "The last working day can't be before the joined date.",
+        "joinedAfterFirstMark": "The joined date can't be after this person's first attendance mark ({date}).",
+        "leftBeforeLastMark": "The last working day can't be before this person's last attendance mark ({date}).",
+        "monthClosed": "{month} is closed. Its attendance can't change.",
+        "accountTaken": "This login is already linked to another staff member.",
+        "unlinkFirst": "Unlink the current login first.",
+        "noAccount": "This staff member has no linked login.",
+        "futureDay": "You can't mark a day in the future.",
+        "rowsRefused": "Nothing was saved. Fix the marked rows and try again.",
+        "alreadyClosed": "This month is already closed.",
+        "closeTooEarly": "You can close a month on its last day or later.",
+        "nothingMarked": "Nothing is marked in this month yet."
+      },
+      "attendance": {
+        "viewLabel": "View",
+        "day": "Day",
+        "month": "Month"
+      },
+      "day": {
+        "date": "Date",
+        "caption": "Attendance on {date}",
+        "notMarked": "Not marked",
+        "count": "{label}: {count}",
+        "markRest": "Mark the rest present",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "saved": "Saved the attendance for {date}.",
+        "unsaved": "{count, plural, one {# change not saved} other {# changes not saved}}",
+        "statusGroup": "Attendance for {name}",
+        "addNote": "Add note",
+        "editNote": "Edit note",
+        "note": "Note for {name}",
+        "markedBy": "Marked by {name}",
+        "closedBanner": "This month is closed. Its attendance can't change.",
+        "empty": {
+          "title": "No staff on this day",
+          "description": "Add your first staff member on the Staff tab."
+        },
+        "goToStaff": "Go to Staff"
+      },
+      "rowErrors": {
+        "notEmployed": "Wasn't on staff on this day.",
+        "inactive": "Inactive. Reactivate them to mark a new day.",
+        "duplicate": "Listed twice in this save.",
+        "noteNeedsStatus": "Choose a status before adding a note."
+      },
+      "month": {
+        "previous": "Previous month",
+        "next": "Next month",
+        "open": "Open",
+        "closed": "Closed",
+        "closedBy": "Closed by {name} on {date}",
+        "schoolDaysMarked": "School days marked: {count}",
+        "schoolDaysHint": "Days on which anyone was marked. Gaps are those days when a person was on staff but not marked.",
+        "caption": "Attendance in {month}",
+        "columns": {
+          "name": "Name",
+          "gaps": "Gaps"
+        },
+        "close": "Close month",
+        "closeTitle": "Close {month}?",
+        "closeNoGaps": "Everyone is marked on every school day.",
+        "closeGaps": "{count, plural, one {# person has gaps.} other {# people have gaps.}}",
+        "closePayroll": "Payroll will read these figures.",
+        "closeFinal": "After you close it, this month's attendance can't change.",
+        "confirmClose": "Close month",
+        "closing": "Closing…",
+        "closedDone": "{month} is closed.",
+        "empty": {
+          "title": "Mark today's attendance",
+          "description": "This month's figures appear here once a day is marked."
+        },
+        "openDay": "Open today's sheet"
+      }
     }
   },
   "audit": {
@@ -1112,9 +1313,22 @@
         "created": "Teacher request sent",
         "approved": "Teacher request approved",
         "rejected": "Teacher request refused"
-        },
+      },
       "school_settings": {
         "updated": "School settings updated"
+      },
+      "staff": {
+        "created": "Staff record created",
+        "updated": "Staff record updated",
+        "deleted": "Staff record deleted",
+        "account_linked": "Staff login linked",
+        "account_unlinked": "Staff login unlinked"
+      },
+      "staff_attendance": {
+        "created": "Staff attendance marked",
+        "updated": "Staff attendance changed",
+        "deleted": "Staff attendance cleared",
+        "month_closed": "Staff attendance month closed"
       }
     },
     "fields": {
@@ -1155,7 +1369,17 @@
       "address_en": "Address (English)",
       "address_my": "Address (Burmese)",
       "attendance_mode": "Attendance mode",
-      "school_week": "School days"
+      "school_week": "School days",
+      "staff_code": "Staff code",
+      "position": "Position",
+      "position_my": "Position in Burmese",
+      "staff_type": "Staff type",
+      "joined_on": "Joined date",
+      "left_on": "Last working day",
+      "address": "Address",
+      "note": "Note",
+      "year": "Year",
+      "month": "Month"
     }
   },
   "parents": {

@@ -37,7 +37,7 @@ export const ADMIN_NAV: NavItem[] = [
     built: true,
     subPages: [{ key: "guardians", href: "/admin/students/guardians" }],
   },
-  { key: "faculty", href: "/admin/faculty", icon: Presentation, built: false },
+  { key: "faculty", href: "/admin/faculty", icon: Presentation, built: true },
   { key: "academics", href: "/admin/academics", icon: BookOpen, built: true },
   { key: "attendance", href: "/admin/attendance", icon: CalendarCheck, built: false },
   { key: "timetable", href: "/admin/timetable", icon: CalendarClock, built: false },

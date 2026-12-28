@@ -23,6 +23,7 @@ from apps.schools.models import School
 from ._demo_academics import SUMMARY, seed_academics
 from ._demo_guardians import seed_guardians
 from ._demo_settings import seed_settings
+from ._demo_staff import seed_staff
 
 DEMO_PASSWORD = "Demo-pass-2026"
 
@@ -124,6 +125,7 @@ class Command(BaseCommand):
                 "The demo accounts and passwords were refreshed, but the academic demo data "
                 f"could not be: {exc}"
             ) from exc
+        seed_staff(demo, north, stdout=self.stdout)
 
         self.stdout.write(self.style.SUCCESS(f"Seeded {len(accounts)} demo accounts in 3 schools."))
         self.stdout.write(SUMMARY)
