@@ -256,6 +256,13 @@ describe("Students page: list and filters", () => {
     expect(second.textContent).toContain("No login");
   });
 
+  it("links to the guardian list from the header", async () => {
+    stubApi();
+    await renderPage();
+    const link = Array.from(host.querySelectorAll("a")).find((a) => a.textContent?.trim() === "Guardians");
+    expect(link?.getAttribute("href")).toBe("/admin/students/guardians");
+  });
+
   it("shows the Burmese class name in Burmese", async () => {
     stubApi();
     await renderPage("my");
