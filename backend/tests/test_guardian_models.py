@@ -1,11 +1,15 @@
 import pytest
 from academic_factories import make_student
+from django.contrib import admin
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError
 from django.db.models import ProtectedError
+from django.test import RequestFactory
 from guardian_factories import link_guardian, make_guardian
 
 from apps.accounts.models import Role
 from apps.audit.models import AuditAction
+from apps.students.admin import GuardianAdmin
 from apps.students.models import Guardian, GuardianLink, GuardianRelation
 from apps.students.phone import normalize_mm_phone, phone_search_fragment
 
@@ -82,3 +86,13 @@ def test_guardian_audit_actions_follow_student_account_unlinked():
         "guardian.created", "guardian.updated", "guardian.deleted", "guardian.account_linked",
         "guardian.account_unlinked", "guardian_link.created", "guardian_link.updated", "guardian_link.deleted",
     ]
+
+
+def test_django_admin_cannot_add_guardians():
+    """The admin form hides the phone, so adds go through the API, which requires it."""
+    request = RequestFactory().get("/admin/students/guardian/add/")
+    request.user = get_user_model()(is_superuser=True, is_staff=True, is_active=True)
+    model_admin = GuardianAdmin(Guardian, admin.site)
+    assert model_admin.has_add_permission(request) is False
+    assert model_admin.has_change_permission(request) is True
+    assert model_admin.has_delete_permission(request) is True

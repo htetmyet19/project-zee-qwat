@@ -216,7 +216,7 @@ for s in students_in_section(section, on_date=day):   # attendance for one day
 Admin owns guardians (`Guardian`), their links to students (`GuardianLink`: relation, "pays the fees", "teachers may contact") and the link from a guardian to a parent login. Your module reads them **only through these helpers** in `apps.students.selectors`.
 
 - **The rule:** don't query the guardian tables yourself. If you need a new question answered, ask the Admin owner to add a helper.
-- **Never use `guardians_for` in a teacher's view**, and never show `fee_payer(...)`'s phone or email to a teacher. Both contain phone numbers for office staff. A teacher gets guardians only from `guardian_contacts`.
+- **`guardians_for` and `fee_payer` carry phones and emails and are for office staff only** (school admin, finance). Never return them, or anything filled in from them, to a teacher, student or parent: not even to a parent of the same child, who would see another guardian's phone. A parent may see their own record from `guardian_for_user`. Teachers use `guardian_contacts`.
 - Every helper filters by school (the link's, the guardian's and the student's) and never raises for "nothing found": you get an empty list, `None` or `False`.
 - The parent and sibling helpers **include inactive students and students who left**. Each `Student` carries `is_active`, so filter if you need to.
 
