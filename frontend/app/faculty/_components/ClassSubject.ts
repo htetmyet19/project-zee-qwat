@@ -8,7 +8,7 @@ const SEPARATOR = "/";
 
 /** One select of the class + subject pairs Admin allocated, so an invalid pair cannot be chosen. */
 export function useClassSubjectField(): { field: FieldSpec; classField: FieldSpec } {
-  const { t, className, name } = useFacultyFormat();
+  const { t, name } = useFacultyFormat();
   const { data } = useFacultyQuery<Classes>("classes/");
   return {
     field: {
@@ -18,7 +18,7 @@ export function useClassSubjectField(): { field: FieldSpec; classField: FieldSpe
       options: (data?.classes ?? []).flatMap((item) =>
         item.subjects.map((subject) => ({
           value: [item.id, subject.id].join(SEPARATOR),
-          label: t("format.classSubject", { class: className(item), subject: name(subject.name) }),
+          label: t("format.classSubject", { class: name(item.name), subject: name(subject.name) }),
         })),
       ),
     },
@@ -26,7 +26,7 @@ export function useClassSubjectField(): { field: FieldSpec; classField: FieldSpe
       name: "class_id",
       label: t("form.class"),
       type: "select",
-      options: (data?.classes ?? []).map((item) => ({ value: item.id, label: className(item) })),
+      options: (data?.classes ?? []).map((item) => ({ value: item.id, label: name(item.name) })),
     },
   };
 }

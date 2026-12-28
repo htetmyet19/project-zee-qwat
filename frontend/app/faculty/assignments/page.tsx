@@ -11,7 +11,7 @@ import { Card, EmptyState, PageHeader, QueryState, Row, Rows, Status, ToneBadge 
 import { AssignmentForm } from "./AssignmentForm";
 
 export default function AssignmentsPage() {
-  const { t, className, name, dateTime, number } = useFacultyFormat();
+  const { t, name, dateTime, number } = useFacultyFormat();
   const query = useFacultyQuery<Assignment[]>("assignments/");
   return (
     <>
@@ -46,7 +46,7 @@ export default function AssignmentsPage() {
                         {item.title}
                       </Link>
                       <p className="text-muted-foreground">
-                        {t("format.classSubject", { class: className(item.class), subject: name(item.subject.name) })}
+                        {t("format.classSubject", { class: name(item.class.name), subject: name(item.subject.name) })}
                       </p>
                       <p className="text-muted-foreground">{t("assignments.dueBy", { time: dateTime(item.due_at) })}</p>
                     </div>

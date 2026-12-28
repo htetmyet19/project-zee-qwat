@@ -42,6 +42,7 @@ urlpatterns = [
     path("api/admin/", include(admin_router.urls)),
     path("api/finance/", include("apps.finance.urls")),
     path("api/student/", include("apps.student_portal.urls")),
+    path("api/teacher/", include("apps.teacher_portal.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]

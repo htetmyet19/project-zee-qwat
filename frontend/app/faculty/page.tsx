@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, CalendarClock, ClipboardList, MessageSquare, Palmtree, PenLine } from "lucide-react";
+import { CalendarCheck, ClipboardList, Palmtree, PenLine, Presentation, TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
@@ -8,18 +8,17 @@ import { Button } from "@/components/ui/button";
 import { useFacultyFormat } from "@/app/faculty/_lib/hooks/use-faculty-format";
 import { clockParts } from "@/app/faculty/_lib/dates";
 import { useFacultyQuery } from "@/app/faculty/_lib/api";
-import type { Dashboard, DashboardLesson, TeacherContext } from "@/app/faculty/_lib/types";
+import type { AttendanceSession, ClassRef, Dashboard } from "@/app/faculty/_lib/types";
 
 import { FacultySearch } from "./_components/FacultySearch";
-import { attendanceHref, LessonRow } from "./_components/lesson";
-import { NoticeRow } from "./_components/NoticeRow";
-import { Card, EmptyState, QueryState, Rows } from "./_components/ui";
+import { Card, EmptyState, QueryState, Row, Rows } from "./_components/ui";
+
+const attendanceHref = (item: ClassRef) => `/faculty/attendance?class=${item.id}`;
 
 export default function FacultyHomePage() {
   const portal = useTranslations("portal");
   const { t, name, date } = useFacultyFormat();
   const query = useFacultyQuery<Dashboard>("dashboard/");
-  const { data: context } = useFacultyQuery<TeacherContext>("context/");
 
   return (
     <>
@@ -29,125 +28,78 @@ export default function FacultyHomePage() {
         <FacultySearch />
       </div>
       <QueryState query={query}>
-        {(data) => (
-          <div className="flex flex-col gap-(--space-6)">
-            <p>
-              <span className="text-(length:--font-size-page) font-semibold">
-                {context
-                  ? t(`home.greeting.${clockParts(data.now.slice(11)).part}`, { name: name(context.name) })
-                  : " "}
-              </span>
-              <span className="block text-muted-foreground">{date(data.now)}</span>
-            </p>
-            {data.has_term ? <Focus data={data} /> : <Card>{t("home.noTerm")}</Card>}
-            <Tasks data={data} />
-            <div className="grid items-start gap-(--space-6) lg:grid-cols-2">
-              <Card
-                title={t("home.todayClasses")}
-                action={<TextLink href="/faculty/timetable?view=week">{t("home.week")}</TextLink>}
-              >
-                {data.lessons.length === 0 ? (
-                  <EmptyState title={t("home.noClasses")} />
-                ) : (
-                  <Rows>
-                    {data.lessons.map((lesson, index) => (
-                      <LessonRow key={lesson.slot_id} lesson={lesson}>
-                        {/* Attendance once a day: only the class's first lesson asks for it. */}
-                        {lesson.attendance &&
-                          (context?.attendance_mode === "period" ||
-                            data.lessons.findIndex((other) => other.class.id === lesson.class.id) === index) && (
-                            <AttendanceLink lesson={lesson} />
-                          )}
-                      </LessonRow>
-                    ))}
-                  </Rows>
-                )}
-              </Card>
-              <Card
-                title={t("home.notices")}
-                action={<TextLink href="/faculty/announcements">{t("home.allNotices")}</TextLink>}
-              >
-                {data.notices.length === 0 ? (
-                  <EmptyState title={t("announcements.none")} />
-                ) : (
-                  <Rows>
-                    {data.notices.slice(0, 2).map((notice) => (
-                      <NoticeRow key={notice.id} notice={notice} />
-                    ))}
-                  </Rows>
-                )}
-              </Card>
+        {(data) => {
+          const next = data.attendance.find((item) => !item.submitted);
+          return (
+            <div className="flex flex-col gap-(--space-6)">
+              <p>
+                <span className="text-(length:--font-size-page) font-semibold">
+                  {t(`home.greeting.${clockParts(data.now.slice(11)).part}`, { name: name(data.name) })}
+                </span>
+                <span className="block text-muted-foreground">{date(data.now)}</span>
+              </p>
+              {!data.has_term && <Card>{t("home.noTerm")}</Card>}
+              {next && <NextAttendance item={next.class} />}
+              <Tasks data={data} />
+              {data.has_term && <TodayAttendance sessions={data.attendance} />}
             </div>
-          </div>
-        )}
+          );
+        }}
       </QueryState>
     </>
   );
 }
 
-function TextLink({ href, children }: { href: string; children: string }) {
-  return (
-    <Link
-      href={href}
-      className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline md:min-h-0"
-    >
-      {children}
-    </Link>
-  );
-}
-
-function AttendanceLink({ lesson }: { lesson: DashboardLesson }) {
-  const { t } = useFacultyFormat();
-  return (
-    <TextLink href={attendanceHref(lesson)}>
-      {lesson.attendance === "submitted" ? t("home.viewAttendance") : t("home.takeAttendance")}
-    </TextLink>
-  );
-}
-
 /** The one thing to do now. The only place on the page that uses the yellow highlight. */
-function Focus({ data }: { data: Dashboard }) {
-  const { t, className, name, time, date, number } = useFacultyFormat();
-  const lesson = data.focus;
-  if (!lesson) {
-    return <Card>{t("home.noUpcoming")}</Card>;
-  }
+function NextAttendance({ item }: { item: ClassRef }) {
+  const { t, name, room } = useFacultyFormat();
   return (
     <section className="flex flex-wrap items-center justify-between gap-(--space-4) rounded-(--card-radius) bg-primary p-(--card-padding) text-primary-foreground">
       <div className="min-w-0">
-        <p className="font-medium">{t(`home.focus.${lesson.when}`)}</p>
-        <h2 className="text-(length:--font-size-page) font-semibold">
-          {t("format.classSubject", { class: className(lesson.class), subject: name(lesson.subject.name) })}
-        </h2>
-        <p>
-          {lesson.when === "later" && `${date(lesson.date)} · `}
-          {t("format.timeRoom", { from: time(lesson.starts), to: time(lesson.ends), room: number(lesson.room) })}
-        </p>
-        {lesson.attendance && <p className="mt-(--space-2)">{t(`home.attendanceState.${lesson.attendance}`)}</p>}
+        <p className="font-medium">{t("home.notSubmitted")}</p>
+        <h2 className="text-(length:--font-size-page) font-semibold">{name(item.name)}</h2>
+        {item.room && <p>{room(item.room)}</p>}
       </div>
-      {lesson.attendance ? (
-        <Button
-          asChild
-          className="h-12 bg-(--highlight) px-(--space-6) font-semibold text-(--on-highlight) hover:bg-(--active-bg) focus-visible:ring-(--on-primary)"
-        >
-          <Link href={attendanceHref(lesson)}>
-            {lesson.attendance === "submitted" ? t("home.viewAttendance") : t("home.takeAttendance")}
-          </Link>
-        </Button>
-      ) : (
-        <Button asChild variant="secondary" className="h-12 px-(--space-6)">
-          <Link href={`/faculty/timetable?date=${lesson.date}`}>{t("home.openTimetable")}</Link>
-        </Button>
-      )}
+      <Button
+        asChild
+        className="h-12 bg-(--highlight) px-(--space-6) font-semibold text-(--on-highlight) hover:bg-(--active-bg) focus-visible:ring-(--on-primary)"
+      >
+        <Link href={attendanceHref(item)}>{t("home.takeAttendance")}</Link>
+      </Button>
     </section>
+  );
+}
+
+function TodayAttendance({ sessions }: { sessions: AttendanceSession[] }) {
+  const { t, name } = useFacultyFormat();
+  return (
+    <Card title={t("home.todayAttendance")}>
+      {sessions.length === 0 ? (
+        <EmptyState title={t("home.noAttendance")} />
+      ) : (
+        <Rows>
+          {sessions.map((item) => (
+            <Row key={item.class.id}>
+              <span className="font-semibold">{name(item.class.name)}</span>
+              <Link
+                href={attendanceHref(item.class)}
+                className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline md:min-h-0"
+              >
+                {t(item.submitted ? "home.viewAttendance" : "home.takeAttendance")}
+              </Link>
+            </Row>
+          ))}
+        </Rows>
+      )}
+    </Card>
   );
 }
 
 /** Everyday tasks as large buttons. Each says what is waiting, so no separate counters are needed. */
 function Tasks({ data }: { data: Dashboard }) {
   const { t, number, range } = useFacultyFormat();
-  const { counts, leave, marks_to_enter: papers } = data;
-  const homework = counts.pending_grading;
+  const { attendance, homework_to_check: homework, marks_to_enter: papers, leave } = data;
+  const done = attendance.filter((item) => item.submitted).length;
   const marksLeft = papers.reduce((total, paper) => total + paper.left, 0);
   const tasks = [
     {
@@ -155,9 +107,9 @@ function Tasks({ data }: { data: Dashboard }) {
       icon: CalendarCheck,
       label: t("home.tasks.attendance"),
       note:
-        counts.registers_total > 0 &&
-        t("home.attendanceDone", { done: number(counts.registers_done), total: number(counts.registers_total) }),
-      waiting: counts.registers_done < counts.registers_total,
+        attendance.length > 0 &&
+        t("home.attendanceDone", { done: number(done), total: number(attendance.length) }),
+      waiting: done < attendance.length,
     },
     {
       href: "/faculty/assignments",
@@ -173,13 +125,8 @@ function Tasks({ data }: { data: Dashboard }) {
       note: papers.length > 0 && (marksLeft > 0 ? t("home.left", { count: number(marksLeft) }) : t("home.readyToSend")),
       waiting: papers.length > 0,
     },
-    {
-      href: "/faculty/timetable",
-      icon: CalendarClock,
-      label: t("home.tasks.timetable"),
-      note: t("home.classesLeft", { count: number(counts.upcoming_classes) }),
-    },
-    { href: "/faculty/messages", icon: MessageSquare, label: t("home.tasks.messages") },
+    { href: "/faculty/classes", icon: Presentation, label: t("home.tasks.classes") },
+    { href: "/faculty/progress", icon: TrendingUp, label: t("home.tasks.progress") },
     {
       href: "/faculty/leave",
       icon: Palmtree,

@@ -28,7 +28,7 @@ import { AssignmentForm } from "../AssignmentForm";
 
 export default function AssignmentPage({ params }: PageProps<"/faculty/assignments/[id]">) {
   const { id } = use(params);
-  const { t, className, name, dateTime, number } = useFacultyFormat();
+  const { t, name, dateTime, number } = useFacultyFormat();
   const query = useFacultyQuery<AssignmentDetail>(`assignments/${encodeURIComponent(id)}/`);
   return (
     <>
@@ -43,7 +43,7 @@ export default function AssignmentPage({ params }: PageProps<"/faculty/assignmen
           <>
             <PageHeader
               title={item.title}
-              hint={t("format.classSubject", { class: className(item.class), subject: name(item.subject.name) })}
+              hint={t("format.classSubject", { class: name(item.class.name), subject: name(item.subject.name) })}
               action={<Status value={item.status} />}
             />
             <div className="flex flex-col gap-(--space-6)">
@@ -68,7 +68,7 @@ export default function AssignmentPage({ params }: PageProps<"/faculty/assignmen
 }
 
 function DraftActions({ item }: { item: AssignmentDetail }) {
-  const { t, className, errorText, error: errorMessage, number } = useFacultyFormat();
+  const { t, name, errorText, error: errorMessage, number } = useFacultyFormat();
   const [confirming, setConfirming] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const publish = useSend();
@@ -92,7 +92,7 @@ function DraftActions({ item }: { item: AssignmentDetail }) {
         open={confirming}
         title={t("assignments.publishTitle")}
         description={t("assignments.publishText", {
-          class: className(item.class),
+          class: name(item.class.name),
           count: number(item.students.length),
         })}
         confirm={t("actions.publish")}

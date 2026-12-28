@@ -22,12 +22,6 @@ export function weekday(date: string): number {
   return (new Date(utc(date)).getUTCDay() + 6) % 7;
 }
 
-/** The Monday and Sunday around a date. */
-export function weekOf(date: string): [string, string] {
-  const monday = addDays(date, -weekday(date));
-  return [monday, addDays(monday, 6)];
-}
-
 export type DayPart = "morning" | "afternoon" | "evening" | "night";
 
 export function clockParts(clock: string): { time: string; part: DayPart } {

@@ -25,7 +25,7 @@ export default function ProgressPage() {
 }
 
 function ProgressContent() {
-  const { t, className, name } = useFacultyFormat();
+  const { t, name } = useFacultyFormat();
   const [url, setUrl] = useUrlValues();
   const student = url("student");
   const query = useFacultyQuery<Section[]>("students/");
@@ -45,7 +45,7 @@ function ProgressContent() {
                 <Select id="student" value={student} onChange={(event) => setUrl({ student: event.target.value })}>
                   <option value="">{t("progress.choose")}</option>
                   {sections.map((section) => (
-                    <optgroup key={section.id} label={className(section)}>
+                    <optgroup key={section.id} label={name(section.name)}>
                       {section.students.map((item) => (
                         <option key={item.id} value={item.id}>
                           {name(item.name)}
@@ -65,7 +65,7 @@ function ProgressContent() {
 }
 
 function Progress({ id }: { id: string }) {
-  const { t, className, name, number, dateTime } = useFacultyFormat();
+  const { t, name, number, dateTime } = useFacultyFormat();
   const query = useFacultyQuery<StudentProgress>(`students/${encodeURIComponent(id)}/`);
   const remark = useSend();
   return (
@@ -75,7 +75,7 @@ function Progress({ id }: { id: string }) {
           <h2 className="text-(length:--font-size-section) font-semibold">
             {name(student.name)}
             <span className="block text-(length:--font-size-body) font-normal text-muted-foreground">
-              {className(student.class)} · {student.code}
+              {name(student.class.name)} · {student.code}
             </span>
           </h2>
           <div className="grid gap-(--space-6) lg:grid-cols-2">

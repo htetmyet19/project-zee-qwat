@@ -125,6 +125,20 @@ describe("AUDIT_ACTIONS", () => {
       "enrollment.created",
       "enrollment.updated",
       "enrollment.deleted",
+      "attendance.submitted",
+      "assignment.published",
+      "submission.returned",
+      "resource.published",
+      "resource.archived",
+      "question_paper.submitted",
+      "marks.submitted",
+      "marks.returned",
+      "marks.approved",
+      "marks.published",
+      "student_remark.created",
+      "teacher_request.created",
+      "teacher_request.approved",
+      "teacher_request.rejected",
     ]);
     expect(isAuditAction("user.created")).toBe(true);
     expect(isAuditAction("academic_year.set_current")).toBe(true);
@@ -173,6 +187,8 @@ describe("audit labels", () => {
         "user",
         "student",
         "roll_no",
+        "date",
+        "status",
       ]),
     );
     for (const field of AUDIT_FIELDS) {

@@ -63,19 +63,9 @@ export const FACULTY_TASKS = [
   },
   { key: "marks", href: "/faculty/marks", words: "marks score result exam grade enter အမှတ် ရလဒ် အောင်စာရင်း စာမေးပွဲ" },
   {
-    key: "timetable",
-    href: "/faculty/timetable",
-    words: "timetable schedule period lesson today week substitute အချိန်ဇယား အတန်းချိန် အစားထိုး",
-  },
-  {
     key: "student",
     href: "/faculty/progress",
     words: "student record progress remark report ကျောင်းသား ကျောင်းသူ မှတ်တမ်း တိုးတက်မှု မှတ်ချက်",
-  },
-  {
-    key: "message",
-    href: "/faculty/messages",
-    words: "message parent guardian mother father write contact phone မက်ဆေ့ချ် မိဘ အုပ်ထိန်းသူ စာပို့ ဆက်သွယ်",
   },
   { key: "leave", href: "/faculty/leave", words: "leave holiday sick day off absence medical ခွင့် နေမကောင်း ဆေးခွင့် နားရက်" },
   {
@@ -93,17 +83,7 @@ export const FACULTY_TASKS = [
     href: "/faculty/exams",
     words: "exam date duty invigilator question paper test စာမေးပွဲ ရက် တာဝန် မေးခွန်း အခန်းစောင့်",
   },
-  {
-    key: "announcement",
-    href: "/faculty/announcements",
-    words: "announcement notice news event meeting ကြေညာချက် သတင်း ပွဲ အစည်းအဝေး",
-  },
-  {
-    key: "concern",
-    href: "/faculty/messages",
-    words: "worry concern safeguarding danger abuse safety bully စိုးရိမ် ဘေးကင်း အန္တရာယ် နှိပ်စက် အနိုင်ကျင့်",
-  },
-  { key: "profile", href: "/faculty/profile", words: "profile phone address my details correct ကိုယ်ရေး ဖုန်း လိပ်စာ" },
+  { key: "profile", href: "/faculty/profile", words: "profile phone number my details correct ကိုယ်ရေး ဖုန်း" },
   {
     key: "language",
     href: "/faculty/settings",

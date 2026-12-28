@@ -1,106 +1,113 @@
 # Faculty module, phase 1
 
-Status on 27 December 2026. The module reaches `main` in two pull requests, as agreed in issue #8:
+Status on 28 December 2026. The module reaches `main` in two pull requests, as agreed in issue #8:
 
-| Pull request | When | What |
+| Pull request | Status | What |
 |---|---|---|
-| **PR 1** (this one) | now | All 13 Faculty screens in English and Burmese, on **sample data**. No backend. |
-| **PR 2** | after PR 1 is merged | The Faculty backend, on Admin's tables. |
-
-In PR 1 nothing is saved or sent. A label on every page says so. Changes stay in the browser's memory. Reloading the page, logging out or leaving the portal starts the demo again. Production builds refuse the sample data unless `NEXT_PUBLIC_FACULTY_SAMPLE_DATA=1` is set for a demo, the same rule as in the Students module.
+| PR 1 (#14) | merged | All 13 Faculty screens in English and Burmese, on sample data |
+| **PR 2** | this one | The Faculty backend on Admin's academic tables, and the screens connected to it. The sample data is gone |
 
 ## Run it
 
-Follow "Run locally" in the root README, then sign in at http://localhost:3000 as `teacher1@demo.zeeqwat.test` (password `Demo-pass-2026`). The Faculty screens need no extra setup.
+Follow "Run locally" in the root README. After `seed_demo`, also run this from `backend/`:
 
-The demo is always Wednesday 30 December 2026, 8:40 in the morning. It tells the same story as the Parents sample data: Daw Hnin Wai teaches Mathematics to Aung Myat (Grade 11 A) and Su Myat Noe (Grade 10 B). Every teacher account sees this same demo.
+```bash
+.venv/Scripts/python manage.py seed_faculty_demo
+```
+
+It adds attendance, homework, two exams, marks and requests for the four demo teachers, on the classes and students of `seed_demo`. It runs once: a second run changes nothing. Sign in at http://localhost:3000 as `teacher1@demo.zeeqwat.test` (password `Demo-pass-2026`).
 
 ## The 13 components
 
-| # | Component | Page | Works with sample data | Not in PR 1 |
+| # | Component | Page | Works | Not yet |
 |---|---|---|---|---|
-| 3.1 | Account and profile | `/faculty/profile` | Staff record, contact correction request | Photo |
-| 3.2 | Classes and subjects | `/faculty/classes` | Classes, subjects, student lists, past term, change request | |
-| 3.3 | Timetable | `/faculty/timetable` | Day and week, substitutions, change request | Printing |
-| 3.4 | Student attendance | `/faculty/attendance` | Daily register, lock, correction, totals | Period registers, offline saving |
-| 3.5 | Homework | `/faculty/assignments` | Draft, publish, check, return | Student side (Students module) |
-| 3.6 | Teaching files | `/faculty/resources` | Notes, worksheets, approved links, archive | Storing or downloading files |
-| 3.7 | Exams | `/faculty/exams` | Schedule, duties, question paper, issue report | |
-| 3.8 | Marks and results | `/faculty/marks` | Draft, checks, submit, lock, correction | School office review and publishing |
+| 3.1 | Account and profile | `/faculty/profile` | Name, school, phone, email; phone correction request | Staff record, photo |
+| 3.2 | Classes and subjects | `/faculty/classes` | Classes, subjects, class teacher, student lists, earlier years, change request | |
+| 3.3 | Timetable | `/faculty/timetable` | "Coming soon" | Everything: no timetable tables yet |
+| 3.4 | Student attendance | `/faculty/attendance` | Daily register, lock, correction, totals | Attendance per period, offline saving |
+| 3.5 | Homework | `/faculty/assignments` | Draft, publish, check, return, private attachments | Handing in (Students portal) |
+| 3.6 | Teaching files | `/faculty/resources` | Notes, worksheets, approved links, archive, download | |
+| 3.7 | Exams | `/faculty/exams` | Schedule, duties, question paper, issue report | A screen to create exams |
+| 3.8 | Marks and results | `/faculty/marks` | Draft, checks, submit, lock, correction | Review and publishing screen for the school office |
 | 3.9 | Student records | `/faculty/progress` | Attendance, marks, homework, remarks, support request | Charts |
-| 3.10 | Announcements and events | `/faculty/announcements` | School and class news, own drafts, events, notification history | |
-| 3.11 | Staff attendance and leave | `/faculty/leave` | Own attendance, balance, leave request | Check-in device |
-| 3.12 | Communication and support | `/faculty/messages` | Guardian, student and office messages, private concerns | Real delivery |
-| 3.13 | Settings and privacy | `/faculty/settings` | Language, notification choices | Password and signed-in devices ("coming soon") |
+| 3.10 | Announcements and events | `/faculty/announcements` | "Coming soon" | Everything: no owner yet |
+| 3.11 | Staff attendance and leave | `/faculty/leave` | Leave request with a document | Own attendance, leave balance |
+| 3.12 | Communication and support | `/faculty/messages` | "Coming soon" | Everything: no owner yet |
+| 3.13 | Settings and privacy | `/faculty/settings` | Language | Password and signed-in devices |
 
-Requests, marks and messages that go to the school office stay "waiting", because nobody plays Admin in the sample.
+"Coming soon" uses the shared page, so no screen shows pretend data. The PR 1 screens for these parts stay in Git history (`02fc757`).
 
-## Made for teachers who are new to systems like this
+## Rules the backend keeps
 
-- **Home** shows the next class, six large task buttons with what is waiting, today's classes and the two latest announcements.
-- **Search** (on Home for now) finds students, classes, homework and tasks. Before typing, it lists everything a teacher can do. It accepts English, Burmese, Burmese digits and short forms such as `10a`. It runs in the browser on lists the teacher may already see, so it needs no new API and cannot show other classes. The words behind each task are in `_lib/search.ts`: add the words your teachers really use.
-- **The menu** starts with daily work. Page titles are the same as the menu labels.
-- **Dates** are shown in words. Browsers write them as day/month or month/day, which is easy to misread.
-- Teachers read "school office" (ကျောင်းရုံးခန်း) where the team says Admin.
-- Things that are rarely needed are folded: past exams, finished marks, own attendance history, privacy.
+- **Admin's tables are the only source.** Years, terms, classes, subjects, allocations, students and enrolments are read through `apps/academics/selectors.py` and `apps/students/selectors.py`, and only in `teacher_portal/directory.py`.
+- **Access.** Signed out: 401. Any role but Faculty: 403. A record of another school, or of a class the teacher does not teach: 404. An ID in a request never gives access.
+- **Attendance** may be taken by any teacher of the class, for a day of the current term up to today. It is locked when submitted. Only the class teacher is reminded on Home, Monday to Friday.
+- **Marks** can be entered only by the teacher of that subject in that class, for the students enrolled on the exam day. A colleague sees them only after the results are published.
+- **Corrections** to locked attendance or marks, and every other request, wait for the school office. The original stays until then.
+- **Files** are private: at most 5 MB, only PDF, PNG, JPG, DOCX or PPTX, checked by their content. Each download is checked again.
+- **Links** in teaching files must be `https` and on an approved site (now `wikipedia.org` and `khanacademy.org`, fixed in the code).
+- Submitting, publishing, returning, remarks and requests are written to the shared audit log, without marks or reasons.
 
 ## How the code is organised
 
-Everything is inside `frontend/app/faculty/`, like Parents and Students.
-
-| File in `_lib/` | What it is |
+| Backend app | What it holds |
 |---|---|
-| `api.ts` | The only place pages get data from: `useFacultyQuery`, `useSend`, `uploadFile`, `fileUrl` |
-| `sample-api.ts` | Answers the same paths as the Faculty backend will, with the same error codes. Checks only what a screen shows |
-| `sample-data.ts` | All fictional data |
-| `types.ts` | The shape of every answer |
-| `attendance.ts`, `marks.ts`, `dates.ts`, `digits.ts`, `errors.ts`, `search.ts` | Rules and helpers, with unit tests |
-| `nav.ts`, `hooks/` | Sidebar items; formatting, unsaved-work warning, values in the address |
+| `apps/teacher_portal` | Home, classes, student records, requests, private files, shared rules |
+| `apps/attendance` | Daily registers |
+| `apps/assignments` | Homework, hand-ins, teaching files |
+| `apps/examinations` | Exams, papers, duties, mark sheets |
 
-Pages that read the address (attendance, timetable, announcements, student records) have a `<Suspense>` boundary, and a wrong date in the address opens today. A confirm window gives the focus back to the button that opened it: pass that button's ref as `returnFocusTo`.
+All paths start with `/api/teacher/` and are listed in the API docs (`/api/docs/`). Errors have the form `{code, params, fields}`. The texts for the codes are in `faculty.errors` in the messages files, and a unit test fails when one is missing. Record IDs are sent as text.
 
-The list of paths is the `ROUTES` table in `sample-api.ts`.
+For the school office there are two Python functions, and no page yet:
 
-Faculty uses the shared `Modal`, `ToneBadge`, `EmptyState`, `Loading` and `useUrlFilters`. It keeps a small `Card` and `QueryState` (loading, error with retry, or data) in `_components/ui.tsx`, because there are no shared ones yet. In a form window, once something is typed only Cancel closes it, so a stray tap outside does not throw the text away.
+- `apps.teacher_portal.decisions.decide(admin, request_id, approve, note, ip)` approves or refuses a request. Approving a correction changes the record.
+- `apps.examinations.services.review_sheet(admin, sheet_id, status, note)` returns, approves or publishes marks.
 
-## Requests to the Git lead
+The screens are in `frontend/app/faculty/`. `_lib/api.ts` is the only file that talks to the API. `_lib/types.ts` has the shape of every answer.
 
-Faculty needs these changes in shared files. PR 1 does not touch those files.
+## Made for teachers who are new to systems like this
 
-1. Let a portal pass its own search box to the top bar. `FacultySearch` is ready and sits on Home until then.
-2. Let a portal pass its own notifications bell to the top bar. Faculty's bell is in Git history (`FacultyBell.tsx` at `9b95dc5`), and so are the password and sign-in texts.
-3. Optional group headings in the sidebar (Faculty has 14 items).
-4. Bigger tap targets (44 px) for menu links on phones.
-5. Password change and "sign out other devices" in the shared `accounts` app.
-6. Proposals: a shared Ruff configuration, and an isolated browser test run with its own database and ports.
+- **Home** shows the next class whose attendance is missing, six large task buttons with what is waiting, and today's classes.
+- **Search** (on Home for now) finds students, classes, homework and tasks. Before typing, it lists everything a teacher can do. It accepts English, Burmese, Burmese digits and short forms such as `4a`. It runs in the browser on lists the teacher may already see. The words behind each task are in `_lib/search.ts`: add the words your teachers really use.
+- **Dates** are shown in words. Browsers write them as day/month or month/day, which is easy to misread.
+- Teachers read "school office" (ကျောင်းရုံးခန်း) where the team says Admin.
+- Things that are rarely needed are folded: past exams, finished marks, student lists, privacy.
 
-One question about shared behaviour: when a session ends, `app/providers.tsx` clears everything and opens the sign-in page. A teacher who is typing marks at that moment will lose what was not saved. Should the app warn first, or keep the work until the same teacher signs in again?
+## Shared files this pull request changes
 
-## PR 2: the backend
+| File | Change |
+|---|---|
+| `backend/config/settings.py` | Four apps added to `INSTALLED_APPS` |
+| `backend/config/urls.py` | `path("api/teacher/", …)` |
+| `backend/apps/audit/models.py` | 14 actions added to `AuditAction` |
+| `frontend/lib/audit-format.ts` and its test | The same 14 actions, and the fields `date` and `status` |
+| `frontend/messages/en.json`, `my.json` | The `faculty` block, and labels under `audit` |
+| `README.md` | How to add the Faculty demo data |
 
-The finished Django backend (attendance, homework, exams and marks, requests, private files, with 69 tests) stays in Git history at commit `3f275ce`. It had its own student and class tables, so it cannot go in as it is. PR 2 follows section 3e of issue #8: Admin's academic tables become the only source, read through Admin's helpers.
+## To decide with the team
 
-The academic setup is in `main` since 27 December (pull request #10), so PR 2 can start after PR 1 is merged. Its read helpers are in section 7a of `docs/team-guide.md`. The Git lead's comment of 27 December on issue #8 lists what it now covers, including terms, rooms, Burmese names and join dates, and which helper replaces each function of our `directory.py`.
+1. **Exams.** Who creates exams, papers and duties: Admin or Faculty? The tables are here, but only the demo command fills them.
+2. **School office screens.** Admin needs a page for teachers' requests and for reviewing marks. Until then, requests stay "waiting".
+3. **Safeguarding.** The private concern form of PR 1 is held back until someone in the school office can read it. The screen tells teachers to speak to the principal.
+4. **Homework hand-ins.** The `Submission` table is ready. The Students portal should write to it.
+5. **File storage.** Finance, Students and Faculty each store files their own way. One shared app would be better.
+6. **Timetable, announcements, messages, staff attendance and leave balance** need an owner and tables.
+7. **Attendance reminders.** Is "class teacher only, Monday to Friday" right for your schools?
+8. **Approved link sites.** Should each school choose its own?
 
-To settle with the Git lead first:
-
-- Who owns exams, papers and duties: Faculty or Admin.
-- Student hand-ins (with the Students module), shared file storage, and class announcements.
-- Record IDs: Admin uses numbers, these screens use text.
-
-Then `_lib/api.ts` goes back to `apiFetch`, and `sample-api.ts` and `sample-data.ts` are deleted.
+Still open from PR 1, in shared files: a portal's own search box and notifications bell in the top bar, group headings in the sidebar, 44 px menu links on phones, password change and "sign out other devices".
 
 ## Burmese text to review
 
 An AI wrote the Burmese in the `faculty` section of `frontend/messages/my.json`. A native-speaking teacher must review it. Start with:
 
+- New in this pull request: the Home texts about attendance, "You are the class teacher" (သင်သည် အတန်းပိုင် ဖြစ်ပါသည်), the hint on the Leave page, the phone correction, the "speak to the principal" text on student records, and the 14 audit labels
 - Attendance words: တက် / နောက်ကျ / ပျက် / ခွင့်, and "Mark the rest present": ကျန်သူများကို တက် ဟု မှတ်မည်
 - Status words: မူကြမ်း, ထုတ်ပြန်ပြီး, ခွင့်မပြုပါ, ပြင်ဆင်ရန် ပြန်ပို့ထား
-- Exam words: စာမေးပွဲ ကြီးကြပ်သူ, စာမေးပွဲ ကြီးကြပ်ရေးမှူး, မေးခွန်းလွှာ
+- Exam words: စာမေးပွဲ ကြီးကြပ်သူ, စာမေးပွဲ ကြီးကြပ်ရေးမှူး, မေးခွန်းလွှာ, စာမေးပွဲခန်း
 - Leave types: ရှောင်တခင်ခွင့်, ဆေးလက်မှတ်ခွင့်, လုပ်သက်ခွင့်
-- Safeguarding: ကလေးသူငယ် ဘေးကင်းရေး, and the instructions beside it
-- New in this pull request: the sample-data label, "Exam room" (စာမေးပွဲခန်း), and the "coming soon" text about passwords on the Settings page
-- Grade names (ပဉ္စမတန်း and so on) against the names your school uses
+- The two exam names and the instruction in `seed_faculty_demo.py`
 
 ## Known limits
 
@@ -110,17 +117,20 @@ An AI wrote the Burmese in the `faculty` section of `frontend/messages/my.json`.
 
 ## Tests
 
-From `frontend/`: `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`, and with both servers running `npm run e2e`.
+- Backend, from `backend/`: `.venv/Scripts/python -m pytest tests/faculty`
+- Frontend, from `frontend/`: `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`
+- Browser, with both servers running: `npm run e2e`. The Faculty tests change data, so run them on fresh demo data (`seed_demo`, then `seed_faculty_demo`).
 
-Last run, 27 December 2026:
+Last run, 28 December 2026, on a new database:
 
 | Check | Result |
 |---|---|
-| Unit tests | 456 passed |
+| Backend tests | 474 passed (83 of them Faculty) |
+| `check`, `makemigrations --check`, API schema | No problems |
+| Frontend unit tests | 531 passed |
 | Type check, ESLint, production build | No problems |
-| Faculty browser tests (`e2e/faculty.spec.ts`) | 11 passed |
-| All other browser tests | 38 passed: 33 on the development server, 5 on the production build |
+| Browser tests | 63 passed (13 of them Faculty) |
 
-The Faculty browser tests also fail if any page logs an error or calls `/api/teacher/`. Five tests of other modules (the student1 and parent1 landing, the Admin sidebar, an over-budget expense, "deactivated user cannot log in") went past their time limit on the development server of a slow laptop. All five pass on the production build.
+The backend tests ran in three parts at the same time with a faster test-only password hasher, because the normal one takes long on a laptop.
 
 Screenshots (fictional data) are in `screenshots/`.

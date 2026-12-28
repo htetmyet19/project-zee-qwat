@@ -45,6 +45,21 @@ export const AUDIT_ACTIONS = [
   "enrollment.created",
   "enrollment.updated",
   "enrollment.deleted",
+  // Teachers' work, and the school office's decisions about it (faculty).
+  "attendance.submitted",
+  "assignment.published",
+  "submission.returned",
+  "resource.published",
+  "resource.archived",
+  "question_paper.submitted",
+  "marks.submitted",
+  "marks.returned",
+  "marks.approved",
+  "marks.published",
+  "student_remark.created",
+  "teacher_request.created",
+  "teacher_request.approved",
+  "teacher_request.rejected",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -56,7 +71,8 @@ export function isAuditAction(value: string): value is AuditAction {
 /**
  * The fields an audit entry's `changes` can hold: users (`EDITABLE_FIELDS` in
  * backend/apps/accounts/services.py), then the academic records (each
- * viewset's `audit_fields`; a link's `user` holds the account's email).
+ * viewset's `audit_fields`; a link's `user` holds the account's email), then
+ * the teachers' records (`date`, `status`).
  * Labels live under `audit.fields`.
  */
 export const AUDIT_FIELDS = [
@@ -88,6 +104,8 @@ export const AUDIT_FIELDS = [
   "user",
   "student",
   "roll_no",
+  "date",
+  "status",
 ] as const;
 
 export type AuditField = (typeof AUDIT_FIELDS)[number];

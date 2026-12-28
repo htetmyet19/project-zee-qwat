@@ -88,7 +88,6 @@ const STATUS_TONES: Record<string, StatusTone> = {
   late: "warning",
   absent: "error",
   excused: "info",
-  leave: "info",
   pending: "warning",
   approved: "success",
   rejected: "error",
@@ -98,9 +97,6 @@ const STATUS_TONES: Record<string, StatusTone> = {
   submitted: "info",
   returned: "warning",
   not_started: "neutral",
-  sent: "success",
-  active: "success",
-  inactive: "neutral",
 };
 
 export function Status({ value }: { value: string }) {
@@ -182,22 +178,17 @@ export function TextInput({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(CONTROL, "h-11 md:h-(--button-height)", className)} {...props} />;
 }
 
-/** A file's name, as a download link when the file can be downloaded. */
+/** A file's name, as a download link. */
 export function FileLink({ file }: { file: FileRef }) {
-  const url = fileUrl(file.id);
-  const style = "inline-flex min-h-11 min-w-0 items-center gap-(--space-2) font-medium md:min-h-0";
-  const content = (
-    <>
+  return (
+    <a
+      href={fileUrl(file.id)}
+      download
+      className="inline-flex min-h-11 min-w-0 items-center gap-(--space-2) font-medium text-primary underline-offset-4 hover:underline md:min-h-0"
+    >
       <Paperclip aria-hidden className="size-4 shrink-0" />
       <span className="break-all">{file.name}</span>
-    </>
-  );
-  return url ? (
-    <a href={url} download className={cn(style, "text-primary underline-offset-4 hover:underline")}>
-      {content}
     </a>
-  ) : (
-    <span className={style}>{content}</span>
   );
 }
 

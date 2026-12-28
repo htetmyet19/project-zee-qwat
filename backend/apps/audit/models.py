@@ -39,6 +39,20 @@ class AuditAction(models.TextChoices):
     ENROLLMENT_CREATED = "enrollment.created", "Enrolment created"
     ENROLLMENT_UPDATED = "enrollment.updated", "Enrolment updated"
     ENROLLMENT_DELETED = "enrollment.deleted", "Enrolment deleted"
+    ATTENDANCE_SUBMITTED = "attendance.submitted", "Attendance submitted"
+    ASSIGNMENT_PUBLISHED = "assignment.published", "Homework published"
+    SUBMISSION_RETURNED = "submission.returned", "Homework checked and returned"
+    RESOURCE_PUBLISHED = "resource.published", "Teaching file published"
+    RESOURCE_ARCHIVED = "resource.archived", "Teaching file archived"
+    QUESTION_PAPER_SUBMITTED = "question_paper.submitted", "Question paper submitted"
+    MARKS_SUBMITTED = "marks.submitted", "Marks submitted"
+    MARKS_RETURNED = "marks.returned", "Marks returned for changes"
+    MARKS_APPROVED = "marks.approved", "Marks approved"
+    MARKS_PUBLISHED = "marks.published", "Marks published"
+    STUDENT_REMARK_CREATED = "student_remark.created", "Student remark added"
+    TEACHER_REQUEST_CREATED = "teacher_request.created", "Teacher request sent"
+    TEACHER_REQUEST_APPROVED = "teacher_request.approved", "Teacher request approved"
+    TEACHER_REQUEST_REJECTED = "teacher_request.rejected", "Teacher request refused"
 
 
 class AuditLog(models.Model):

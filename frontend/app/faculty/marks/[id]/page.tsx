@@ -13,7 +13,7 @@ import { LockedMarks } from "./LockedMarks";
 
 export default function MarkSheet({ params }: PageProps<"/faculty/marks/[id]">) {
   const { id } = use(params);
-  const { t, className, name, number } = useFacultyFormat();
+  const { t, name, number } = useFacultyFormat();
   const query = useFacultyQuery<MarkSheetPage>(`marks/${encodeURIComponent(id)}/`);
   return (
     <>
@@ -28,7 +28,7 @@ export default function MarkSheet({ params }: PageProps<"/faculty/marks/[id]">) 
           <>
             <PageHeader
               title={t("format.classSubject", {
-                class: className(sheet.paper.class),
+                class: name(sheet.paper.class.name),
                 subject: name(sheet.paper.subject.name),
               })}
               hint={[

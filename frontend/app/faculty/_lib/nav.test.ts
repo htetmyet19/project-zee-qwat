@@ -9,11 +9,19 @@ import my from "@/messages/my.json";
 import { FACULTY_NAV } from "./nav";
 
 describe("FACULTY_NAV", () => {
-  it("has Home and the 13 Faculty components, each with a real page", () => {
+  it("has Home and the 13 Faculty components: a real page for each one that is built", () => {
     expect(FACULTY_NAV).toHaveLength(14);
     for (const item of FACULTY_NAV) {
-      expect(existsSync(path.join(process.cwd(), "app", item.href, "page.tsx")), item.href).toBe(true);
+      expect(existsSync(path.join(process.cwd(), "app", item.href, "page.tsx")), item.href).toBe(item.built);
     }
+  });
+
+  it("says coming soon only where no module provides the data yet", () => {
+    expect(FACULTY_NAV.filter((item) => !item.built).map((item) => item.key)).toEqual([
+      "timetable",
+      "announcements",
+      "messages",
+    ]);
   });
 
   it("is labelled in both languages", () => {
