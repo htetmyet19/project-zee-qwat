@@ -42,6 +42,15 @@ export const AUDIT_ACTIONS = [
   "student.deleted",
   "student.account_linked",
   "student.account_unlinked",
+  // Guardians and their links to students (admin slice 5).
+  "guardian.created",
+  "guardian.updated",
+  "guardian.deleted",
+  "guardian.account_linked",
+  "guardian.account_unlinked",
+  "guardian_link.created",
+  "guardian_link.updated",
+  "guardian_link.deleted",
   "enrollment.created",
   "enrollment.updated",
   "enrollment.deleted",
@@ -72,9 +81,9 @@ export function isAuditAction(value: string): value is AuditAction {
 
 /**
  * The fields an audit entry's `changes` can hold: users (`EDITABLE_FIELDS` in
- * backend/apps/accounts/services.py), then the academic records (each
- * viewset's `audit_fields`; a link's `user` holds the account's email), then
- * the teachers' records (`date`, `status`).
+ * backend/apps/accounts/services.py), then the academic records and guardians
+ * (each viewset's `audit_fields`; a link's `user` holds the account's email),
+ * then the teachers' records (`date`, `status`).
  * Labels live under `audit.fields`.
  */
 export const AUDIT_FIELDS = [
@@ -105,6 +114,10 @@ export const AUDIT_FIELDS = [
   "is_active",
   "user",
   "student",
+  "guardian",
+  "relation",
+  "pays_fees",
+  "teachers_may_contact",
   "roll_no",
   "date",
   "status",

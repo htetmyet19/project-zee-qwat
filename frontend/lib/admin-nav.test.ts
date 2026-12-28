@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import messages from "@/messages/en.json";
 
 import { ADMIN_NAV } from "./admin-nav";
+import { breadcrumbFor } from "./breadcrumb";
+import { activeNavHref } from "./nav";
 
 describe("ADMIN_NAV", () => {
   it("lists the admin sections in sidebar order", () => {
@@ -57,5 +59,18 @@ describe("ADMIN_NAV", () => {
 
   it("files the audit log under Users", () => {
     expect(ADMIN_NAV.find((i) => i.key === "users")!.subPages).toEqual([{ key: "auditLog", href: "/admin/audit-log" }]);
+  });
+
+  it("files the guardian list under Students", () => {
+    expect(ADMIN_NAV.find((i) => i.key === "students")!.subPages).toEqual([
+      { key: "guardians", href: "/admin/students/guardians" },
+    ]);
+    const labels: Record<string, string> = messages.nav;
+    expect(breadcrumbFor("/admin/students/guardians", ADMIN_NAV, "Admin", (k) => labels[k])).toEqual([
+      "Admin",
+      "Students",
+      "Guardians",
+    ]);
+    expect(activeNavHref(ADMIN_NAV, "/admin/students/guardians")).toBe("/admin/students");
   });
 });
