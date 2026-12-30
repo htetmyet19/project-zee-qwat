@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { apiFetch } from "@/lib/api";
+import { apiFetch, ensureCsrf, getCookie } from "@/lib/api";
 
 import type { FileRef } from "./types";
 
@@ -25,8 +25,16 @@ export interface Send {
   body?: unknown;
 }
 
+/** A CSRF-protected request; fetches the CSRF cookie first if the browser has none yet. */
+async function write<T>(path: string, init: RequestInit): Promise<T> {
+  if (!getCookie("csrftoken")) {
+    await ensureCsrf();
+  }
+  return apiFetch<T>(API + path, init);
+}
+
 export function send<T>({ method, path, body }: Send): Promise<T> {
-  return apiFetch<T>(API + path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  return write<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 }
 
 /** Writes, then refreshes every Faculty screen that shows related data (counts, lists, status). */
@@ -42,7 +50,7 @@ export function useSend<T = unknown>() {
 export function uploadFile(file: File): Promise<FileRef> {
   const body = new FormData();
   body.append("file", file);
-  return apiFetch<FileRef>(`${API}files/`, { method: "POST", body });
+  return write<FileRef>("files/", { method: "POST", body });
 }
 
 /** Where a file is downloaded. The API checks again that this teacher may open it. */
