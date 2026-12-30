@@ -98,6 +98,8 @@ class QuestionPaperView(FacultyView):
 class PapersView(FacultyView):
     """Every paper this teacher marks, with how far the marking is."""
 
+    returns_list = True
+
     def get(self, request):
         teacher = self.teacher
         return Response(

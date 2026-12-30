@@ -37,6 +37,8 @@ def submission_json(row):
 
 
 class AssignmentsView(FacultyView):
+    returns_list = True
+
     def get(self, request):
         rows = (
             services.visible(Assignment, self.teacher)

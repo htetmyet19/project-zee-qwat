@@ -24,6 +24,8 @@ class PlainJsonSchema(AutoSchema):
         return OpenApiTypes.OBJECT if self.method in ("POST", "PUT", "PATCH") else None
 
     def get_response_serializers(self):
+        if self.method == "GET" and self.view.returns_list:
+            return {200: {"type": "array", "items": {"type": "object", "additionalProperties": {}}}}
         return OpenApiTypes.OBJECT
 
     def get_filter_backends(self):
@@ -42,6 +44,8 @@ class FacultyView(SchoolScopedMixin, GenericAPIView):
     The shared SchoolScopedMixin then makes another school's record a 404 before
     any Faculty code runs. The services still check class and subject.
     """
+
+    returns_list = False  # for the API docs: GET answers with a list
 
     permission_classes = [IsFaculty]
     pagination_class = None
